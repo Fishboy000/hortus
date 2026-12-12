@@ -1255,7 +1255,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `data_dir` | `data` | 运行时数据目录 |
+| `data_dir` | `data` | 运行时数据目录；源码模式在仓库根，便携模式在 exe 同级。可用 `GARDEN_DATA_DIR` 覆盖 |
 | `export_dir` | `exports` | 系统「选择导出位置」的初始目录（用户副本不是库数据；`/exports/` 已进 `.gitignore`，每次导出仍可改选） |
 | `garden_json` / `contents_json` | `garden.json` / `node_contents.json` | `garden.json` 是树与设置；`contents_json` 只是旧格式迁移 / 备份交换路径，正文真身在 `contents/` |
 | `ui_state_json` | `ui_state.json` | 纯界面偏好，可随时重建 |
@@ -1444,8 +1444,8 @@ Git Bash / MSYS 里会被当成路径改写（`/f`→`F:/`、`/grant`→`.../Por
 | 知识组织 | ✅ 标签、全局搜索、引用 / 反链、大纲、知识图谱、随机漫游、节点内容历史 |
 | 数据与安全 | ✅ 整库 / 单篇加密、整库 `.bak` 恢复、回收站、附件与压缩、备份 |
 | 扩展能力 | ✅ 园丁 AI（BYOK，只读工具 + 编辑动作，计划确认 / 撤销）、桌宠（素材需单独安装）、起始页、音乐、白板 |
-| 平台 | Windows 11 已支持；Windows 10 22H2 未验证；macOS / Linux 未适配 |
+| 平台 | Windows 11 已支持（源码运行 + 免安装便携包）；Windows 10 22H2 未验证；macOS / Linux 未适配 |
 | 移动端 | 📋 未排期 |
-| 分发 | 当前只提供源码运行；不提供 exe 安装包或 pip 包 |
+| 分发 | 源码运行 + Windows 免安装便携包（`packaging/` 构建）；暂不提供安装器 / MSI 或 pip 包 |
 
 > 需要某个功能的逐文件入口时，回到 §三 按路径查；不要在这里找实现细节。

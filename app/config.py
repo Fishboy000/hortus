@@ -7,10 +7,20 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # 项目根
-DATA_DIR = ROOT / "data"
+
+def _app_root() -> Path:
+    """可写根：源码模式是仓库根；PyInstaller 模式是 exe 所在目录。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+ROOT = _app_root()                                      # 可写根（data / logs / backups）
+RESOURCE_ROOT = (Path(getattr(sys, "_MEIPASS", ROOT))
+                 if getattr(sys, "frozen", False) else ROOT)  # 只读资源根（web）
 
 
 def env_path(name: str, default: str) -> Path:
@@ -19,9 +29,17 @@ def env_path(name: str, default: str) -> Path:
     return Path(raw) if raw else Path(default)
 
 
-LEGACY_DATA_DIR = env_path(
-    "GARDEN_LEGACY_DATA_DIR", str(DATA_DIR.parent.parent / "digital_garden" / "data")
-)
+DATA_DIR = env_path("GARDEN_DATA_DIR", str(ROOT / "data"))
+
+
+def _default_legacy_data() -> Path:
+    """源码模式仍找相邻旧库；便携包不把作者本机的目录结构带进去。"""
+    if getattr(sys, "frozen", False):
+        return ROOT.parent / "digital_garden" / "data"
+    return DATA_DIR.parent.parent / "digital_garden" / "data"
+
+
+LEGACY_DATA_DIR = env_path("GARDEN_LEGACY_DATA_DIR", str(_default_legacy_data()))
 ATTACHMENTS_DIR = env_path(
     "GARDEN_ATTACHMENTS_DIR", str(LEGACY_DATA_DIR / "attachments")
 )
@@ -31,7 +49,7 @@ if (not os.environ.get("GARDEN_ATTACHMENTS_DIR")
         and not os.environ.get("GARDEN_LEGACY_DATA_DIR")
         and not ATTACHMENTS_DIR.is_dir()):
     ATTACHMENTS_DIR = DATA_DIR / "attachments"
-WEB_DIR = ROOT / "web"
+WEB_DIR = RESOURCE_ROOT / "web"
 LOG_DIR = ROOT / "logs"
 # 右键导出的初始落点：系统「选择导出位置」从这个目录开始；
 # 这是用户导出的副本，不是库数据，单独目录且不进 git（.gitignore 已列 /exports/）。

@@ -18,12 +18,14 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from app.config import RESOURCE_ROOT
+
 logger = logging.getLogger(__name__)
 
 # 应用图标（web/assets/app.ico，由 tools/make_brand_icon.py 生成）。
 # 不传的话 pywebview 走 ExtractIconW(sys.executable)，任务栏 / Alt-Tab 上是
 # 蓝黄双色的 pythonw.exe 图标，一眼看不出这是 Hortus。
-APP_ICON = Path(__file__).resolve().parents[2] / "web" / "assets" / "app.ico"
+APP_ICON = RESOURCE_ROOT / "web" / "assets" / "app.ico"
 
 # 任务栏认的「应用身份」。没有它，pythonw.exe 起的窗口在 Win11 任务栏上
 # 一律画 Python 蛇——窗口图标设得再对也没用（见 ensure_taskbar_identity）。

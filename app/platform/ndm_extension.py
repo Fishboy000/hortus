@@ -21,9 +21,10 @@ import os
 import shutil
 from pathlib import Path
 
+from app.config import CONFIG
+
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_KEY = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
 MARKER = "/*garden-shim*/"
 SKIN_MARKER = "/*garden-skin*/"
@@ -298,7 +299,7 @@ def status() -> dict:
 def icon_data_url() -> str:
     """NDM 扩展图标的 data URL：给网页里的插件面板用（它跑在真实网页 origin 下，
     访问不到应用壳的静态资源目录）。找不到图标返回空串，前端有文字兜底。"""
-    for path in (_state.get("path"), PROJECT_ROOT / "data" / "extensions" / "ndm_extension"):
+    for path in (_state.get("path"), Path(CONFIG["data_dir"]) / "extensions" / "ndm_extension"):
         if not path:
             continue
         png = Path(path) / "img" / "icon48.png"
@@ -329,7 +330,8 @@ def install(project_root: Path | None = None, edge_root: Path | None = None) -> 
     if source is None:
         logger.info("未找到 Edge 里的 NeatDownloadManager 扩展，保留原生下载")
         return None
-    dest = (project_root or PROJECT_ROOT) / "data" / "extensions" / "ndm_extension"
+    base = Path(project_root) / "data" if project_root else Path(CONFIG["data_dir"])
+    dest = base / "extensions" / "ndm_extension"
     try:
         prepare(source, dest)
         _set_env(dest)

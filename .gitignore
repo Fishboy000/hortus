@@ -22,6 +22,10 @@ node_modules/
 .pytest_cache/
 .trae-html-share-packages/
 
+# 便携版构建环境与产物（不进仓库，只把脚本和配置入库）
+/packaging/.build/
+/packaging/dist/
+
 # 临时文件
 *.tmp
 .DS_Store

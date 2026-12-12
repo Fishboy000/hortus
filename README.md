@@ -9,19 +9,20 @@
 - **后端**：Python 3.11+，分层 `core → data → services → api`，无 Web 框架
 - **前端**：原生 JavaScript（IIFE 挂 `window.Garden`），**无构建链**，改完刷新即见
 - **存储**：本地文件（`data/`：`garden.json` 树 + `contents/` 按 id 分片的 Markdown 正文与索引），运行时产生，**不随仓库分发**
-- **已验证环境**：Windows 11 / Python 3.11；默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge
+- **已验证环境**：Windows 11；免安装便携包（内置 Python 3.11）与源码运行均已验证。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge
 
 ## 平台支持
 
 | 平台 | 状态 | 说明 |
 |---|---|---|
-| Windows 11 | **支持** | 当前验证环境；默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge |
-| Windows 10 22H2 | 未验证 | 没有做发布验证，不承诺可用；如自测通过欢迎反馈 |
+| Windows 11 | **支持** | 当前验证环境；免安装便携包和源码运行都可使用。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge |
+| Windows 10 22H2 | 未验证 | 便携包没有在无 WebView2 的 Win10 机器上做发布验证，不承诺可用；如自测通过欢迎反馈 |
 | macOS / Linux | 不支持 | 窗口、快捷方式、回收站等平台层按 Windows 实现 |
 
-- 运行环境：Python **3.11+**（实测 3.11.8；3.13 未做发布验证）。
-- 分发方式：当前只提供源码运行，不提供 exe 安装包。
-- 默认首次启动会在项目内初始化空库；不会上传笔记内容。
+- 普通用户：下载 **Windows 免安装便携包**，解压后双击启动，不需要安装 Python、不需要命令行。
+- 开发者：源码运行需要 Python **3.11+**（实测 3.11.8；3.13 未做发布验证）。
+- 分发方式：提供源码与 Windows 免安装便携包；暂不提供安装器 / MSI。
+- 默认首次启动会在程序目录内初始化空库；不会上传笔记内容。
 
 ## 界面预览
 
@@ -36,6 +37,17 @@
 ---
 
 ## 快速开始
+
+### 普通用户：免安装便携包（推荐）
+
+1. 打开 [Releases](https://github.com/Fishboy000/hortus/releases)，下载最新的 `Hortus-x.y.z-win64.zip`。
+2. 解压到一个**可写目录**，例如 `D:\Apps\Hortus` 或桌面上的普通文件夹；不要放在 `C:\Program Files`，也不要直接在压缩包里双击。
+3. 双击 `启动 Hortus.bat` 或 `Hortus.exe`。首次启动会在程序旁边生成 `data/`、`logs/`，不需要安装 Python。
+4. 需要桌面图标时，双击 `创建桌面快捷方式.bat`。
+
+便携包内置 Python 3.11 与运行依赖；升级时保留原来的 `data/` 即可。默认原生窗口需要 WebView2 Runtime（Windows 11 自带）；没有 WebView2 时会回退到 Edge 应用窗口。未签名的 exe 可能触发 SmartScreen，详情见包内 `使用说明.txt`。
+
+### 开发者：源码运行
 
 ```bash
 # 1. 建环境（需要含 tkinter 的 Python 3.11+）
@@ -61,9 +73,10 @@ python -m venv .venv
 
 ## 桌面快捷方式（Windows）
 
-双击项目根目录的 `创建快捷方式.bat`。它会检查 `.venv` 和 `pywin32`，然后生成桌面快捷方式 `Hortus.lnk`，并清掉旧的 `数字花园.lnk`。
+- **便携包**：双击包内的 `创建桌面快捷方式.bat`，会在桌面生成 `Hortus.lnk`；它指向当前解压目录的 `Hortus.exe`，移动文件夹后重新运行一次即可。
+- **源码运行**：双击项目根目录的 `创建快捷方式.bat`。它会检查 `.venv` 和 `pywin32`，然后生成桌面快捷方式 `Hortus.lnk`，并清掉旧的 `数字花园.lnk`。
 
-也可以在根目录手动执行：
+源码方式也可以在根目录手动执行：
 
 ```bat
 .venv\Scripts\pip install pywin32
@@ -72,7 +85,9 @@ python -m venv .venv
 
 删除快捷方式：`.venv\Scripts\python tools\make_shortcut.py --remove`。
 
-首次启动会在 `data/` 初始化一份空库。若要从旧版 `digital_garden/data` 拷一份副本（只读、不动原数据）：
+首次启动会在 `data/` 初始化一份空库。便携包里的 `data/` 固定落在 `Hortus.exe` 同级目录，升级程序时保留它即可；源码模式默认使用仓库根目录的 `data/`。若要把数据放到别处，可设置 `GARDEN_DATA_DIR` 指向一个可写目录。
+
+若要从旧版 `digital_garden/data` 拷一份副本（只读、不动原数据）：
 
 ```bash
 set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
@@ -118,16 +133,18 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 **不随主仓库分发**。公开仓库只保留 `web/assets/pet/README.md`，没有素材时前端会跳过桌宠，
 笔记、附件、图谱和园丁都照常工作。
 
-发布页会单独提供 `hortus-pet-assets-v0.1.0.zip`，下载后安装：
+发布页会单独提供 `hortus-pet-assets-v0.2.0.zip`，下载后安装：
 
 ```bash
-.venv\Scripts\python tools\pet_assets.py install --zip C:\path\to\hortus-pet-assets-v0.1.0.zip
+.venv\Scripts\python tools\pet_assets.py install --zip C:\path\to\hortus-pet-assets-v0.2.0.zip
 .venv\Scripts\python tools\pet_assets.py verify
 ```
 
 也可以 `--from <目录>` 指向已解压的素材；要换成自己的桌宠，按
 [`web/assets/pet/README.md`](web/assets/pet/README.md) 里的文件名和 manifest 约定替换。桌宠素材
 禁止商用，Hortus 的商业许可不包含它。
+
+便携包用户不需要 Python：下载素材包并解压，把 `pet` 文件夹复制到 `_internal\web\assets\`，让 `_internal\web\assets\pet\idle.webm` 存在，重启应用即可。
 
 ## 自检与测试
 
@@ -153,6 +170,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 | `app/platform/` | 窗口、HTTP/WS、内置浏览器、下载等平台能力 |
 | `web/` | 原生 JS 前端、CSS、第三方库；桌宠素材需单独安装 |
 | `docs/` | 维护手册、模块手册（开发日志不随仓库分发） |
+| `packaging/` | Windows 免安装便携包构建脚本、PyInstaller spec、启动与快捷方式脚本 |
 | `PROJECT_MAP.md` | 维护者逐文件索引（模块、接口、事件、配置、禁区） |
 | `tools/` | 自检、探针与一次性工具 |
 
@@ -160,7 +178,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.1.0`，首个公开源码快照。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，首个版本的详细说明见 [`docs/发布说明-v0.1.0.md`](docs/发布说明-v0.1.0.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.0`，在 `0.1.0` 源码快照基础上增加 Windows 免安装便携包。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.0.md`](docs/发布说明-v0.2.0.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 
