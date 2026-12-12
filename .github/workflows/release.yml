@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 安装 Python 3.11
+        id: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            packaging/requirements-build.txt
+
+      - name: 安装测试依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+
+      - name: 快组单测与冒烟
+        run: |
+          python tools/run_tests.py
+          python tools/smoke_test.py
+
+      - name: 构建免安装包
+        shell: pwsh
+        env:
+          PYTHON_EXE: ${{ steps.python.outputs.python-path }}
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
+            throw "Tag must look like v0.2.4 (got: $($env:GITHUB_REF_NAME))"
+          }
+
+          $python = $env:PYTHON_EXE
+          if (-not (Test-Path -LiteralPath $python)) {
+            throw "Python 3.11 executable not found: $python"
+          }
+
+          ./packaging/build_portable.ps1 -Version $version -Python $python
+
+          $zip = "packaging/dist/Hortus-$version-win64.zip"
+          if (-not (Test-Path -LiteralPath $zip)) {
+            throw "Portable zip was not produced: $zip"
+          }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item -LiteralPath $zip).Length
+
+          $body = @(
+            ('## Hortus {0} · Windows 免安装便携版' -f $version),
+            '',
+            ('下载 `Hortus-{0}-win64.zip`，解压到可写目录，双击 `启动 Hortus.bat` 或 `Hortus.exe`。首次启动会在程序旁创建 `data/`、`logs/`；笔记和附件都在 `data/` 里。' -f $version),
+            '',
+            ('- 文件大小：`{0}` 字节' -f $size),
+            ('- SHA-256：`{0}`' -f $hash),
+            '- 环境要求：Windows 11 + WebView2 Runtime；未签名 exe 可能触发 SmartScreen。',
+            '- 许可：源码可见（source-available）+ 非商业主授权，商业使用需单独许可；桌宠素材不随包分发。',
+            '',
+            '详细说明见仓库 README 与 `docs/`。'
+          ) -join "`n"
+          $body | Set-Content -LiteralPath release-body.md -Encoding utf8
+
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "ZIP_PATH=$zip" >> $env:GITHUB_ENV
+          "ZIP_SHA=$hash" >> $env:GITHUB_ENV
+          "ZIP_SIZE=$size" >> $env:GITHUB_ENV
+
+      - name: 创建 Release 并上传便携包
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Hortus ${{ env.VERSION }} — Windows 免安装便携版
+          body_path: release-body.md
+          files: ${{ env.ZIP_PATH }}
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          make_latest: true

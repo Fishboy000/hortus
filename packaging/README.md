@@ -23,6 +23,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_portable.ps1
 
 构建产物和构建环境都在 `packaging\.build` / `packaging\dist`，已加入 `.gitignore`，不进仓库。
 
+正式发版通常不需要手动执行上面的命令：推送 `v*` tag 后，`.github/workflows/release.yml` 会在 GitHub 的 Windows runner 上自动构建 zip、创建 Release 并上传资产。本机命令保留给离线构建和发布前验收。
+
 ## 说明
 
 - one-folder 而不是 one-file：本地应用不应每次启动都往临时目录解压，`data/` 也必须可预期。

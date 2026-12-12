@@ -74,25 +74,34 @@ powershell -ExecutionPolicy Bypass -File packaging\build_portable.ps1
 
 ## 4. 发布
 
+日常发布只需打 tag 并推送，`.github/workflows/release.yml` 会自动完成 Windows 便携包构建与 Release 上传：
+
 ```bat
-REM 本地已有 v0.2.3 时跳过 tag；没有则创建
-git tag -a v0.2.3 -m "Hortus 0.2.3"
+git tag -a v0.2.4 -m "Hortus 0.2.4"
 git push -u origin main
-git push origin v0.2.3
+git push origin v0.2.4
 ```
 
-- Release 标题：`Hortus 0.2.3 — Windows 免安装便携版`
-- Release 正文：以 `docs/发布说明-v0.2.3.md` 为基础；发布到 GitHub Release 时，把文中的相对图片链接换成仓库的 raw 地址。
-- **上传便携包** `Hortus-0.2.3-win64.zip` 作为 Release asset；同时保留源码 zip（GitHub 自动生成）。
-- **单独上传桌宠可选素材包** `hortus-pet-assets-v0.2.0.zip`（Release asset，不进源码 zip）；包内保留
-  `THIRD_PARTY_NOTICES` 的署名与 CC BY-NC-SA 条款，并在 Release 正文注明「素材禁止商用，商业许可不包含」。
-  作者本地打包用 `python tools/pet_assets.py pack --out ...`。
-- Release 正文记录便携包 SHA-256 与大小。
-- 勾选 `Set as the latest release`。
+工作流会：
+
+- 在 `windows-latest` 上安装 Python 3.11 与运行/构建依赖；
+- 跑快组单测与 `tools/smoke_test.py`；
+- 调用 `packaging/build_portable.ps1 -Version <tag去掉v>` 生成 `Hortus-x.y.z-win64.zip`；
+- 创建或更新对应 tag 的 GitHub Release，上传便携包，并写入实际大小与 SHA-256；
+- 自动设为 latest release。
+
+本机仍可手动构建作为离线兜底或发布前验收；构建命令与产物路径见 `packaging/README.md`。桌宠可选素材包仍由维护者单独决定是否上传，工作流不会自动附带。
+
+发布前仍需人工确认：
+
+- `CHANGELOG.md` 有对应版本小节，`README.md` 的版本说明已更新；
+- 若该版本新增 `docs/发布说明-v<version>.md`，内容与自动生成的 Release 正文不冲突；
+- tag 名符合 `v<major>.<minor>.<patch>`，否则构建脚本会拒绝。
 
 ## 5. 发布后核对
 
-- GitHub Actions 的 Windows job 全绿。
+- GitHub Actions 的 CI 与 Release 两个 workflow 全绿。
+- Release asset 的大小、SHA-256 与工作流日志/正文一致。
 - README 里的三张截图能正常显示。
 - 从 GitHub 重新 clone 一次，按 README 的快速开始能启动。
 - 从 Release 下载便携包，在干净目录解压并启动成功；不要只测本机构建目录。
