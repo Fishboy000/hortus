@@ -6,6 +6,8 @@
 
 本地优先的个人知识库与写作桌面应用：树形笔记、正文 Markdown、标签、双向链接、附件、知识图谱、内置浏览器、备份还原、整库加密，以及一个会说话的桌宠「大肥鱼」（素材需单独安装）和一个可调用工具的 AI 助手「园丁」。
 
+本项目按 **vibecoding** 方式开发：人负责目标、边界和验收，AI 在既有分层、文档和门禁内做小步实现。想 fork 后自己改版，或把仓库交给 AI 接手，先读 [`docs/05-改版与AI协作.md`](docs/05-改版与AI协作.md)。
+
 - **后端**：Python 3.11+，分层 `core → data → services → api`，无 Web 框架
 - **前端**：原生 JavaScript（IIFE 挂 `window.Garden`），**无构建链**，改完刷新即见
 - **存储**：本地文件（`data/`：`garden.json` 树 + `node_contents.json` 正文；若库中已有 `contents/index.json`（旧库或手动迁移），正文改走 `contents/` 按 id 分片），运行时产生，**不随仓库分发**
@@ -171,12 +173,12 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 | `app/api/` | 唯一对外暴露面：handler + 扁平方法 + WebSocket 推送 |
 | `app/platform/` | 窗口、HTTP/WS、内置浏览器、下载等平台能力 |
 | `web/` | 原生 JS 前端、CSS、第三方库；桌宠素材需单独安装 |
-| `docs/` | 维护手册、模块手册（开发日志不随仓库分发） |
+| `docs/` | 维护手册、模块手册、改版与 AI 协作指南（开发日志不随仓库分发） |
 | `packaging/` | Windows 免安装便携包构建脚本、PyInstaller spec、启动与快捷方式脚本 |
 | `PROJECT_MAP.md` | 维护者逐文件索引（模块、接口、事件、配置、禁区） |
 | `tools/` | 自检、探针与一次性工具 |
 
-新贡献者建议按 `docs/README.md` → `docs/01-快速上手.md` → `docs/ARCHITECTURE.md` → `docs/MODULES.md` → `docs/04-常见任务how-to.md` 的顺序读；维护者 / 自动化代理再读 `AGENTS.md` 与 `PROJECT_MAP.md`。
+新贡献者建议按 `docs/README.md` → `docs/01-快速上手.md` → `docs/ARCHITECTURE.md` → `docs/MODULES.md` → `docs/04-常见任务how-to.md` 的顺序读；维护者 / 自动化代理再读 `AGENTS.md` 与 `PROJECT_MAP.md`。要 fork 后自己改版，或把仓库交给 AI 接手，从 [`docs/05-改版与AI协作.md`](docs/05-改版与AI协作.md) 开始。
 
 ## 版本与更新
 

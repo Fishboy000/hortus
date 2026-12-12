@@ -17,17 +17,19 @@
 `web/assets/pet/README.md` 与 `THIRD_PARTY_NOTICES.md`。本项目仅支持 Windows。AI 能力走 BYOK
 （贡献者自己填 Key），仓库里不应出现任何密钥。
 
-## 动手前先读三份
+## 动手前先读这些
 
 | 目的 | 文档 |
 |---|---|
 | 跑起来 | `docs/01-快速上手.md` |
 | 明白为什么这么分层 | `docs/02-架构与分层.md` |
 | 改 X 要动哪几处 | `docs/04-常见任务how-to.md`（最常用） |
+| fork 后自己改版 / 让 AI 接手 | `docs/05-改版与AI协作.md` |
 
 更详细的架构与模块索引在 `docs/ARCHITECTURE.md` / `docs/MODULES.md`；
-维护者与自动化代理的维护契约在 `PROJECT_MAP.md` §〇 与 `AGENTS.md`，**外部贡献者不必先读**，
-按本页和 `docs/README.md` 的路线走即可。
+维护者与自动化代理的维护契约在 `PROJECT_MAP.md` §〇 与 `AGENTS.md`。
+只是手工改几行，不必先通读这两份；准备 fork 后交给 AI 改版，按
+`docs/05-改版与AI协作.md` 的提示词把相关章节交给它。
 
 ## 开发流程
 
