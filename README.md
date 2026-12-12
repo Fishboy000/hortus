@@ -180,7 +180,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.1`，在 `0.2.0` 的 Windows 免安装便携包基础上修正首次启动登录门禁。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.1.md`](docs/发布说明-v0.2.1.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.2`，在 `0.2.1` 的基础上把首次启动改成中性启动页：无密码库不再先闪一张登录卡，确认要密码后才显示登录表单。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.2.md`](docs/发布说明-v0.2.2.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 

@@ -101,7 +101,7 @@
 <!-- 登录门禁：静态 HTML 先于应用脚本存在，锁定期间 html[data-locked] 让 .app 不可见，
      所以不存在「应用界面闪一下再盖住」。逻辑见 js/components/login-gate.js；
      口令比对在 Python 侧 auth_check，前端只拿 accepted 布尔值。 -->
-<div class="lg" id="loginGate" role="dialog" aria-modal="true" aria-label="登录 Hortus">
+<div class="lg" id="loginGate" role="dialog" aria-modal="true" aria-label="登录 Hortus" data-checking>
   <div class="lg-photo" id="lgPhoto"></div>
   <div class="lg-scrim"></div>
   <header class="lg-head" id="lgHead">
@@ -112,6 +112,12 @@
       <button type="button" id="lgClose" title="关闭"><span data-icon="close" data-size="13"></span></button>
     </div>
   </header>
+  <div class="lg-boot" id="lgBoot" aria-live="polite">
+    <img class="lg-boot-mark" src="assets/favicon-64.png" width="64" height="64" alt="" draggable="false">
+    <div class="lg-boot-name">Hortus</div>
+    <div class="lg-boot-tip">正在打开你的花园…</div>
+    <span class="lg-boot-spin" aria-hidden="true"></span>
+  </div>
   <div class="lg-stage">
     <form class="lg-card" id="lgCard" novalidate>
       <div class="lg-badge">

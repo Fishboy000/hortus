@@ -50,6 +50,55 @@ html[data-accent="gold"] .lg {
   pointer-events: none;
 }
 
+/* 启动探测期：库里没设密码时不要先闪一张登录卡给用户。
+   静态骨架先画中性启动页，auth_status 返回「需要密码」后才揭开登录卡；
+   门禁关闭则由 unlock() 整层淡出，用户看到的是启动页 → 应用。 */
+.lg[data-checking] .lg-brand,
+.lg[data-checking] .lg-stage { visibility: hidden; }
+
+.lg-boot {
+  position: absolute;
+  inset: 42px 0 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.lg[data-checking] .lg-boot { display: flex; }
+
+.lg-boot-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .38));
+}
+
+.lg-boot-name {
+  margin-top: 4px;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.lg-boot-tip {
+  color: var(--lg-muted);
+  font-size: 12.5px;
+  letter-spacing: .3px;
+}
+
+.lg-boot-spin {
+  width: 18px;
+  height: 18px;
+  margin-top: 6px;
+  border: 2px solid rgba(255, 255, 255, .24);
+  border-top-color: rgba(255, 255, 255, .88);
+  border-radius: 50%;
+  animation: lg-spin .9s linear infinite;
+}
+
 html[data-locked] .app { visibility: hidden; }
 html[data-locked],
 html[data-locked] body { overflow: hidden; }

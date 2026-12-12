@@ -162,7 +162,7 @@ function stopDrag() {
    但 autofocus 只发生一次，窗口激活、首次合成都可能把它打回 body，所以仍要补几轮：
    短间隔补 15 轮（≈1.8s），窗口重新激活时补一次，点卡片空白处也补一次。 */
 function focusPwd() {
-  if (open || !pwd || pwd.disabled) return;
+  if (open || gate.hasAttribute('data-checking') || !pwd || pwd.disabled) return;
   const el = document.activeElement;
   if (el === pwd) return;                     // 已在框里，重复 focus 会把光标顶到末尾
   if (el && el.tagName === 'BUTTON') return;   // 眼睛/窗控的焦点归它们自己管
@@ -209,9 +209,14 @@ window.addEventListener('mouseup', onUp);
 
 /* 门禁开关在库里：关掉时这次启动直接放行，不用再输一遍密码。
    状态取不到就按「有密码」处理——宁可多问一次，也不无凭据放行。 */
+function revealLogin() {
+  gate.removeAttribute('data-checking');
+}
+
 async function bootGate(ok) {
   if (open) return;
   if (!ok) {
+    revealLogin();
     if (state) state.textContent = '后端未连接';
     showErr('后端未连接：请确认服务已启动后重开窗口');
     return;
@@ -223,6 +228,7 @@ async function bootGate(ok) {
     disabled = !!(res && res.ok === true && res.data && res.data.disabled);
   } catch (err) { /* 拿不到状态就走正常口令流程 */ }
   if (disabled) { unlock(); initShell(true); return; }
+  revealLogin();                   // 确认要密码，才把启动页换成登录卡
   focusPwd();                      // 桥就绪时窗口多半已安定，补一次，别赌加载时那一下
   loadBackground();
   initShell();                     // 窗控探测要等桥就绪，否则 winGetRect 全是 null
