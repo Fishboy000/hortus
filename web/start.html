@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>起始页 · 数字花园</title>
+<link rel="stylesheet" href="css/start.css">
+<link rel="stylesheet" href="css/start-wallpaper.css">
+<link rel="stylesheet" href="css/start-apps.css">
+<link rel="stylesheet" href="css/start-menu.css">
+<link rel="stylesheet" href="css/start-bookmarks.css">
+<link rel="stylesheet" href="css/start-move.css">
+<link rel="stylesheet" href="css/start-search.css">
+<link rel="stylesheet" href="css/start-config.css">
+<link rel="stylesheet" href="css/start-backgrounds.css">
+<link rel="stylesheet" href="css/start-backgrounds-rows.css">
+<link rel="stylesheet" href="css/start-backgrounds-controls.css">
+</head>
+<body>
+<div class="wall" id="wall" hidden>
+  <img class="wall-media" id="wall-img" alt="" draggable="false">
+  <video class="wall-media" id="wall-video" muted loop playsinline preload="metadata"></video>
+</div>
+<div class="veil" id="veil" hidden></div>
+
+<main class="sheet">
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+
+  <form class="search" id="search" autocomplete="off">
+    <button class="engine" id="engine-btn" type="button" aria-haspopup="true"
+            aria-expanded="false" title="切换搜索引擎">
+      <span id="engine-label">Bing</span>
+    </button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5"/>
+      <path d="M16 16l4.5 4.5"/>
+    </svg>
+    <input id="q" type="text" placeholder="搜索或输入网址" spellcheck="false"
+           autocomplete="off" autofocus>
+    <div class="engine-menu" id="engine-menu" hidden role="menu">
+      <button type="button" data-engine="bing" role="menuitemradio">Bing</button>
+      <button type="button" data-engine="google" role="menuitemradio">Google</button>
+      <button type="button" data-engine="baidu" role="menuitemradio">百度</button>
+    </div>
+  </form>
+
+  <section class="apps" id="apps" hidden></section>
+</main>
+
+<button class="wall-btn bm-btn" id="bm-btn" type="button" aria-label="收藏夹"
+        aria-expanded="false" title="收藏夹">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/>
+  </svg>
+</button>
+
+<button class="wall-btn" id="wall-btn" type="button" aria-label="壁纸设置"
+        aria-expanded="false" title="壁纸设置">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3
+             1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5
+             1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9
+             1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1
+             1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9
+             a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5
+             1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9
+             a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+  </svg>
+</button>
+
+<div class="wall-scrim" id="wall-scrim" hidden></div>
+<aside class="wall-drawer" id="wall-pop" aria-label="背景管理" hidden>
+  <header class="wall-head">
+    <div>
+      <h2>背景管理</h2>
+      <span id="wall-count">0 个背景</span>
+    </div>
+    <button class="wall-icon-btn" id="wall-close" type="button" aria-label="关闭背景管理">×</button>
+  </header>
+
+  <div class="wall-body">
+    <section class="wall-preview-block">
+      <div class="wall-preview" id="wall-preview">
+        <img id="wall-preview-img" alt="" draggable="false" hidden>
+        <video id="wall-preview-video" muted loop playsinline preload="metadata" hidden></video>
+        <div class="wall-preview-shade" id="wall-preview-shade"></div>
+        <div class="wall-preview-ui">
+          <span id="wall-preview-badge">预览</span>
+          <div class="wall-preview-search">搜索或输入网址</div>
+          <button class="wall-preview-play" id="wall-preview-play" type="button" hidden>播放预览</button>
+        </div>
+      </div>
+      <div class="wall-preview-meta">
+        <strong id="wall-preview-name">未选择背景</strong>
+        <span id="wall-preview-kind">纯色背景</span>
+      </div>
+    </section>
+
+    <section class="wall-list-section">
+      <div class="wall-section-head">
+        <h3>全部背景</h3>
+        <button class="wall-add" id="wall-add" type="button">＋ 添加图片或视频</button>
+        <input id="wall-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden>
+      </div>
+      <div class="wall-list-tip" id="wall-tip">拖动行可排序，右键管理（设为当前 / 上移 / 下移 / 删除）</div>
+      <div class="wall-list" id="wall-list"></div>
+      <div class="wall-empty" id="wall-empty" hidden>还没有背景，先添加一张图片或一段视频。</div>
+    </section>
+
+    <section class="wall-controls">
+      <div class="wall-control-block">
+        <div class="wall-switch-row">
+          <span>重启软件时轮换<small>每次启动只切换一次</small></span>
+          <button class="wall-switch" id="wall-rotate" type="button" role="switch" aria-checked="false" aria-label="重启软件时轮换"></button>
+        </div>
+        <div class="wall-segmented" id="wall-rotate-mode" role="group" aria-label="轮换方式">
+          <button type="button" data-mode="sequence" aria-pressed="true">按顺序</button>
+          <button type="button" data-mode="random" aria-pressed="false">随机</button>
+        </div>
+      </div>
+
+      <div class="wall-control-block">
+        <label class="wall-range">暗度
+          <input id="wall-dim" type="range" min="0" max="85" step="1" value="35">
+        </label>
+        <label class="wall-range">模糊
+          <input id="wall-blur" type="range" min="0" max="40" step="1" value="0">
+        </label>
+        <div class="wall-ink-row">
+          <span>文字</span>
+          <div class="wall-ink" id="wall-ink" role="group" aria-label="文字配色">
+            <button type="button" data-ink="auto" aria-pressed="true">自动</button>
+            <button type="button" data-ink="light" aria-pressed="false">浅色</button>
+            <button type="button" data-ink="dark" aria-pressed="false">深色</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="wall-more">
+        <summary>搜索聚焦与配置</summary>
+        <div class="wall-more-body">
+          <label class="shot-on">
+            <input id="shot-on" type="checkbox" checked>
+            <span>聚焦时弱化背景</span>
+          </label>
+          <label class="wall-range" title="聚焦时额外叠加的模糊；背景自身的模糊见上方">模糊
+            <input id="shot-blur" type="range" min="0" max="20" step="1" value="6">
+          </label>
+          <label class="wall-range" title="搜索框与背景一起放大">放大
+            <input id="shot-scale" type="range" min="0" max="8" step="1" value="3">
+          </label>
+          <label class="wall-range" title="时钟与日期的淡化程度">淡化
+            <input id="shot-dim" type="range" min="0" max="100" step="5" value="42">
+          </label>
+          <label class="wall-range" title="过渡时长">时长
+            <input id="shot-ms" type="range" min="100" max="800" step="20" value="340">
+          </label>
+          <div class="cfg-row">
+            <span>配置</span>
+            <button id="cfg-export" type="button" title="导出为 JSON 文件">导出</button>
+            <button id="cfg-import" type="button" title="从 JSON 文件导入">导入</button>
+            <input id="cfg-file" type="file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <footer class="wall-drawer-foot">
+    <span id="wall-hint"></span>
+    <div>
+      <button id="wall-clear" type="button">停用当前</button>
+      <button id="wall-apply" class="wall-primary" type="button">设为当前</button>
+    </div>
+  </footer>
+</aside>
+
+<div class="app-pop" id="app-pop" hidden>
+  <h2>站点</h2>
+  <div class="app-preview">
+    <span class="app-ico" id="app-preview">?</span>
+  </div>
+  <label>名称
+    <input id="app-name" type="text" maxlength="20" spellcheck="false">
+  </label>
+  <label>网址
+    <input id="app-url" type="text" placeholder="https://" spellcheck="false">
+  </label>
+  <div class="app-mode">
+    <span>图标</span>
+    <div class="app-mode-btns" id="app-mode" role="group" aria-label="图标方式">
+      <button type="button" data-mode="auto" aria-pressed="true">自动</button>
+      <button type="button" data-mode="text" aria-pressed="false">文字</button>
+      <button type="button" data-mode="url" aria-pressed="false">图片</button>
+    </div>
+  </div>
+  <div class="app-extra" id="app-text-row" hidden>
+    <label>文字
+      <input id="app-text" type="text" maxlength="1" spellcheck="false"
+             placeholder="留空取首字母">
+    </label>
+    <label>底色
+      <input id="app-bg" type="color" value="#5b6ee1">
+    </label>
+  </div>
+  <label class="app-extra" id="app-icon-row" hidden>图标地址
+    <input id="app-icon" type="text" placeholder="https://…/icon.png" spellcheck="false">
+  </label>
+  <div class="app-pop-foot">
+    <button id="app-save" type="button">保存</button>
+    <button id="app-cancel" type="button">取消</button>
+    <button id="app-remove" type="button" hidden>删除</button>
+    <span id="app-hint"></span>
+  </div>
+</div>
+
+<div class="cfg-toast" id="cfg-toast" hidden></div>
+
+<div class="bm-scrim" id="bm-scrim" hidden></div>
+<div class="bm-panel" id="bm-panel" hidden>
+  <div class="bm-head">
+    <h2>收藏</h2>
+    <input id="bm-search" type="search" placeholder="搜索收藏" spellcheck="false"
+           autocomplete="off">
+    <button id="bm-add" type="button" title="新增收藏" aria-label="新增收藏">＋</button>
+    <button id="bm-folder" type="button" title="新建文件夹" aria-label="新建文件夹">▤</button>
+    <button id="bm-close" type="button" title="关闭" aria-label="关闭">×</button>
+  </div>
+  <div class="bm-crumbs" id="bm-crumbs"></div>
+  <div class="bm-list" id="bm-list"></div>
+  <div class="bm-note" id="bm-note" hidden></div>
+</div>
+
+<script src="js/start/core.js"></script>
+<script src="js/start/wallpaper-media.js"></script>
+<script src="js/start/wallpaper-thumb.js"></script>
+<script src="js/start/wallpaper-list.js"></script>
+<script src="js/start/wallpaper.js"></script>
+<script src="js/start/wallpaper-drag.js"></script>
+<script src="js/start/dragorder.js"></script>
+<script src="js/start/keynav.js"></script>
+<script src="js/start/apps-drag.js"></script>
+<script src="js/start/appcard.js"></script>
+<script src="js/start/menu.js"></script>
+<script src="js/start/bmmenu.js"></script>
+<script src="js/start/apps.js"></script>
+<script src="js/start/bmfolder.js"></script>
+<script src="js/start/bmform.js"></script>
+<script src="js/start/bmmove.js"></script>
+<script src="js/start/bmrows.js"></script>
+<script src="js/start/bookmarks.js"></script>
+<script src="js/start/search.js"></script>
+<script src="js/start/searchlook.js"></script>
+<script src="js/start/focusfx.js"></script>
+<script src="js/start/glassoff.js"></script>
+<script src="js/start/config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 主题与应用保持一致：dg-theme 存在 localStorage 里，同源所以能读到；
+     用户没选过就跟随系统。应用里切换主题时 storage 事件会把新值推过来。 */
+  var root = document.documentElement;
+  var media = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme() {
+    var saved = null;
+    var accent = null;
+    try {
+      saved = localStorage.getItem('dg-theme');
+      accent = localStorage.getItem('dg-accent');
+    } catch (e) { saved = null; }
+    root.dataset.theme = saved || (media && media.matches ? 'dark' : 'light');
+    root.dataset.accent = accent || 'purple';
+  }
+
+  applyTheme();
+  addEventListener('storage', function (e) {
+    if (e.key === 'dg-theme' || e.key === 'dg-accent' || e.key === null) applyTheme();
+  });
+  if (media && media.addEventListener) media.addEventListener('change', applyTheme);
+
+  /* 时钟：分钟级就够；每秒校一次是为了准点翻分。 */
+  var WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  var clock = document.getElementById('clock');
+  var date = document.getElementById('date');
+
+  function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+  /* 内容一小时只变 60 次，原来每秒无条件写 —— 其余 3540 次都是「同样的字符串
+     再写一遍」，照样让 72px 时钟走一次布局 + 绘制。先比对，变了才写。 */
+  function tick() {
+    var now = new Date();
+    var hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    if (clock.textContent !== hm) clock.textContent = hm;
+    var day = now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 '
+      + now.getDate() + ' 日 · ' + WEEK[now.getDay()];
+    if (date.textContent !== day) date.textContent = day;
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
+  /* 内置浏览器工具栏的「收藏夹」在起始页上改走哈希：让页内面板开合，不去 hold
+     浏览器层（hold 会把壁纸一起收走）。每次带新序号，连点也能触发 hashchange。 */
+  addEventListener('hashchange', function () {
+    if (location.hash.indexOf('#bookmarks') !== 0) return;
+    var btn = document.getElementById('bm-btn');
+    if (btn) btn.click();
+  });
+})();
+</script>
+</body>
+</html>

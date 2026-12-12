@@ -1,0 +1,300 @@
+/* 浮层与右侧栏：全局搜索下拉 / 标签下拉 / 更多菜单已在 layout / hovercard /
+   右侧栏（大纲 + 反链）/ toast / 过渡动画 / 新增标注。数值照抄 demo。 */
+
+/* ---------------- 顶栏：全局搜索 ---------------- */
+.gsearch {
+  position: relative;
+}
+
+/* 输入框底色用 --panel（日间白），不是 --bg：顶栏底色本身就是 --bg 的米白
+   （见 layout.css 的 .topbar），再让输入框也铺 --bg 就和条身糊成一片，
+   只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。 */
+.gsearch input {
+  width: 180px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  font-size: 13px;
+  outline: none;
+  color: var(--text);
+}
+
+.gsearch input:focus {
+  border-color: var(--accent);
+}
+
+.gs-dd {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  width: 220px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  display: none;
+  z-index: var(--z-panel);
+  overflow: hidden;
+}
+
+.gs-item {
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gs-item:hover {
+  background: var(--hover);
+}
+
+/* 路径 / 附件命中：主行节点名，副行写明命中的是哪条路径。 */
+.gs-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gs-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 行右侧的状态徽标（图谱搜索用：命中不在当前画布上 → 「未显示」）。
+   浮在右上角，主行文字自己 ellipsis，不挤占副行。 */
+.gs-badge {
+  float: right;
+  margin-left: 8px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+/* 键盘选中的那一行（↑↓），与 :hover 同一档底色 */
+.gs-item.on {
+  background: var(--hover);
+}
+
+/* ---------------- 顶栏：标签下拉 ---------------- */
+.tagdd {
+  position: relative;
+}
+
+.tagbtn {
+  padding: 5px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tagbtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tag-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 6px;
+  width: 256px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  display: none;
+  z-index: var(--z-panel);
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.tag-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tag-panel::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.tag-l1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.tag-l1:hover {
+  background: var(--hover);
+}
+
+.tag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tag-clear {
+  flex: none;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.tag-clear:hover {
+  text-decoration: underline;
+}
+
+/* 每行：caret（只负责展开）+ 名称 + 计数（命中节点数） */
+.tag-l1 .tcaret,
+.tag-l2 .tcaret {
+  flex: none;
+  width: 10px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.tag-l2 .tcaret {
+  font-size: 9px;
+}
+
+.tcaret.ghost {
+  cursor: default;
+}
+
+.tag-l3 .tname,
+.tag-l1 .tname,
+.tag-l2 .tname {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tag-l1 .tcnt,
+.tag-l2 .tcnt,
+.tag-l3 .tcnt {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.tag-l1.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-sub {
+  margin-left: 16px;
+}
+
+.tag-l2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tag-l2:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.tag-l2.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-l3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 22px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tag-l3:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.tag-l3.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tag-manage {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: center;
+}
+
+.tag-manage:hover {
+  text-decoration: underline;
+}
+
+.tb-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+  color: var(--text);
+}
+
+.tb-icon:hover {
+  background: var(--hover);
+}
+
+/* 「返回原文」要放文字，顶栏默认的 28px 方按钮装不下 */
+#navBack {
+  width: auto;
+  padding: 0 10px;
+  font-size: 12.5px;
+}

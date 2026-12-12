@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>数字花园 · J 像素叶 · 叶柄优化</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --panel:#fff; --line:#e6e4dd;
+    --text:#22211f; --muted:#787774; --faint:#a9a8a4;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:44px 48px 80px;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:13px;line-height:1.65;
+  }
+  h1{font-size:20px;font-weight:600;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 10px;max-width:820px}
+  .sub a{color:#5b4dd0;text-decoration:none}
+  .sub a:hover{text-decoration:underline}
+  h2{font-size:14px;font-weight:600;margin:46px 0 16px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+  h2 em{font-style:normal;font-weight:400;color:var(--faint);font-size:12px;margin-left:10px}
+
+  .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px;position:relative}
+  .card.ref{background:#fbfaf7}
+  .card .big{display:flex;align-items:center;justify-content:center;height:148px;border-radius:9px;
+    background:linear-gradient(160deg,#fbfaf6,#efede6)}
+  .card .big svg{width:128px;height:128px;border-radius:26px;
+    filter:drop-shadow(0 8px 18px rgba(40,36,26,.16))}
+  .card .name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card .tag{font-size:10.5px;font-weight:400;color:var(--muted);border:1px solid var(--line);
+    border-radius:4px;padding:0 6px;line-height:17px}
+  .card .desc{font-size:11.5px;color:var(--faint);margin:-6px 0 0}
+  .pick{position:absolute;top:14px;right:14px;font-size:10.5px;color:#4b7a55;
+    background:#eef4ec;border:1px solid #d7e5d5;border-radius:999px;padding:1px 8px}
+  .pick.warn{color:#8a6a2f;background:#fbf3e4;border-color:#eddfc4}
+
+  .ladder{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .lrow{display:grid;grid-template-columns:140px repeat(5,1fr);align-items:center;gap:10px;
+    padding:13px 18px;border-top:1px solid var(--line)}
+  .lrow:first-child{border-top:0}
+  .lrow .ln{font-size:11.5px;color:var(--muted)}
+  .lrow .sz{display:flex;align-items:center;gap:12px}
+  .lrow .sz span{font-size:10px;color:var(--faint);width:16px;text-align:right}
+  .dark{background:#191c22;border-color:#2b2f39;margin-top:12px}
+  .dark .lrow{border-color:#2b2f39}
+  .dark .ln{color:#9a9a94}
+  .dark .sz span{color:#6f727a}
+
+  .realgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .mock{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .mock .cap{font-size:10.5px;color:var(--faint);padding:8px 14px;border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;gap:7px;padding:12px 16px;font-weight:600;font-size:14px}
+  .topbar .ic,.login .ic,.taskbar .ic{overflow:hidden;flex:none}
+  .topbar .ic{width:22px;height:22px;border-radius:6px}
+  .topbar .ic svg{width:22px;height:22px;display:block}
+  .topbar .tabs{display:flex;gap:4px;margin-left:16px;font-weight:400;font-size:12px;color:var(--muted)}
+  .topbar .tabs b{font-weight:500;color:var(--text);background:#efedf9;border-radius:6px;padding:2px 8px}
+  .login{display:flex;align-items:center;gap:8px;padding:14px 16px;color:#fff;font-weight:500;font-size:13px;
+    background:linear-gradient(120deg,#20242e,#2c3547 55%,#22322c)}
+  .login .ic{width:20px;height:20px;border-radius:6px}
+  .login .ic svg{width:20px;height:20px;display:block}
+  .taskbar{background:#1d2027;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .taskbar .ic{width:32px;height:32px;border-radius:8px}
+  .taskbar .ic svg{width:32px;height:32px;display:block}
+  .taskbar .txt{color:#e7e7e4;font-size:11.5px}
+  .taskbar .dot{width:5px;height:5px;border-radius:50%;background:#8a8f9a;margin-left:2px}
+
+  /* 柄长 × 柄粗 矩阵 */
+  .matrix{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .mgrid{display:grid;grid-template-columns:96px repeat(3,1fr);gap:14px 12px;align-items:center}
+  .mgrid .hd{font-size:10.5px;color:var(--faint);text-align:center}
+  .mgrid .rl{font-size:11px;color:var(--muted)}
+  .mcell{display:flex;justify-content:center;padding:8px;border-radius:9px;background:#141826}
+  .mcell svg{border-radius:20px}
+
+  .note{margin-top:14px;font-size:11.5px;color:var(--faint)}
+  .note b{color:var(--muted);font-weight:500}
+  code{background:#efece4;border-radius:4px;padding:0 4px;font-size:11.5px}
+</style>
+</head>
+<body>
+
+<h1>数字花园 · J 像素叶 · 叶柄优化</h1>
+<p class="sub">
+  以 <b>J · 像素叶</b> 为底稿，只动叶柄这一处：位置对齐中轴、长度、粗细、是否像素化、要不要带芽。
+  对照旧方案 <a href="brand-icon-demo-2.html">上一版（G–L）</a> / <a href="brand-icon-demo.html">第一版（A–F）</a>。
+  叶片网格本身未改，仍是 5 阶菱形（宽 1 / 3 / 5 / 3 / 1），色块 <code>#37b98a</code> + 高光 <code>#6fe0a3</code>。
+</p>
+
+<h2>原版的两处小问题<span>顺手在优化版里修掉</span></h2>
+<div class="card ref" style="max-width:520px">
+  <div class="big" id="refbig"></div>
+  <div class="name">J · 原版<span class="tag">对照</span></div>
+  <p class="desc">
+    ① 柄的矩形是 <code>x=62 w=4</code>，中心落在 64；而叶片菱形严格对称于 <b>x=63</b>，柄偏右 1px，放大看得出歪。<br>
+    ② 柄只有 14 长，短到像叶片掉的一块渣，读不出「叶柄」。
+  </p>
+</div>
+
+<h2>六版叶柄<span>柄从叶片底边 y=86 起，中轴统一收到 x=63</span></h2>
+<div class="plans" id="plans"></div>
+
+<h2>尺寸阶梯<span>16px 是生死线：柄必须还在，但不能糊成一条竖线</span></h2>
+<div id="ladders"></div>
+
+<h2>柄长 × 柄粗<span>沿用 J1 细柄，只调这两个数</span></h2>
+<div class="matrix">
+  <div class="mgrid" id="matrix"></div>
+</div>
+
+<h2>应用内实景<span>左上角 22px、登录页 20px、任务栏 32px</span></h2>
+<div class="realgrid" id="real"></div>
+
+<p class="note">
+  <b>说明：</b>卡片大图投影只为展示效果，真实图标不带投影。深色阶梯那一组是重点——
+  这批全是深底图标，浅色主题下它会自动裁圆角显示，深色才是主场景。
+</p>
+
+<script>
+const BG='#141826', G1='#37b98a', G2='#6fe0a3', DOT='#232c3f';
+
+/* ---------- 叶片本体（未改） ---------- */
+const CORNERS = `<g fill="${DOT}">
+  <rect x="22" y="22" width="6" height="6" rx="1.5"/>
+  <rect x="100" y="22" width="6" height="6" rx="1.5"/>
+  <rect x="22" y="100" width="6" height="6" rx="1.5"/>
+  <rect x="100" y="100" width="6" height="6" rx="1.5"/>
+</g>`;
+
+const LEAF = `<g fill="${G1}">
+  <rect x="58" y="28" width="10" height="10" rx="2"/>
+  <rect x="46" y="40" width="10" height="10" rx="2"/>
+  <rect x="58" y="40" width="10" height="10" rx="2"/>
+  <rect x="70" y="40" width="10" height="10" rx="2"/>
+  <rect x="34" y="52" width="10" height="10" rx="2"/>
+  <rect x="46" y="52" width="10" height="10" rx="2"/>
+  <rect x="58" y="52" width="10" height="10" rx="2"/>
+  <rect x="70" y="52" width="10" height="10" rx="2"/>
+  <rect x="82" y="52" width="10" height="10" rx="2"/>
+  <rect x="46" y="64" width="10" height="10" rx="2"/>
+  <rect x="58" y="64" width="10" height="10" rx="2"/>
+  <rect x="70" y="64" width="10" height="10" rx="2"/>
+  <rect x="58" y="76" width="10" height="10" rx="2"/>
+</g>
+<g fill="${G2}">
+  <rect x="58" y="40" width="10" height="10" rx="2"/>
+  <rect x="46" y="52" width="10" height="10" rx="2"/>
+  <rect x="58" y="52" width="10" height="10" rx="2"/>
+  <rect x="70" y="52" width="10" height="10" rx="2"/>
+  <rect x="58" y="64" width="10" height="10" rx="2"/>
+</g>`;
+
+const base = (stem) => `<rect width="128" height="128" rx="26" fill="${BG}"/>${CORNERS}${LEAF}${stem}`;
+
+/* 细柄：中轴 63，宽 w，从 86 到 end */
+const fine = (end = 104, w = 4, color = G1) =>
+  `<path d="M63 86v${end - 86}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+
+const VARIANTS = [
+  {
+    id:'ref', name:'J · 原版', tag:'对照', ref:true,
+    desc:'柄 x=62 / w=4 / h=14，偏轴 1px，偏短',
+    svg: base(`<rect x="62" y="88" width="4" height="14" rx="2" fill="${G1}"/>`),
+  },
+  {
+    id:'j1', name:'J1 · 细柄对齐', tag:'推荐', recommend:true,
+    desc:'同一根 4px 圆头柄，收到中轴 63，加长到 104',
+    svg: base(fine(104, 4)),
+  },
+  {
+    id:'j2', name:'J2 · 像素柄', tag:'最统一',
+    desc:'柄也用 8×8 像素块，节距跟叶片一致，像素语汇自洽',
+    svg: base(`<rect x="59" y="88" width="8" height="8" rx="1.5" fill="${G1}"/>
+               <rect x="59" y="98" width="8" height="8" rx="1.5" fill="${G1}"/>`),
+  },
+  {
+    id:'j3', name:'J3 · 有机弧柄', tag:'柔',
+    desc:'柄略微右弯，像素叶配手绘柄，不那么机械',
+    svg: base(`<path d="M63 86c1 8 4 13 9 17" fill="none" stroke="${G1}"
+               stroke-width="4" stroke-linecap="round"/>`),
+  },
+  {
+    id:'j4', name:'J4 · 柄带新芽', tag:'生长',
+    desc:'主柄侧生一小芽，直接把「还在长」说清楚',
+    svg: base(fine(104, 4) +
+      `<rect x="70" y="95" width="7" height="7" rx="1.5" fill="${G2}"/>
+       <rect x="77" y="88" width="5.5" height="5.5" rx="1.5" fill="${G1}"/>`),
+  },
+  {
+    id:'j5', name:'J5 · 落地', tag:'花园',
+    desc:'底下一道暗色地平线，柄插进去，最像「园」',
+    svg: base(fine(103, 4) +
+      `<rect x="34" y="103" width="60" height="4" rx="2" fill="#2b3448"/>`),
+  },
+  {
+    id:'j6', name:'J6 · 中脉贯通', tag:'一体', warn:true,
+    desc:'亮色中脉从叶心穿到柄底，一体感最强，但 16px 会糊',
+    svg: base(`<path d="M63 68v36" fill="none" stroke="${G2}" stroke-width="4" stroke-linecap="round"/>`),
+  },
+];
+
+const icon = (v, size) =>
+  `<svg viewBox="0 0 128 128" width="${size}" height="${size}" role="img" aria-label="数字花园图标">${v.svg}</svg>`;
+
+document.getElementById('refbig').innerHTML = icon(VARIANTS[0], 128);
+
+document.getElementById('plans').innerHTML = VARIANTS.map((v) => `
+  <div class="card${v.ref ? ' ref' : ''}">
+    ${v.recommend ? '<span class="pick">推荐</span>' : (v.warn ? '<span class="pick warn">有代价</span>' : '')}
+    <div class="big">${icon(v, 128)}</div>
+    <div class="name">${v.name}<span class="tag">${v.tag}</span></div>
+    <p class="desc">${v.desc}</p>
+  </div>`).join('');
+
+const SIZES = [64, 48, 32, 24, 16];
+const ladderRow = (v) => `
+  <div class="lrow">
+    <span class="ln">${v.name}</span>
+    ${SIZES.map((s) => `<div class="sz"><span>${s}</span>${icon(v, s)}</div>`).join('')}
+  </div>`;
+document.getElementById('ladders').innerHTML =
+  `<div class="ladder">${VARIANTS.map(ladderRow).join('')}</div>`
+  + `<div class="ladder dark">${VARIANTS.map(ladderRow).join('')}</div>`;
+
+/* 柄长 × 柄粗 */
+const ENDS = [96, 104, 112];
+const WIDTHS = [3, 4, 5];
+let mhtml = `<div></div>${ENDS.map(e => `<div class="hd">柄到尾 ${e}</div>`).join('')}`;
+WIDTHS.forEach((w) => {
+  mhtml += `<div class="rl">柄粗 ${w}</div>`;
+  ENDS.forEach((e) => {
+    const v = { svg: base(fine(e, w)) };
+    mhtml += `<div class="mcell">${icon(v, 96)}</div>`;
+  });
+});
+document.getElementById('matrix').innerHTML = mhtml;
+
+const MOCKS = VARIANTS.filter(v => ['ref','j1','j2','j4','j5','j3'].includes(v.id));
+document.getElementById('real').innerHTML = MOCKS.map((v) => `
+  <div class="mock">
+    <div class="cap">${v.name}</div>
+    <div class="topbar">
+      <span class="ic">${icon(v, 22)}</span>数字花园
+      <span class="tabs"><b>笔记编辑</b><span>浏览器</span><span>知识图谱</span></span>
+    </div>
+    <div class="login"><span class="ic">${icon(v, 20)}</span>数字花园 · 登录</div>
+    <div class="taskbar">
+      <span class="ic">${icon(v, 32)}</span>
+      <span class="txt">数字花园</span><span class="dot"></span>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+/* ---------- 标签管理弹层 ---------- */
+.tagm .ctxdlg-body {
+  padding: 10px 12px;
+}
+
+.tagm-hint {
+  margin: 0 2px 8px;
+  font-size: 11px;
+  color: var(--faint);
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+/* 吸顶搜索：照搬「移动到…」的选择器样式，只按本弹层的内边距对齐 */
+.tagm .pick-search {
+  top: -10px;
+  margin: -10px -12px 8px;
+  padding: 10px 12px;
+}
+
+.tagm-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 展开/折叠箭头：没有子标签的行留等宽占位，保证同级名字对齐 */
+.tagm-caret {
+  width: 10px;
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+  text-align: center;
+}
+
+.tagm-caret:not(:empty) {
+  cursor: pointer;
+}
+
+/* 箭头 hover 提亮与视觉盒由 css/caret.css 统一接管，不再用强调色。 */
+.tagm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tagm-row:hover {
+  background: var(--hover);
+}
+
+.tagm-row.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tagm-row.picked {
+  background: var(--hover);
+}
+
+.tagm-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 2px 8px;
+}
+
+.tagm-tools .tagm-hint {
+  flex: 1;
+  margin: 0;
+}
+
+.tagm-sort {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tagm-sort:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.tagm-pick {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tagm-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  max-height: 32vh;
+  overflow: auto;
+}
+
+.tagm-pickrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.tagm-pickrow .tn {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tagm-pickrow .tc {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.tagm-row .tn {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tagm-row .tc {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.tagm-row.on .tc {
+  color: inherit;
+}
+
+.tagm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tagm-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.tagm-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.tagm-note {
+  font-size: 11px;
+  color: var(--faint);
+  line-height: 1.6;
+}
+
+.tagm-warn {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d9534f;
+}
+
+.tagm .btn.danger {
+  background: #d9534f;
+  border-color: #d9534f;
+  color: #fff;
+}
+
+.tagm .btn.danger:hover {
+  opacity: .9;
+  color: #fff;
+}

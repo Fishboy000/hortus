@@ -1,0 +1,144 @@
+/* 基础重置：与 demo 的 * { margin:0; padding:0; box-sizing:border-box } 一致。 */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 14px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* 键盘焦点环：Tab 到按钮 / 可折叠 summary 时给品牌色可见环；:focus-visible 不会被鼠标点击触发。
+   逐条列出两个 summary 是为了压过组件里的 `.gd-rejects summary { outline:none }`：
+   只写 `summary:focus-visible` 与它同优先级，而本文件先加载，会被后加载的组件规则盖掉。
+   其余带 outline:none 的输入框都有 :focus 的 border-color 作替代反馈，不需要动；
+   已有 class 级 :focus-visible（.node / .att-row / .side-row / .qn-target ...）优先级更高，照旧生效。 */
+button:focus-visible,
+.gd-rejects summary:focus-visible,
+.gd-info summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 滚动条：全局统一一套。
+   原先只有各面板各自写 .xxx::-webkit-scrollbar，textarea(.editor)、.trash-body
+   这类「原生滚动」的容器没被覆盖 ⇒ 深色主题下露出系统白色滚动条。
+   这里用 `*` 兜底，各面板原有的更具体选择器（含 .rail 的 width:0 隐藏）照旧生效。
+
+   注意：兜底只在容器**没写** `scrollbar-width` / `scrollbar-color` 时有效。
+   Chromium 121+ 一旦识别到这两个标准属性，就整体切到系统滚动条渲染路径，
+   `::-webkit-scrollbar` 整组失效，`*` 也够不着它 ⇒ 深色界面下照样露出白条。
+   需要隐藏就两条一起写（见 browser-tabs.css 的 .btab-list），
+   需要自定义就只写 `::-webkit-scrollbar`、不要写 scrollbar-width（见 gardener-sessions.css）。 */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 失败态占位卡（ui.js 的 failCard）：跨面板共用，所以放基础层而不是某个面板的 css。
+   宿主空态的类名会一起带上，这里只补「重试」和说明文字。 */
+.failcard {
+  text-align: center;
+}
+
+.failcard b {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.failcard-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--faint);
+}
+
+.failcard-retry {
+  margin-top: 10px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.failcard-retry:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.failcard-retry:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* 布局骨架：demo 的 .app / .workspace / .view */
+.app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  flex-direction: column;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.view {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  min-width: 0;
+}

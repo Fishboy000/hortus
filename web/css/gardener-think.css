@@ -1,0 +1,217 @@
+/* 园丁抽屉（AI 助手）— 思考行（thought line）
+   --------------------------------------------------------------------------
+   AI 回复的第一块：左边一枚会呼吸的星形标记，紧跟「正在想」三个字（一层底色
+   + 一层扫光叠上去，只有亮带经过的地方提亮），右端是实时走的秒表与折叠箭头，
+   下面挂着步骤轨迹（竖导引线 + 节点，跑着的那步有扩散光圈）。
+
+   一轮结束不整块抽走：那行字换成「想了 x.x 秒」，轨迹自动折进折叠层，
+   点这行还能展开回看。视觉与节奏参考 reactbits.dev/micro/thought-line，
+   数值口径与 tokens.css 的动效三档对齐（收尾折叠走 inlineanim 的 200ms 共用曲线）。
+
+   颜色一律取全局变量：浅色是「深字 + 紫星」，深色是「亮字 + 淡紫星」，不另配一套。
+   -------------------------------------------------------------------------- */
+
+.gd-think {
+  /* 等待模型时气泡里只有这一块，给个底宽免得气泡塌成一条缝 */
+  min-width: 220px;
+  margin: 1px 0 2px;
+}
+
+/* ---------------- 那一行 ---------------- */
+.gd-tline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  /* 不写 width:100%：那会把气泡一路撑到最大可用宽，收起来只剩一行时右侧空一大片。
+     宽度交给内容（最长的那条轨迹）决定，上限仍是气泡宽。 */
+  max-width: 100%;
+  padding: 1px 2px 1px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 星形标记：呼吸只做亮度（小尺寸上缩放会抖） */
+.gd-tglyph {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  animation: gdBreath 1.6s ease-in-out infinite;
+}
+
+@keyframes gdBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+/* 文字层：底色那层定宽，扫光那层绝对定位盖在上面 */
+.gd-tlabel {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity .14s ease, filter .14s ease;
+}
+
+.gd-tbase {
+  color: var(--muted);
+  transition: color .16s ease;
+}
+
+.gd-tline:hover .gd-tbase {
+  color: var(--text);
+}
+
+/* 扫光带：整段文字透明，只有渐变亮带经过的位置有颜色 —— 看上去是一道高光掠过 */
+.gd-tsheen {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background-image: linear-gradient(90deg, transparent 42%, var(--text) 50%, transparent 58%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: gdSheen 1.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes gdSheen {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+/* 实时秒表：等宽数字，跳动时右端不抖；紧跟文字后面，不往右推 */
+.gd-ttime {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 折叠箭头紧跟秒表：位置不随轨迹宽度漂移，收起前后都停在同一个地方 */
+.gd-tchev {
+  flex: none;
+  display: flex;
+  width: 12px;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition: transform .2s var(--ease-std), opacity .2s ease;
+}
+
+.gd-think.folded .gd-tchev {
+  transform: rotate(0deg);
+}
+
+/* ---------------- 步骤轨迹 ---------------- */
+.gd-tsteps {
+  margin: 3px 0 0 5px;
+  padding: 1px 0 2px 12px;
+  border-left: 1px solid var(--line);
+}
+
+.gd-tsteps.hide {
+  display: none;
+}
+
+.gd-tstep {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+/* 节点骑在导引线上（padding-left 12 + border 1 ⇒ 线心在 -12.5），点宽 5 ⇒ left -15 */
+.gd-tstep::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--scrollbar);
+}
+
+.gd-tstep.done::before {
+  background: #2e9f68;
+}
+
+.gd-tstep.live {
+  color: var(--text);
+}
+
+.gd-tstep.live::before {
+  background: var(--accent);
+}
+
+/* 跑着那步的扩散光圈：12px 环，圆心与点同心 */
+.gd-tstep.live::after {
+  content: "";
+  position: absolute;
+  left: -18.5px;
+  top: 4.5px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: gdPing 1.4s ease-out infinite;
+}
+
+@keyframes gdPing {
+  0% { transform: scale(.45); opacity: .5; }
+  70% { transform: scale(1); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+.gd-td {
+  margin-left: 3px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* ---------------- 收尾 ---------------- */
+/* 换字前先用一次模糊淡出盖住「正在想 → 想了 x.x 秒」的接缝 */
+.gd-think.settling .gd-tlabel {
+  opacity: .2;
+  filter: blur(2px);
+}
+
+.gd-think.settled .gd-tglyph {
+  color: var(--faint);
+  animation: none;
+}
+
+.gd-think.settled .gd-tbase {
+  color: var(--faint);
+}
+
+.gd-think.settled .gd-tline:hover .gd-tbase {
+  color: var(--muted);
+}
+
+.gd-think.settled .gd-tchev {
+  opacity: .7;
+}
+
+/* 折起来那一行与正文之间留一口气：正文首段的 margin-top 本来被抹成 0，
+   不收这一下会紧贴成一行 */
+.gd-think.settled + .gd-text {
+  margin-top: 4px;
+}

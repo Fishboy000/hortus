@@ -1,0 +1,180 @@
+/* 内置浏览器的标签条（--native 原生宿主）。
+   从 browser.css 拆出来：那边管工具栏与降级页，这边管「一个标签长什么样」，
+   合在一起会顶到 226 行越过 200 行建议线（同 attachments.css → attgrid.css 的理由）。
+   标签条高度写死成单行 34px：多一行就把覆盖层顶边推下去，而顶边是前端报给
+   宿主的（web/js/views/browser.js::syncLayout）。列表横向滚动但藏掉滚动条，
+   同样是怕它改高度。颜色一律走 tokens.css 变量，⛔ 不写死色值。 */
+
+/* 标签条：底色比工具栏深一档，选中的标签用工具栏同色「接」下去，
+   和成熟浏览器一个形制。高度写死成单行——多一行就会把覆盖层顶边推下去，
+   而顶边是前端报给宿主的（browser.js::syncLayout）。 */
+.browser-tabs {
+  position: relative;             /* .btabs-note 绝对定位的锚点，不参与 flex 占位 */
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+}
+
+/* 「标签页已满」这类提示。⛔ 不能用 G.ui.toast：浏览器层是铺在 browser-stage 上的
+   原生 WebView2，应用页里那个 fixed 的 #toast 永远盖不过它——提示确实弹了，用户看到
+   的是「点了 ＋ 没反应」。所以落在标签条自己身上（同 #bFavNote 的道理）。
+   绝对定位：标签条高度写死 34px 是为了覆盖层顶边，多一行就把顶边推下去了。 */
+.btabs-note {
+  position: absolute;
+  right: 38px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--accent-gold);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+  z-index: var(--z-inner);
+}
+
+.btab-list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* 只按内容占宽，不撑满整行：「＋」才会紧跟最后一个标签（Edge 口径）。
+     shrink 仍留 1 + min-width:0：标签多时列表自己收缩滚动，按钮不会被挤出条外。 */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;          /* 滚动条会改高度，覆盖层顶边就跟着错 */
+}
+
+/* display:flex 压得过 UA 的 [hidden]，不补这条宿主不在时藏不掉 */
+.browser-tabs[hidden] {
+  display: none;
+}
+
+.btab-list::-webkit-scrollbar {
+  display: none;
+}
+
+.btab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 168px;
+  /* 列表按内容占宽后，flex item 的 max-content 贡献只算标题文字宽，会把标签
+     挤到 108px、标题被截断；显式 width 让贡献回到 168px（与 basis 同值）。 */
+  width: 168px;
+  min-width: 46px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  cursor: pointer;
+}
+
+.btab:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.btab.active {
+  color: var(--text);
+  background: var(--panel);
+}
+
+/* 选中态只靠底色区分，不画顶部色条：`box-shadow: inset 0 2px 0 var(--accent)` 会沿
+   8px 上圆角绕出弯钩，改成缩进一个半径的平条后用户仍判「太丑」，2026-11-14 去掉。 */
+
+.btab-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+/* 还没交出第一份文档的标签：名字前转一圈（口径见 browser_loading.py）。
+   11px 在 28px 行高里不进不退，标签条高度不会被它顶高。 */
+.btab-spin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: btab-spin .8s linear infinite;
+}
+
+@keyframes btab-spin {
+  to { transform: rotate(360deg); }
+}
+
+.btab-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  opacity: .5;
+}
+
+.btab:hover .btab-close,
+.btab.active .btab-close {
+  opacity: 1;
+}
+
+.btab-close:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.btab-new {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  /* 跟着末尾标签的让位一起滑，否则 ＋ 会瞬间跳一格 */
+  transition: transform .18s cubic-bezier(.25, 1.35, .45, 1);
+}
+
+.btab-new:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.btab-new:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+/* 拖拽调序复用 pet-quick-sort 的 qn-* 标记：源标签原位隐身占坑，
+   其余标签横向让位；幽灵样式由 pet-quick.css 的 .qn-ghost 统一给。 */
+body.qn-dragging .btab { pointer-events: none; }
+.btab.qn-lift { visibility: hidden; }
+.btab-list.qn-sorting .btab {
+  transition: transform .18s cubic-bezier(.25, 1.35, .45, 1);
+}

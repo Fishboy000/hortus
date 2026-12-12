@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-accent="purple" data-locked>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hortus · 数字花园</title>
+  <!-- 首帧底色：外链同步脚本（主文档 CSP 不许内联脚本），必须排在第一个样式表之前。
+       脚本定 data-theme，下面这条内联样式立刻给出底色；CSS 到达后由 --bg 接管。 -->
+  <script src="js/boot-theme.js"></script>
+  <style>html[data-theme="light"]{background:#f6f6f4}html[data-theme="dark"]{background:#17191f}</style>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/brandflower.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/crumbs.css">
+  <link rel="stylesheet" href="css/treedrag.css">
+  <link rel="stylesheet" href="css/sideviews.css">
+  <link rel="stylesheet" href="css/sidebar-foot.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/welcome.css">
+  <link rel="stylesheet" href="css/welcome-compact.css">
+  <link rel="stylesheet" href="css/welcome-light.css">
+  <link rel="stylesheet" href="css/whiteboard.css">
+  <link rel="stylesheet" href="css/elastic-slider.css">
+  <link rel="stylesheet" href="css/music-card-theme.css">
+  <link rel="stylesheet" href="css/music-card.css">
+  <link rel="stylesheet" href="css/music-card-menu.css">
+  <link rel="stylesheet" href="css/encryption.css">
+  <link rel="stylesheet" href="css/folder-view.css">
+  <link rel="stylesheet" href="css/attachments.css">
+  <link rel="stylesheet" href="css/attgrid.css">
+  <link rel="stylesheet" href="css/attfilter.css">
+  <link rel="stylesheet" href="css/filedrop.css">
+  <link rel="stylesheet" href="css/attachinline.css">
+  <link rel="stylesheet" href="css/lightbox.css">
+  <link rel="stylesheet" href="css/attachaudit.css">
+  <link rel="stylesheet" href="css/markdown.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/rightpanel.css">
+  <link rel="stylesheet" href="css/feedback.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="stylesheet" href="css/settings-login.css">
+  <link rel="stylesheet" href="css/settings-widgets.css">
+  <link rel="stylesheet" href="css/featurelist.css">
+  <link rel="stylesheet" href="css/settings-data.css">
+  <!-- 桌宠设置面板专属美化（作用域锁 data-pane="pet"，不碰其它分页） -->
+  <link rel="stylesheet" href="css/settings-pet.css">
+  <link rel="stylesheet" href="css/settings-petal.css">
+  <link rel="stylesheet" href="css/settings-petal-pile.css">
+  <link rel="stylesheet" href="css/history.css">
+  <link rel="stylesheet" href="css/snapshot.css">
+  <link rel="stylesheet" href="css/ctxmenu.css">
+  <link rel="stylesheet" href="css/ctxmenu-dialogs.css">
+  <link rel="stylesheet" href="css/quicknote.css">
+  <link rel="stylesheet" href="css/quicknote-manage.css">
+  <link rel="stylesheet" href="css/tagmanage.css">
+  <link rel="stylesheet" href="css/theme-panel.css">
+  <link rel="stylesheet" href="css/feature-settings.css">
+  <link rel="stylesheet" href="css/trash.css">
+  <link rel="stylesheet" href="css/trashtabs.css">
+  <link rel="stylesheet" href="css/titlebar.css">
+  <link rel="stylesheet" href="css/graph.css">
+<link rel="stylesheet" href="css/graph-edge.css">   <!-- 连线样式，压在 graph.css 之上 -->
+  <link rel="stylesheet" href="css/browser.css">
+  <link rel="stylesheet" href="css/browser-plugin.css">
+   <link rel="stylesheet" href="css/browser-loading.css">
+  <link rel="stylesheet" href="css/browser-tabs.css">
+  <link rel="stylesheet" href="css/login.css">
+  <link rel="stylesheet" href="css/gardener.css">
+  <link rel="stylesheet" href="css/gardener-agents.css">
+  <link rel="stylesheet" href="css/gardener-sessions.css">
+  <link rel="stylesheet" href="css/gardener-scope.css">
+  <link rel="stylesheet" href="css/gardener-chat.css">
+  <link rel="stylesheet" href="css/gardener-think.css">
+  <link rel="stylesheet" href="css/gardener-plan.css">
+  <link rel="stylesheet" href="css/gardener-pending.css">
+  <link rel="stylesheet" href="css/gardener-result.css">
+  <link rel="stylesheet" href="css/gardener-input.css">
+  <link rel="stylesheet" href="css/gardener-cap.css">
+  <link rel="stylesheet" href="css/gardener-history.css">
+  <link rel="stylesheet" href="css/gardener-config.css">
+  <link rel="stylesheet" href="css/press.css">
+  <link rel="stylesheet" href="css/microfx.css">
+  <link rel="stylesheet" href="css/icons.css">
+  <!-- 拓展工具面板（卡片网格）：外壳复用 ctxmenu-dialogs.css 的 ctxdlg，必须排在它之后 -->
+  <link rel="stylesheet" href="css/toolbox.css">
+  <!-- 桌宠「深深」：素材在 assets/pet/，行为与帧标定见 docs/04-模块手册/桌宠.md。
+       层级走 tokens.css 的 --z-pet（必须高过抽屉遮罩 80，否则点不到）。 -->
+  <link rel="stylesheet" href="css/pet.css">
+  <link rel="stylesheet" href="css/pet-menu.css">
+  <link rel="stylesheet" href="css/pet-manage.css">
+  <link rel="stylesheet" href="css/pet-quick.css">
+  <!-- 树状展开箭头的统一命中区 / 悬停视觉盒，口径见 css/caret.css；放最后接管各组件的 caret 规则 -->
+  <link rel="stylesheet" href="css/caret.css">
+</head>
+
+<body>
+<!-- 登录门禁：静态 HTML 先于应用脚本存在，锁定期间 html[data-locked] 让 .app 不可见，
+     所以不存在「应用界面闪一下再盖住」。逻辑见 js/components/login-gate.js；
+     口令比对在 Python 侧 auth_check，前端只拿 accepted 布尔值。 -->
+<div class="lg" id="loginGate" role="dialog" aria-modal="true" aria-label="登录 Hortus">
+  <div class="lg-photo" id="lgPhoto"></div>
+  <div class="lg-scrim"></div>
+  <header class="lg-head" id="lgHead">
+    <span class="lg-brand"><img class="lg-mark" src="assets/favicon-64.png" width="20" height="20" alt="" draggable="false">Hortus · 登录</span>
+    <span class="lg-grow"></span>
+    <div class="lg-wb" id="lgWb" hidden>
+      <button type="button" id="lgMin" title="最小化"><span data-icon="minus" data-size="12"></span></button>
+      <button type="button" id="lgClose" title="关闭"><span data-icon="close" data-size="13"></span></button>
+    </div>
+  </header>
+  <div class="lg-stage">
+    <form class="lg-card" id="lgCard" novalidate>
+      <div class="lg-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <rect x="4" y="10.5" width="16" height="10" rx="2.4"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
+        </svg>
+      </div>
+      <h1 class="lg-title">Hortus</h1>
+      <p class="lg-sub">数字花园 · 输入密码，继续进入你的花园</p>
+      <label class="lg-label" for="lgPwd">密码</label>
+      <div class="lg-field" id="lgField">
+        <span class="lg-ico">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <rect x="4" y="10.5" width="16" height="10" rx="2.4"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>
+          </svg>
+        </span>
+        <!-- autofocus：解析到这个元素就抢焦点，不必等底部几十个脚本跑完（约 3 秒差在这里） -->
+        <input id="lgPwd" type="password" autocomplete="current-password" spellcheck="false"
+               autofocus placeholder="请输入登录密码" aria-label="登录密码">
+        <button type="button" class="lg-eye" id="lgEye" title="显示 / 隐藏密码" aria-label="显示或隐藏密码">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M1.8 12S5.6 5.6 12 5.6 22.2 12 22.2 12 18.4 18.4 12 18.4 1.8 12 1.8 12z"/>
+            <circle cx="12" cy="12" r="2.8"/>
+          </svg>
+        </button>
+      </div>
+      <p class="lg-err" id="lgErr" role="alert"></p>
+      <button type="submit" class="lg-go" id="lgGo"><span class="lg-spin"></span><span>进入花园</span></button>
+      <div class="lg-foot">
+        <span id="lgState">连接后端…</span>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="app">
+  <div class="topbar">
+    <!-- 品牌区使用透明底花朵，让图标自然融入当前主题；花的生长动效在主区欢迎页。 -->
+    <div class="tb-brand" title="Hortus（数字花园）"><img class="logo" src="assets/flower.svg" width="24" height="24" alt="" draggable="false">Hortus</div>
+    <div class="tb-tabs">
+      <!-- 选中态高亮块：一块定宽底色，位置由 css/layout.css 的
+           .tb-tabs:has(.tab[data-tab=..].active) 纯 CSS 选出来，JS 不参与 -->
+      <span class="tab-pill" aria-hidden="true"></span>
+      <button class="tab active" data-tab="edit" data-act="switchTab">笔记编辑</button>
+      <button class="tab" data-tab="browser" data-act="switchTab">浏览器</button>
+      <button class="tab" data-tab="graph" data-act="switchTab">知识图谱</button>
+    </div>
+    <div class="tb-right">
+      <div class="gsearch">
+        <input id="gsearch" placeholder="搜索笔记..." autocomplete="off" spellcheck="false">
+        <div class="gs-dd" id="gsearchDd"></div>
+      </div>
+      <div class="tagdd">
+        <button class="tagbtn" id="tagBtn">标签 ▾</button>
+        <div class="tag-panel" id="tagPanel"></div>
+      </div>
+      <button class="tb-icon" id="navBack" title="返回原文（Alt+←）" data-act="navBack" hidden><span data-icon="arrow-left" data-size="14"></span> 返回原文</button>
+      <button class="tb-icon" id="backGraph" title="返回知识图谱" data-act="backGraph" hidden><span data-icon="graph" data-size="14"></span> 返回图谱</button>
+      <button class="tb-icon" id="aiBtn" title="AI 助手：检索 / 移动 / 标签，改动先出计划再确认"><span data-icon="leaf" data-size="18"></span></button>
+      <button class="tb-icon" id="settingsBtn" title="设置" data-act="settings"><span data-icon="gear" data-size="18"></span></button>
+    </div>
+  </div>
+  <div class="workspace">
+    <div class="view" id="view-edit">
+      <aside class="sidebar" id="sidebar">
+        <div class="rail">
+          <button class="rbtn burger open" id="railToggle" title="折叠侧栏" aria-expanded="true"><i></i><i></i><i></i></button>
+          <div class="rail-items" id="railItems"></div>
+          <!-- 拓展工具入口：margin-top:auto 压在轨道底部，不参与功能区排序，
+               也不用进 shell.dom（走 data-act 事件委托）。侧栏收起时 rail 仍在，
+               所以它是任何状态下都点得到的那个入口。 -->
+          <button class="rbtn rail-ext" id="extBtn" title="拓展工具" data-act="ext"><span data-icon="toolbox" data-size="19"></span></button>
+        </div>
+        <div class="sidebar-main">
+          <div class="side-view" id="sideTree">
+            <div class="crumbs" id="crumbs"></div>
+            <div class="search"><input id="search" placeholder="搜索当前层级..." autocomplete="off"></div>
+            <nav class="tree" id="tree"></nav>
+          </div>
+          <div class="side-view" id="sideRecent" hidden>
+            <div class="side-head"><span class="st">最近访问</span><span class="sc" id="recentCount"></span></div>
+            <div class="side-list" id="recentList"></div>
+          </div>
+          <div class="side-view" id="sideFav" hidden>
+            <div class="side-head"><span class="st">收藏</span><span class="sc" id="favCount"></span></div>
+            <div class="side-list" id="favList"></div>
+          </div>
+          <div class="side-view" id="sideAttach" hidden>
+            <div class="side-head">
+              <span class="st">附件</span>
+              <span class="sc" id="attachCount"></span>
+              <button class="sh-btn" id="attachAuditBtn" title="对账：扫描磁盘变化，勾选后应用">对账</button>
+            </div>
+            <div class="att-bar">
+              <input class="att-filter" id="attachFilter" placeholder="搜索附件名…"
+                     autocomplete="off" spellcheck="false">
+              <button class="att-scope" id="attachScope" title="切换：当前层级及其子节点 / 全部附件">当前层级</button>
+              <button class="att-ibtn" id="attachModeBtn" title="切换列表 / 网格"><span data-icon="grid" data-size="13"></span></button>
+              <button class="att-ibtn" id="attachImportBtn" title="从磁盘选择文件，导入到当前层级"><span data-icon="import" data-size="13"></span></button>
+            </div>
+            <div class="att-kinds" id="attachKinds"></div>
+            <div class="side-list" id="attachList"></div>
+          </div>
+          <div class="sidebar-actions">
+            <button class="sact-btn fill-up-btn" data-act="new"><span data-icon="plus" data-size="16"></span><span>新建</span></button>
+            <button class="sact-btn fill-up-btn" data-act="trash"><span data-icon="trash" data-size="15"></span><span>回收站</span></button>
+            <div class="more-wrap">
+              <button class="sact-btn sact-more" id="moreBtn" aria-label="更多操作"><span data-icon="more" data-size="15"></span></button>
+              <div class="more-menu" id="moreMenu">
+                <div class="more-item" data-act="quicknote">快捷记录<span class="mi-key">Ctrl+Shift+N</span></div>
+                <div class="more-item" data-act="wander">随机漫游</div>
+                <div class="more-item" data-act="history">全部历史版本</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+      <main class="content">
+        <div class="content-head" id="chead" style="display:none">
+          <div class="chead-row">
+            <div class="chead-titles">
+              <h1 id="title">欢迎回来</h1>
+              <div class="meta" id="meta"></div>
+            </div>
+            <div class="chead-right">
+              <button class="star-btn" id="starBtn" data-act="star" title="加入收藏" style="display:none"><span class="star-ico" data-icon="star" data-size="15"></span></button>
+              <div class="mode-toggle" id="modeToggle" style="display:none">
+                <button id="modeEdit" data-act="mode" data-mode="edit">编辑</button>
+                <button id="modePreview" class="on" data-act="mode" data-mode="preview">预览</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="content-body welcome-body" id="body">
+          <section class="welcome welcome-workbench" aria-labelledby="welcomeTitle">
+            <div class="welcome-hero">
+              <div>
+                <div class="welcome-eyebrow">我的工作台</div>
+                <h2 class="welcome-title" id="welcomeTitle">欢迎回来</h2>
+                <p class="welcome-subtitle">接着上次的思路，写点什么吧。</p>
+                <div class="welcome-actions">
+                  <button type="button" class="welcome-primary sact-btn fill-up-btn" data-act="new"><span data-icon="plus" data-size="16"></span><span>新建笔记</span></button>
+                  <button type="button" class="welcome-secondary sact-btn fill-up-btn" data-act="wander"><span data-icon="compass" data-size="16"></span><span>随机漫游</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="welcome-switch">
+              <div class="welcome-recent-block">
+                <div class="welcome-section-title">最近打开<span>从这里继续</span></div>
+                <div class="welcome-recent"><div class="welcome-recent-empty">打开一篇笔记后，会出现在这里。</div></div>
+              </div>
+              <div id="musicCardHost" class="welcome-music" aria-hidden="true" inert></div>
+            </div>
+            <div class="welcome-stats">
+              <span class="welcome-stat"><b id="s-nodes">-</b> 个节点</span>
+              <span class="welcome-stat"><b id="s-notes">-</b> 篇有正文</span>
+              <span class="welcome-stat"><b id="s-chars">-</b> 字</span>
+            </div>
+          </section>
+        </div>
+      </main>
+      <aside class="right-panel" id="rightPanel" style="display:none">
+        <div class="rp-rail">
+          <!-- 唤出箭头：两条折线（直线段）组成 «，展开时各绕自身中心 scaleX(1 → -1)，
+               途中 scaleX=0 就是两条竖直直线，再张开成 »。不用替换字符，避免一帧跳变。 -->
+          <button class="rp-toggle open" id="rpToggle" title="折叠/展开大纲与反链" aria-label="折叠/展开大纲与反链">
+            <svg class="rp-arrow" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
+              <polyline class="rp-chev" points="9,3 5,8 9,13"></polyline>
+              <polyline class="rp-chev" points="14,3 10,8 14,13"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="rp-body" id="rpBody">
+          <div class="rp-section" id="tocSection">
+            <div class="rp-title" data-act="rpSection" data-which="toc"><span class="rp-caret">▾</span>大纲</div>
+            <div class="rp-list" id="tocList"></div>
+          </div>
+          <div class="rp-section" id="blSection">
+            <div class="rp-title" data-act="rpSection" data-which="bl"><span class="rp-caret">▾</span>反链<span class="rp-count" id="blCount" style="display:none"></span></div>
+            <div class="rp-list" id="backlinkList"></div>
+          </div>
+          <div class="rp-section" id="olSection">
+            <div class="rp-title" data-act="rpSection" data-which="ol"><span class="rp-caret">▾</span>引用<span class="rp-count" id="olCount" style="display:none"></span></div>
+            <div class="rp-list" id="outlinkList"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <!-- 浏览器标签页：网页本体由原生宿主叠 WebView2 在 .browser-stage 上，
+         一个浏览器标签一块，这个文档里只有标签条、工具栏和起始页
+         （见 web/js/views/browser.js 与 browser-tabs.js 的说明）。 -->
+    <div class="view" id="view-browser" style="display:none">
+      <div class="browser-tabs" id="browserTabs">
+        <div class="btab-list" id="bTabList"></div>
+        <span class="btabs-note" id="bTabsNote" role="status" hidden></span>
+        <button class="btab-new" id="bNew" title="新建标签页"><span data-icon="plus" data-size="14"></span></button>
+      </div>
+      <div class="browser-bar" id="browserBar">
+        <button class="bnav" id="bBack" title="后退"><span data-icon="arrow-left" data-size="14"></span></button>
+        <button class="bnav" id="bFwd" title="前进"><span data-icon="arrow-right" data-size="14"></span></button>
+        <button class="bnav" id="bReload" title="刷新"><span data-icon="refresh" data-size="14"></span></button>
+        <div class="baddr-wrap">
+          <input class="baddr" id="bAddr" placeholder="输入网址、搜索词或本地文件路径，回车打开"
+                 autocomplete="off" spellcheck="false">
+          <button class="bnav baddr-fav" id="bFav" title="收藏当前页"><span class="star-ico" data-icon="star" data-size="15"></span></button>
+          <span class="bfav-note" id="bFavNote" hidden></span>
+        </div>
+        <span class="plugin-shortcuts" id="pluginShortcuts"></span>
+        <span class="toolbar-sep" aria-hidden="true"></span>
+        <button class="bnav" id="bAssets" title="插件管理"><span data-icon="puzzle" data-size="14"></span></button>
+        <button class="bnav" id="bHistory" title="历史"><span data-icon="history" data-size="14"></span></button>
+        <button class="bnav" id="bBm" title="收藏夹"><span data-icon="folder" data-size="14"></span></button>
+      </div>
+      <div class="browser-stage" id="browserStage">
+        <div class="placeholder browser-start">
+          <svg class="bs-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 4C12 4 6 8 6 15a5 5 0 0 0 5 5c7 0 9-7 9-16z"/>
+            <path d="M6 20c1.2-5 4-8 9-10.5"/>
+          </svg>
+          <h2>内置浏览器</h2>
+          <p class="hint" id="browserHint"></p>
+                  </div>
+        <!-- 加载页：宿主在等第一份文档时把这块盖住（网页在原生层，这时还没掀上来）。
+             花与欢迎页同源（js/components/flower.js），文案在 js/components/browser-loading.js。 -->
+        <div class="browser-loading" id="browserLoading" hidden>
+          <div class="bl-flower" id="bLoadingFlower"></div>
+          <p class="bl-tip"><span class="bl-title">正在打开…</span><span class="bl-host" id="bLoadingHost"></span></p>
+        </div>
+      </div>
+    </div>
+    <!-- 图谱视图（决策③：全屏，与 #view-edit 同级切换）。占位内容换成真视图的动作只发生在本单。 -->
+    <div class="view" id="view-graph" style="display:none" hidden>
+      <!-- 顶栏取消（2026-12-02）：常驻只剩搜索浮层与左下计数，画布直接顶到窗口边。
+           下面四个按钮只留作「点击宿主」——图标条借它们的既有监听走原逻辑，不另写一套。 -->
+      <div class="gv-legacy" hidden>
+        <button id="gvFit" data-gv="fit">重置视图</button>
+        <button id="gvLegend" data-gv="legend">图例</button>
+        <button id="gvStar" data-gv="star">只看星标</button>
+        <button id="gvClose" data-gv="close">返回笔记</button>
+      </div>
+      <div class="gv-search gv-search-float" id="gvSearchFloat" hidden>
+        <input id="gvSearch" placeholder="搜索笔记、标签、白板…" autocomplete="off" spellcheck="false">
+        <div class="gs-dd" id="gvSearchDd"></div>
+      </div>
+      <div class="gv-notice" id="gvNotice" hidden></div>
+      <div id="graphCanvas"></div>
+      <!-- 「只看这一圈」模式里的回程：罗盘开关只管「开着时单击即聚焦」，回来靠这颗浮标或 Esc。
+           只在真进了聚焦时露脸，点它回全图、开关不动。 -->
+      <button class="gv-back" id="gvFocusBack" type="button" hidden>返回全图</button>
+      <!-- 加载态：像素花呼吸（与欢迎页同源，js/components/graphbloom.js） -->
+      <div class="gv-bloom" id="gvBloom" hidden></div>
+      <aside id="graphDetail" hidden></aside>
+      <span class="gv-count" id="gvCount"></span>
+    </div>
+  </div>
+  <div id="hovercard"></div>
+  <div id="toast"></div>
+  <div class="mask" id="settingsMask" hidden>
+    <div class="settings" role="dialog" aria-modal="true" aria-label="设置">
+      <div class="set-head">
+        <span>设置</span>
+        <button class="set-x" id="settingsClose" title="关闭（Esc）"><span data-icon="close" data-size="14"></span></button>
+      </div>
+      <div class="set-wrap">
+        <nav class="set-nav" id="settingsNav"></nav>
+        <div class="set-main" id="settingsMain"></div>
+      </div>
+    </div>
+  </div>
+  <div class="mask" id="historyMask" hidden>
+    <div class="hp" role="dialog" aria-modal="true" aria-label="节点内容历史">
+      <div class="hp-head">
+        <span class="hp-title">节点内容历史</span>
+        <span class="hp-sub" id="hpSub"></span>
+        <span class="hp-grow"></span>
+        <button class="btn" data-hp="clear" type="button">清空全部</button>
+        <button class="hp-x" data-hp="close" type="button" title="关闭（Esc）">×</button>
+      </div>
+      <div class="hp-body">
+        <div class="hp-col">
+          <div class="hp-col-h">节点 <span id="hpNodeCount"></span></div>
+          <div class="hp-list" id="hpNodeList"></div>
+        </div>
+        <div class="hp-col">
+          <div class="hp-col-h">版本 <span id="hpVerCount"></span></div>
+          <div class="hp-list" id="hpVerList"></div>
+        </div>
+        <div class="hp-col">
+          <div class="hp-col-h">预览 <span id="hpPrevMeta"></span></div>
+          <div class="hp-diff" id="hpDiff"></div>
+          <div class="hp-preview" id="hpPreview"></div>
+          <div class="hp-foot">
+            <span class="hp-note">恢复前自动存一版</span>
+            <span class="hp-grow"></span>
+            <button class="btn" data-hp="delete" type="button">删除此版本</button>
+            <button class="btn primary" data-hp="restore" type="button">恢复到此版本</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mask" id="snapshotMask" hidden>
+    <div class="snap" role="dialog" aria-modal="true" aria-label="整库快照恢复">
+      <div class="snap-head">
+        <span class="snap-title">意外情况预防</span>
+        <span class="snap-sub" id="snapSub"></span>
+        <span class="snap-grow"></span>
+        <button class="snap-x" data-snap="close" type="button" title="关闭（Esc）">×</button>
+      </div>
+      <div class="snap-body">
+        <div class="snap-col snap-left">
+          <div class="snap-col-h">可恢复时点 <span id="snapCount"></span></div>
+          <div class="snap-list" id="snapList"></div>
+        </div>
+        <div class="snap-col">
+          <div class="snap-col-h">时点详情</div>
+          <div class="snap-detail" id="snapDetail"></div>
+        </div>
+      </div>
+      <div class="snap-foot">
+        <span class="hp-grow"></span>
+        <button class="btn" data-snap="refresh" type="button">刷新列表</button>
+        <button class="btn" data-snap="restore" type="button" disabled>恢复到此状态</button>
+      </div>
+    </div>
+  </div>
+  <div class="mask" id="trashMask" hidden>
+    <div class="trash" role="dialog" aria-modal="true" aria-label="回收站">
+      <div class="trash-head">
+        <span class="trash-title">回收站</span>
+        <span class="trash-count" id="trashCount"></span>
+        <span class="trash-grow"></span>
+        <button class="trash-btn danger" id="trashClear">清空</button>
+        <button class="set-x" id="trashClose" title="关闭（Esc）"><span data-icon="close" data-size="14"></span></button>
+      </div>
+      <div class="trash-tabs" id="trashTabs">
+        <button class="trash-tab active" type="button" data-view="nodes">笔记<span class="trash-tab-badge" id="trashTabNodes">0</span></button>
+        <button class="trash-tab" type="button" data-view="attachments">附件<span class="trash-tab-badge" id="trashTabAtts">0</span></button>
+      </div>
+      <div class="trash-list" id="trashList"></div>
+      <div class="trash-foot" id="trashFoot">删除不可撤销</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/clientlog.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/bus.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/bridge.js" defer></script>
+<script src="js/markdown-media.js" defer></script>
+<script src="js/markdown-table.js" defer></script>
+<script src="js/markdown.js" defer></script>
+<script src="js/api.js" defer></script>
+<script src="js/components/attopen.js" defer></script>
+<script src="js/components/toolbox.js" defer></script>
+<script src="js/components/login-gate.js" defer></script>
+<script src="js/lifecycle.js" defer></script>
+<script src="js/icons.js" defer></script>
+<script src="js/features.js" defer></script>
+<script src="js/components/persist.js" defer></script>
+<script src="js/keys-map.js" defer></script>
+<script src="js/components/hovercard.js" defer></script>
+<script src="js/components/editor.js" defer></script>
+<script src="js/components/inlineanim.js" defer></script>
+<script src="js/components/sidebar.js" defer></script>
+<script src="js/components/treefilter.js" defer></script>
+<script src="js/components/nodemulti.js" defer></script>
+<script src="js/components/treedrop.js" defer></script>
+<script src="js/components/treedrag.js" defer></script>
+<script src="js/components/movecommit.js" defer></script>
+<script src="js/components/encryption.js" defer></script>
+<script src="js/components/attachinline.js" defer></script>
+<script src="js/components/refinline.js" defer></script>
+<script src="js/components/crumbchain.js" defer></script>
+<script src="js/components/crumbpath.js" defer></script>
+<script src="js/components/breadcrumbs.js" defer></script>
+<script src="js/components/attachdrag.js" defer></script>
+<script src="js/components/draghit.js" defer></script>
+<script src="js/components/dropfiles.js" defer></script>
+<script src="js/components/attachdrop.js" defer></script>
+<script src="js/components/leftviews.js" defer></script>
+<script src="js/components/tagpanel.js" defer></script>
+<script src="js/components/tagdata.js" defer></script>
+<script src="js/components/tagmanage.js" defer></script>
+<script src="js/components/outlinks.js" defer></script>
+<script src="js/components/rpcollapse.js" defer></script>
+<script src="js/components/rightpanel.js" defer></script>
+<script src="js/components/titlebar.js" defer></script>
+<script src="js/components/quicknote-dom.js" defer></script>
+<script src="js/components/quicknote-dest.js" defer></script>
+<script src="js/components/quicknote-draft.js" defer></script>
+<script src="js/components/quicknote-keys.js" defer></script>
+<script src="js/components/quicknote.js" defer></script>
+<script src="js/components/theme-panel.js" defer></script>
+<script src="js/components/settings.js" defer></script>
+<script src="js/components/feature-settings.js" defer></script>
+<script src="js/components/welcome-light-prefs.js" defer></script>
+<script src="js/components/welcome-light-palette.js" defer></script>
+<script src="js/components/welcome-light-shaders.js" defer></script>
+<script src="js/components/welcome-light-geometry.js" defer></script>
+<script src="js/components/welcome-light-renderer.js" defer></script>
+<script src="js/components/welcome-light-panel.js" defer></script>
+<script src="js/components/welcome-light.js" defer></script>
+<script src="js/components/settings-look.js" defer></script>
+<script src="js/components/settings-login.js" defer></script>
+<script src="js/components/settings-features.js" defer></script>
+<script src="js/components/settings-keys.js" defer></script>
+<script src="js/components/settings-quicknote.js" defer></script>
+<script src="js/components/settings-data-actions.js" defer></script>
+<script src="js/components/settings-data.js" defer></script>
+<script src="js/components/settings-petal-geom.js" defer></script>
+<script src="js/components/settings-petal-drag.js" defer></script>
+<script src="js/components/settings-petal-flight.js" defer></script>
+<script src="js/components/settings-petal-drop.js" defer></script>
+<script src="js/components/settings-petal.js" defer></script>
+<script src="js/components/settings-pet.js" defer></script>
+<script src="js/components/settings-about.js" defer></script>
+<script src="js/components/wander.js" defer></script>
+<script src="js/components/ctxmenu.js" defer></script>
+<script src="js/components/ctxmenu-dialog.js" defer></script>
+<script src="js/components/ctxmenu-export.js" defer></script>
+<script src="js/components/ctxmenu-feature.js" defer></script>
+<script src="js/components/ctxmenu-actions.js" defer></script>
+<script src="js/components/ctxmenu-node.js" defer></script>
+<script src="js/components/ctxmenu-nodes.js" defer></script>
+<script src="js/components/ctxmenu-blank.js" defer></script>
+<script src="js/components/ctxmenu-graph.js" defer></script>
+<script src="js/components/scope-picker.js" defer></script>
+<script src="js/components/ctxmenu-move.js" defer></script>
+<script src="js/components/refpicker.js" defer></script>
+<script src="js/components/ctxmenu-tags.js" defer></script>
+<script src="js/components/trashtabs.js" defer></script>
+<script src="js/components/trashexpand.js" defer></script>
+<script src="js/components/trashskel.js" defer></script>
+<script src="js/components/trashpanel.js" defer></script>
+<script src="js/components/history-panel.js" defer></script>
+<script src="js/components/snapshot-panel.js" defer></script>
+<script src="js/components/trashattach.js" defer></script>
+<script src="js/lightbox.js" defer></script>
+<script src="js/components/graphdraw.js" defer></script>
+<script src="js/components/graphswap.js" defer></script>
+<script src="js/components/graphreheat.js" defer></script>
+<script src="js/components/graphdrag.js" defer></script>
+<script src="js/components/graphrender.js" defer></script>
+<script src="js/components/graphexpand.js" defer></script>
+<script src="js/components/graphpanel.js" defer></script>
+<script src="js/components/graphzoom.js" defer></script>
+<script src="js/components/graphkeys.js" defer></script>
+<script src="js/components/graphbloom.js" defer></script>
+<script src="js/components/graphhover.js" defer></script>
+<script src="js/components/graphfocus.js" defer></script>
+<script src="js/components/graphhud.js" defer></script>
+<script src="js/components/gslist.js" defer></script>
+<script src="js/components/graphsearch.js" defer></script>
+<script src="js/views/docview.js" defer></script>
+<script src="js/views/attachview.js" defer></script>
+<script src="js/components/attachscope.js" defer></script>
+<script src="js/components/attmulti.js" defer></script>
+<script src="js/components/attachcover.js" defer></script>
+<script src="js/components/attachlist.js" defer></script>
+<script src="js/views/attachments.js" defer></script>
+<script src="js/components/attfilter.js" defer></script>
+<script src="js/components/attachments-refs.js" defer></script>
+<script src="js/components/attlinks.js" defer></script>
+<script src="js/components/attachmenu.js" defer></script>
+<script src="js/components/attinsert.js" defer></script>
+<script src="js/views/attachaudit-scan.js" defer></script>
+<script src="js/views/attachaudit-rows.js" defer></script>
+<script src="js/views/attachaudit.js" defer></script>
+<script src="js/components/flower.js" defer></script>
+<script src="js/components/browser-loading.js" defer></script>
+<script src="js/components/elastic-slider-physics.js" defer></script>
+<script src="js/components/elastic-slider.js" defer></script>
+<script src="js/views/music-engine.js" defer></script>
+<script src="js/views/music-player.js" defer></script>
+<script src="js/views/music-menu.js" defer></script>
+<script src="js/views/music-fav.js" defer></script>
+<script src="js/views/music-card-like.js" defer></script>
+<script src="js/views/music-card.js" defer></script>
+<script src="js/views/music-card-menu.js" defer></script>
+<script src="js/views/music-fav-api.js" defer></script>
+<script src="js/views/welcome.js" defer></script>
+<script src="js/views/edit.js" defer></script>
+<script src="js/views/lockedview.js" defer></script>
+<script src="js/views/loadfailview.js" defer></script>
+<script src="js/views/wb-model.js" defer></script>
+<script src="js/views/wb-ref-locate.js" defer></script>
+<script src="js/views/wb-observe.js" defer></script>
+<script src="js/views/wb-render.js" defer></script>
+<script src="js/views/wb-menu.js" defer></script>
+<script src="js/views/wb-picker.js" defer></script>
+<script src="js/views/wb-textedit.js" defer></script>
+<script src="js/views/wb-edge-edit.js" defer></script>
+<script src="js/views/wb-actions.js" defer></script>
+<script src="js/views/wb-view.js" defer></script>
+<script src="js/views/wb-interact.js" defer></script>
+<script src="js/views/wb-level.js" defer></script>
+<script src="js/views/whiteboard.js" defer></script>
+<script src="js/views/graph.js" defer></script>
+<script src="js/components/pet-quick-sort.js" defer></script>
+<script src="js/views/browser-tabs.js" defer></script>
+<script src="js/views/browser.js" defer></script>
+<script src="js/components/starfx.js" defer></script>
+<script src="js/bm/model.js" defer></script>
+<script src="js/components/browser-fav.js" defer></script>
+<script src="js/components/browser-fav-away.js" defer></script>
+<script src="js/components/browser-bm.js" defer></script>
+<script src="js/components/browser-history.js" defer></script>
+<script src="js/views/deselect.js" defer></script>
+<script src="js/app-shell.js" defer></script>
+<!-- 插件管理要读 G.shell.loadSettings 的库偏好（settings.browser_plugins），
+     ⛔ 必须排在 app-shell.js 之后。2026-12-08 之前排在 browser.js 后面，
+     启动时 G.shell 还不存在，库值一次都没读回来，关掉的 NDM 每次启动都复活。 -->
+<script src="js/views/plugin-mgr.js" defer></script>
+<script src="js/app-data.js" defer></script>
+<script src="js/app-tags.js" defer></script>
+<script src="js/app-side.js" defer></script>
+<script src="js/app-rail.js" defer></script>
+<script src="js/app-node.js" defer></script>
+<script src="js/app-keys.js" defer></script>
+<script src="js/app-tab.js" defer></script>
+<script src="js/nav-history.js" defer></script>
+<script src="js/app-nav.js" defer></script>
+<script src="js/app-toc.js" defer></script>
+<script src="js/app-bind.js" defer></script>
+<script src="js/app-wire.js" defer></script>
+<script src="js/components/focustrap.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/components/gardener.js" defer></script>
+<script src="js/components/gardener-agents.js" defer></script>
+<script src="js/components/gardener-sessions.js" defer></script>
+<script src="js/components/gardener-session-panel.js" defer></script>
+<script src="js/components/gardener-dom.js" defer></script>
+<script src="js/components/gardener-composer.js" defer></script>
+<script src="js/components/gardener-scope.js" defer></script>
+<script src="js/components/gardener-links.js" defer></script>
+<script src="js/components/gardener-listbox.js" defer></script>
+<script src="js/components/gardener-think.js" defer></script>
+<script src="js/components/gardener-chat.js" defer></script>
+<script src="js/components/gardener-job.js" defer></script>
+<script src="js/components/gardener-plan-parts.js" defer></script>
+<script src="js/components/gardener-plan.js" defer></script>
+<script src="js/components/gardener-plan-result.js" defer></script>
+<script src="js/components/gardener-pending.js" defer></script>
+<!-- 桌宠：挂载/几何 → 素材地址(blob) → 常量表 → 播放内核 → 花朵菜单 → 停靠链路 → 语义层 → 工作态
+     顺序有依赖：timing 要 assets 的 BASE，motion 要 timing 的帧号，summon 要 motion 的播放器，
+     react 启动时把 summon 整体转发到 G.pet.react 上（探针一直从那儿取）。 -->
+<script src="js/components/pet-mount.js" defer></script>
+<script src="js/components/pet-say.js" defer></script>
+<script src="js/components/pet-assets.js" defer></script>
+<script src="js/components/pet-timing.js" defer></script>
+<script src="js/components/pet-motion.js" defer></script>
+<script src="js/components/pet-throw.js" defer></script>
+<script src="js/components/pet-prefs.js" defer></script>
+<script src="js/components/pet-menu-geom.js" defer></script>
+<script src="js/components/pet-menu.js" defer></script>
+<script src="js/components/pet-summon.js" defer></script>
+<script src="js/components/pet-teleport.js" defer></script>
+<script src="js/components/pet-perch.js" defer></script>
+<script src="js/components/pet-chase.js" defer></script>
+<script src="js/components/pet-chase-act.js" defer></script>
+<script src="js/components/pet-stroke-fx.js" defer></script>
+<script src="js/components/pet-stroke.js" defer></script>
+<script src="js/components/pet-knock.js" defer></script>
+<script src="js/components/pet-quick.js" defer></script>
+<script src="js/components/pet-context.js" defer></script>
+<script src="js/components/pet-nap.js" defer></script>
+<script src="js/components/pet-event.js" defer></script>
+<script src="js/components/pet-balance.js" defer></script>
+<script src="js/components/pet-shake.js" defer></script>
+<script src="js/components/pet-react.js" defer></script>
+<script src="js/components/pet-chat-act.js" defer></script>
+<script src="js/components/pet-self.js" defer></script>
+<script src="js/components/pet-self-loose.js" defer></script>
+<!-- 焦点：记账 + 裸词歧义裁决，先于各域注册与通用桥加载 -->
+<script src="js/components/pet-focus.js" defer></script>
+<!-- 音乐扩展给桌宠的按需能力（软依赖）：装载器必须是外部 .js —— 主文档 CSP
+     是 script-src 'self'、禁内联脚本，写内联会被整段拒绝、音乐就不接入（11-29 踩过）。
+     整块摘掉 web/ext/music 后清单里没有 music，三条脚本就不注入 —— 零 404、零报错。 -->
+<script src="js/components/music-petcaps-loader.js" defer></script>
+<script src="js/components/pet-caps.js" defer></script>
+<script src="js/components/pet-manage.js" defer></script>
+<script src="js/components/pet-order-extra.js" defer></script>
+<script src="js/components/pet-order-acts.js" defer></script>
+<script src="js/components/pet-order.js" defer></script>
+<script src="js/components/pet-handoff.js" defer></script>
+<script src="js/components/pet-work.js" defer></script>
+<script src="js/components/pet-plandone.js" defer></script>
+<script src="js/bootcheck.js" defer></script>
+</body>
+
+</html>

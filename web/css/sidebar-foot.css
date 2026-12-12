@@ -1,0 +1,73 @@
+/* 侧栏底部：新建/回收站/更多 动作区 + 更多菜单。数值照抄 demo。
+   （「最近访问」已从底部常驻块改为左栏独立视图，样式在 sideviews.css。） */
+
+/* 底部动作 */
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 12px;
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+
+.sact-btn {
+  flex: 1;
+  /* 图标与文字走同一条交叉轴中心线，不再靠 inline 基线碰运气；gap 取代原来
+     HTML 里那个空格，三个按钮的图标-文字间距一致（文字按钮 5px）。
+     原来按钮高 35px 是 inline-block 占位撑出来的，改 flex 后内容盒只剩文字行高，
+     补 min-height 保住动作条整体高度，不让整条往上缩。 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 35px;
+  padding: 7px 4px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.sact-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.more-wrap {
+  position: relative;
+  flex: 0 0 40px;
+}
+
+.sact-more {
+  flex: none;
+  width: 100%;
+}
+
+.more-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: 150px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  display: none;
+  z-index: var(--z-panel);
+  overflow: hidden;
+}
+
+.more-item {
+  padding: 9px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.more-item:hover {
+  background: var(--hover);
+}

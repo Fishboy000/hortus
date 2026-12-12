@@ -1,0 +1,306 @@
+﻿/* 园丁抽屉（AI 助手）— 计划卡
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* ---------------- 计划卡 ---------------- */
+.gd-plan {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  overflow: hidden;
+  margin-top: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+}
+
+.gd-plan-head {
+  padding: 10px 11px 9px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.gd-plan-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gd-plan-title .badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.gd-plan-meta {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.gd-plan-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.gd-plan-tools label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gd-plan-tools input {
+  accent-color: var(--accent);
+}
+
+.gd-plan-tools .sp {
+  flex: 1;
+}
+
+.gd-op {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 24px;
+  gap: 8px;
+  padding: 9px 11px;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+
+.gd-op:first-child {
+  border-top: none;
+}
+
+.gd-op.canceled {
+  opacity: .5;
+  background: var(--bg);
+}
+
+.gd-op.done .gd-op-title {
+  color: var(--muted);
+}
+
+.gd-op.failed {
+  background: var(--bg);
+}
+
+.gd-op.skipped {
+  background: var(--bg);
+}
+
+.gd-op.skipped .gd-op-title,
+.gd-op.skipped .gd-op-reason {
+  color: var(--muted);
+}
+
+.gd-op input {
+  accent-color: var(--accent);
+  margin-top: 2px;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.gd-op-main {
+  min-width: 0;
+}
+
+.gd-op-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  word-break: break-word;
+}
+
+.gd-op-title .risk {
+  font-size: 9px;
+  font-weight: 500;
+  color: #2e9f68;
+  border: 1px solid rgba(46, 159, 104, .35);
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 14px;
+  flex: none;
+}
+
+.gd-op-route {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  word-break: break-word;
+}
+
+.gd-op-route .arrow {
+  color: var(--faint);
+  flex: none;
+}
+
+.gd-op-route .to {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.gd-op-diff {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.gd-op-reason {
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+/* ---------------- 查看全文（被摘要截断的条目） ---------------------------- */
+.gd-op-full {
+  font-size: 10.5px; color: var(--accent); background: none; border: none;
+  padding: 0; margin-top: 4px; cursor: pointer; line-height: 1.5;
+}
+
+.gd-op-full:hover { text-decoration: underline; }
+.gd-op-full:disabled { color: var(--faint); cursor: default; text-decoration: none; }
+
+.gd-op-fullbody {
+  margin-top: 5px; padding: 7px 8px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--bg);
+}
+
+.gd-full-field + .gd-full-field { margin-top: 7px; }
+.gd-full-label { font-size: 10px; color: var(--faint); line-height: 1.4; }
+.gd-full-text {
+  font-size: 10.5px; color: var(--text); line-height: 1.6; margin-top: 2px;
+  max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+}
+.gd-full-err { font-size: 10.5px; color: var(--danger); line-height: 1.55; }
+
+.gd-op.canceled .gd-op-title {
+  text-decoration: line-through;
+}
+
+.gd-op-cancel {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: none;
+  border-radius: 5px;
+  color: var(--faint);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+
+.gd-op-cancel:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.gd-op.canceled .gd-op-cancel {
+  color: var(--accent);
+}
+
+.gd-plan-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.gd-count {
+  font-size: 11px;
+  color: var(--muted);
+  flex: 1;
+}
+
+/* 超过 10 条的条目默认收起，点按钮展开 */
+.gd-ops .gd-op.extra {
+  display: none;
+}
+
+.gd-ops.show-extra .gd-op.extra {
+  display: grid;
+}
+
+.gd-more {
+  margin: 8px 11px 0;
+}
+
+/* ---------------- 未纳入的条目 ---------------------------- */
+.gd-rejects {
+  padding: 8px 11px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.gd-rejects summary {
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.gd-rejects[open] summary {
+  margin-bottom: 6px;
+}
+
+.gd-reject {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.gd-reject .idx {
+  color: var(--faint);
+  flex: none;
+}
+
+.gd-reject .kind {
+  color: var(--text);
+  flex: none;
+}
+
+.gd-reject .why {
+  color: var(--muted);
+}
+
+.gd-rejects .more {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+

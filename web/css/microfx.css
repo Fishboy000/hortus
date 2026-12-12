@@ -1,0 +1,101 @@
+/* ==========================================================================
+   microfx.css —— 微交互层（与 press.css 相互独立）
+   --------------------------------------------------------------------------
+   两个效果，都只由各自的触发点驱动，不参与按压缩放：
+
+   1. 侧栏开关三横线 ⇄ 叉号
+      折叠态：三条等距横线；展开态：上下两条各绕中心旋转 ±45° 交叉，
+      中间那条淡出并把横向压到 20%。0.3s，正反向共用同一条 transition，
+      所以展开和收起是同一段动画的顺放与倒放。
+
+   2. 收藏星图标放大回弹 + 粒子迸发
+      图标 1 → 1.42 → 0.93 → 1.07 → 1（0.52s）；
+      同时 12 个粒子从按钮中心沿圆周均分方向飞出，6 种半径带随机抖动。
+
+   为什么侧栏开关不做按压缩放：按钮本身静止、只有线条在动，反馈更干净。
+   如果按钮也在缩，两个动作会挤在一起，看起来既像线条在抖，也像没落定。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 侧栏开关：三横线 ⇄ 叉号
+   .open 表示「侧栏已展开」——点它是要收起，所以显示叉号。
+   -------------------------------------------------------------------------- */
+
+.burger {
+  position: relative;
+}
+
+.burger i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 15px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -7.5px;
+  background: currentColor;
+  border-radius: 1px;
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .18s ease;
+}
+
+.burger i:nth-child(1) { transform: translateY(-5px); }
+.burger i:nth-child(2) { transform: translateY(0); }
+.burger i:nth-child(3) { transform: translateY(5px); }
+
+.burger.open i:nth-child(1) { transform: translateY(0) rotate(45deg); }
+.burger.open i:nth-child(2) { opacity: 0; transform: translateY(0) scaleX(.2); }
+.burger.open i:nth-child(3) { transform: translateY(0) rotate(-45deg); }
+
+/* --------------------------------------------------------------------------
+   2. 收藏星
+   -------------------------------------------------------------------------- */
+
+.star-ico {
+  display: block;
+  line-height: 1;
+}
+
+.star-ico.pop {
+  animation: starPop .52s cubic-bezier(.33, 0, .25, 1);
+}
+
+.star-ico.shrink {
+  animation: starShrink .3s ease;
+}
+
+@keyframes starPop {
+  0%   { transform: scale(1); }
+  28%  { transform: scale(1.42); }
+  52%  { transform: scale(.93); }
+  76%  { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+@keyframes starShrink {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(.8); }
+  100% { transform: scale(1); }
+}
+
+/* 粒子：挂在 body 上的 fixed 圆点，WAAPI 播完即自删，不累积节点 */
+.star-p {
+  position: fixed;
+  border-radius: 50%;
+  background: #e0a63c;
+  pointer-events: none;
+  z-index: var(--z-fx);
+  will-change: transform, opacity;
+}
+
+/* --------------------------------------------------------------------------
+   动效偏好
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .burger i {
+    transition: none !important;
+  }
+  .star-ico.pop,
+  .star-ico.shrink {
+    animation: none !important;
+  }
+}

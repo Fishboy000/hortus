@@ -1,0 +1,18 @@
+/* 功能区独立设置小窗：外壳沿用 ctxmenu-dialogs.css 的 ctxdlg，内容复用设置页部件。 */
+
+.fset.ctxdlg {
+  width: 520px;
+}
+
+.fset .ctxdlg-body {
+  padding: 2px 14px 12px;
+}
+
+/* 设置页的 set-group 原本按整页高度留白，放进小窗要收紧 */
+.fset .set-group {
+  padding: 10px 0;
+}
+
+.fset .btn.fill-up-btn:hover:not(:disabled) {
+  color: var(--panel);
+}

@@ -1,0 +1,237 @@
+/* Markdown 正文排版：.md 作用域内的标题 / 列表 / 引用 / 代码 / 链接。
+   数值照抄 demo 的 .md 规则，块与块之间的间距按 demo 的 18/16/14px 梯度。 */
+
+/* Markdown */
+.md h1 {
+  font-size: 22px;
+  margin: 18px 0 10px;
+  font-weight: 600;
+}
+
+.md h2 {
+  font-size: 19px;
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+
+.md h3 {
+  font-size: 16px;
+  margin: 14px 0 6px;
+  font-weight: 600;
+}
+
+.md p {
+  margin: 8px 0;
+}
+
+.md ul,
+.md ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.md li {
+  margin: 3px 0;
+}
+
+.md code {
+  background: var(--bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+
+.md pre {
+  background: var(--bg);
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+
+.md pre code {
+  background: none;
+  padding: 0;
+}
+
+.md blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 14px;
+  color: var(--muted);
+  margin: 10px 0;
+}
+
+.md hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+
+.md a {
+  color: var(--accent);
+}
+
+/* ---------- 表格（对齐按 :--: 三档） ---------- */
+.md-table {
+  margin: 14px 0;
+  overflow-x: auto;
+}
+
+.md-table table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 50%;
+}
+
+.md-table th,
+.md-table td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-table th {
+  background: var(--panel-2, var(--panel));
+  font-weight: 600;
+}
+
+.md-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+/* ---------- 图片：自适应宽度，点击看原图 ---------- */
+.md-img {                 /* 行内 span（<figure> 不能待在 <p> 里），靠 display 当块用 */
+  display: block;
+  margin: 14px 0;
+}
+
+.md-img img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: block;
+  cursor: zoom-in;
+}
+
+.md-img .md-cap {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ---------- 任务列表 ---------- */
+.md li.task {
+  list-style: none;
+  margin-left: -18px;
+}
+
+.md .tbox {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.md .tbox.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---------- [[双链]]：与普通外链区分开 ---------- */
+.md a.wikilink {
+  color: var(--accent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.md a.wikilink:hover {
+  border-bottom-style: solid;
+}
+
+.md a.wikilink.missing {
+  color: #d0654f;
+  border-bottom-color: #d0654f;
+}
+
+/* ---------- 附件文字链接 [描述](附件引用)：与 wikilink 区分（📎 前缀） ---------- */
+.md a.md-attlink {
+  color: var(--accent);
+  border-bottom: 1px dotted color-mix(in srgb, var(--accent) 65%, transparent);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.md a.md-attlink::before {
+  content: '📎';
+  font-size: 0.82em;
+  margin-right: 2px;
+  opacity: 0.75;
+}
+
+.md a.md-attlink:hover {
+  border-bottom-style: solid;
+}
+
+.md a.md-attlink.missing {
+  color: #d0654f;
+  border-bottom-color: #d0654f;
+}
+
+/* ---------- 本地文件链接 [原文](C:\...\x.html)：网页开内置浏览器，其余交系统程序 ---------- */
+.md a.md-filelink {
+  color: var(--accent);
+  border-bottom: 1px dotted color-mix(in srgb, var(--accent) 65%, transparent);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.md a.md-filelink::before {
+  content: '📄';
+  font-size: 0.82em;
+  margin-right: 2px;
+  opacity: 0.75;
+}
+
+.md a.md-filelink:hover {
+  border-bottom-style: solid;
+}
+
+/* ---------- 目录跳转：锚点 + 目标标题高亮 ---------- */
+.md a.anchor-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.md [id] {
+  scroll-margin-top: 64px;
+}
+
+.md [id].anchor-flash {
+  animation: anchor-flash 1.4s ease-out;
+}
+
+@keyframes anchor-flash {
+  0% { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+  100% { background: transparent; }
+}
+
+/* 破图兜底：文字说明代替碎图标 */
+.md-img.img-dead img {
+  display: none;
+}
+
+.md-img .img-missing {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}

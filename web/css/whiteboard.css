@@ -1,0 +1,182 @@
+/* 白板视图：只作用于正文区内的 .wb-stage，不碰侧栏与标题栏。
+   配色一律走 tokens.css 的主题变量（--panel / --line / --text / --muted / --hover / --accent），
+   明暗与色调跟着页面切；只有 tokens 没覆盖的几处用 --wb-* 补一组，同样分明暗两套。 */
+
+/* 白板专属补色：点阵 / 连线 / 网页卡 / 分组底 / 危险 hover。
+   浅色下点阵要比 --line 略深才看得见；深色保持原来的观感。 */
+:root {
+  --wb-dots: #cfcdc7;
+  --wb-wire: #787774;        /* = --muted */
+  --wb-link: #2f6fa8;
+  --wb-link-edge: #7aa3c4;
+  --wb-group-bg: #f6f6f4cc;  /* = var(--bg) 的半透明版 */
+  --wb-danger-soft: #fbe9e7;
+}
+[data-theme="dark"] {
+  --wb-dots: #26242c;
+  --wb-wire: #6f6b78;
+  --wb-link: #8fb4d9;
+  --wb-link-edge: #4a6d8c;
+  --wb-group-bg: #17161c99;
+  --wb-danger-soft: #4a2e32;
+}
+
+.wb-stage{position:relative;width:100%;height:100%;overflow:hidden;cursor:grab;touch-action:none;
+  /* 拖动画布平移时浏览器会把路过的文字拖成选区（框外的引用名/附件名最明显）。
+     整块画布禁原生选区；文本编辑窗挂在 body 上，不在这棵子树里，不受影响。 */
+  user-select:none;-webkit-user-select:none;
+  background-image:radial-gradient(var(--wb-dots) 1px,transparent 1px);background-size:22px 22px}
+.wb-stage:active{cursor:grabbing}
+.wb-world{position:absolute;inset:0;transform-origin:0 0}
+/* 这层铺满画布、压在 SVG 连线上：不关掉空白处的指针事件，底下的 .wb-edge-hit
+   永远收不到点击（视觉上看得见箭头，点上去却只落到这层空 div）。卡片自己再打开。 */
+.wb-cards{position:absolute;inset:0;pointer-events:none}
+.wb-card{pointer-events:auto}
+.wb-wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.wb-wires .wb-edge-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.wb-wires .wb-edge-line{fill:none;stroke:var(--wb-wire);stroke-width:2}
+.wb-wires .wb-edge.live .wb-edge-line{stroke:var(--accent);stroke-width:2.5;filter:drop-shadow(0 0 3px var(--accent))}
+.wb-wires .wb-edge.selected .wb-edge-line{stroke-width:3;filter:drop-shadow(0 0 4px var(--accent))}
+.wb-wires .wb-edge.selected .wb-edge-hit{stroke-width:20}
+/* 箭头是线尾自己画的三角形（不用 marker：marker 不跟线换色、refX 还会让线穿出箭头尖）。
+   fill 默认吃主题变量，改色时由 syncAll 用 inline style 覆盖。 */
+.wb-wires .wb-edge-tip{fill:var(--wb-wire)}
+/* 连线文字：展示态没有边框/底框，线在中点断开给它让位（断口由渲染层算）。
+   字形描一圈画布底色只盖住穿过字的点阵，不是边框；编辑态的边框在弹窗 textarea 上。 */
+.wb-wires .wb-edge-label{fill:var(--text);font-size:15px;font-weight:500;pointer-events:none;
+  paint-order:stroke fill;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.wb-preview{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
+.wb-preview.off{display:none}
+.wb-card{position:absolute;left:0;top:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:14px 16px;cursor:move;user-select:none;box-shadow:0 4px 18px #0004;
+  display:flex;flex-direction:column;color:var(--text)}
+.wb-card.selected{border-color:var(--accent) !important;box-shadow:0 0 0 1px var(--accent),0 6px 22px #0006}
+.wb-card.near-top{border-top-color:var(--accent)}.wb-card.near-right{border-right-color:var(--accent)}
+.wb-card.near-bottom{border-bottom-color:var(--accent)}.wb-card.near-left{border-left-color:var(--accent)}
+.wb-card-label{position:absolute;left:0;top:0;font-size:12px;color:var(--muted);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;pointer-events:none;user-select:none;--z-wb-card-label:1;z-index:var(--z-wb-card-label)}
+.wb-card-title{font-size:15px;font-weight:500;margin-bottom:6px}
+/* 文本卡：编辑窗能写多行，所以按正文渲染（pre-wrap + 裁切），不套标题那套单行样式。
+   内部正文叫 wb-card-copy —— 卡片自身的类型类就是 wb-card-text，同名会让整张卡
+   吃到 overflow:hidden，四边挂点/角点被裁成半圆。 */
+.wb-card-copy{flex:1;min-height:0;overflow:hidden;font-size:13.5px;font-weight:500;
+  line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.wb-card-copy.ph{color:var(--faint)}
+.wb-inline-text{flex:1;min-height:0;width:100%;height:100%;box-sizing:border-box;padding:0;margin:0;
+  border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;line-height:inherit;
+  white-space:pre-wrap;word-break:break-word;overflow:auto;user-select:text;cursor:text;scrollbar-width:none}
+.wb-inline-text::-webkit-scrollbar{display:none}
+.wb-inline-text::placeholder{color:var(--faint)}
+.wb-card-note{flex:1;min-height:0;overflow:hidden;font-size:12px;line-height:1.65;
+  white-space:pre-wrap;word-break:break-word}
+/* markdown 正文：标题/列表/代码压到卡片装得下的尺度，块间留一点缝，别顶出裁切区。
+   ★ pointer-events:none —— 卡片拖拽在 stage 上 setPointerCapture，卡内 <a> 本来就收不到
+   click，别让它看着像能点；命中与双击仍交给整张卡。 */
+.wb-card-copy.md,.wb-card-note.md{white-space:normal;pointer-events:none}
+.wb-card-copy.md>*:first-child,.wb-card-note.md>*:first-child{margin-top:0}
+.wb-card-copy.md>*:last-child,.wb-card-note.md>*:last-child{margin-bottom:0}
+.wb-card-copy.md p,.wb-card-note.md p{margin:0 0 .35em}
+.wb-card-copy.md h1,.wb-card-copy.md h2,.wb-card-copy.md h3,
+.wb-card-note.md h1,.wb-card-note.md h2,.wb-card-note.md h3{font-size:1.08em;font-weight:600;line-height:1.35;margin:0 0 .3em}
+.wb-card-copy.md ul,.wb-card-copy.md ol,.wb-card-note.md ul,.wb-card-note.md ol{margin:0 0 .35em;padding-left:1.4em}
+.wb-card-copy.md li,.wb-card-note.md li{margin:0}
+.wb-card-copy.md a,.wb-card-note.md a,.wb-card-copy.md .wikilink,.wb-card-note.md .wikilink{color:var(--wb-link)}
+.wb-card-copy.md code,.wb-card-note.md code{font-size:.9em;background:var(--hover);padding:0 3px;border-radius:3px}
+.wb-card-copy.md pre,.wb-card-note.md pre{margin:0 0 .35em;padding:5px 7px;background:var(--hover);border-radius:5px;overflow:hidden}
+.wb-card-copy.md pre code,.wb-card-note.md pre code{background:none;padding:0}
+.wb-card-copy.md blockquote,.wb-card-note.md blockquote{margin:0 0 .35em;padding-left:8px;border-left:2px solid var(--wb-link-edge);color:var(--muted)}
+.wb-card-copy.md hr,.wb-card-note.md hr{border:0;border-top:1px solid var(--line);margin:.4em 0}
+.wb-card-copy.md img,.wb-card-note.md img{max-width:100%;max-height:110px;object-fit:contain;border-radius:4px}
+.wb-card-copy.md table,.wb-card-note.md table{border-collapse:collapse;font-size:.9em}
+.wb-card-copy.md td,.wb-card-copy.md th,.wb-card-note.md td,.wb-card-note.md th{border:1px solid var(--line);padding:1px 5px}
+.wb-card-thumb{position:relative;flex:1;min-height:52px;margin-top:2px;border-radius:6px;overflow:hidden;
+  background:linear-gradient(135deg,#26333b,#3b4a48 55%,#58634f)}
+.wb-card-thumb-video{background:linear-gradient(135deg,#2b2838,#463a52 55%,#5c4a63)}
+.wb-thumb-img{width:100%;height:100%;object-fit:cover;display:block}
+.wb-thumb-tag{position:absolute;right:7px;top:6px;font-size:10px;color:#d7d4dd;background:#0008;
+  padding:2px 6px;border-radius:4px;letter-spacing:.4px}
+.wb-thumb-play{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;
+  border-radius:50%;background:#0009;border:1px solid #fff6}
+.wb-thumb-play::after{content:'';position:absolute;left:13px;top:10px;border-left:11px solid #fff;
+  border-top:7px solid transparent;border-bottom:7px solid transparent}
+.wb-card-filetype{flex:1;display:flex;align-items:center;font-size:30px;font-weight:600;
+  letter-spacing:2px;color:var(--faint)}
+/* 分组：虚线框 + 半透明底，压在其它卡下面（z-index 由 render 给 0） */
+.wb-card-group{background:var(--wb-group-bg);border-style:dashed;border-color:var(--line)}
+.wb-card-group .wb-card-title{color:var(--muted);font-weight:400}
+/* 网页卡 */
+.wb-card-link{font-size:13px;color:var(--wb-link);word-break:break-all;line-height:1.5;margin-bottom:6px}
+.wb-card-web{border-left:2px solid var(--wb-link-edge)}
+.wb-port{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);
+  border:2px solid var(--panel);opacity:0;transition:opacity .1s;z-index:var(--z-inner);pointer-events:none}
+.wb-port.near{opacity:1}
+.wb-port-top{left:50%;top:0;transform:translate(-50%,-50%)}
+.wb-port-bottom{left:50%;bottom:0;transform:translate(-50%,50%)}
+.wb-port-left{top:50%;left:0;transform:translate(-50%,-50%)}
+.wb-port-right{top:50%;right:0;transform:translate(50%,-50%)}
+.wb-grip{position:absolute;width:12px;height:12px;border-radius:3px;background:var(--accent);
+  border:1px solid var(--panel);opacity:0;transition:opacity .1s;z-index:var(--z-inner);pointer-events:none}
+.wb-grip.near{opacity:1}
+.wb-grip-nw{left:0;top:0;transform:translate(-50%,-50%)}
+.wb-grip-ne{right:0;top:0;transform:translate(50%,-50%)}
+.wb-grip-sw{left:0;bottom:0;transform:translate(-50%,50%)}
+.wb-grip-se{right:0;bottom:0;transform:translate(50%,50%)}
+/* 卡片本身永不裁剪：挂点/角点要露在边框外。正文的裁切由内部 .wb-card-copy 自己管。 */
+.wb-card{overflow:visible}
+.wb-guides{position:absolute;inset:0;pointer-events:none}
+.wb-guide{position:absolute;background:var(--accent);opacity:.85}
+.wb-guide-x{top:0;bottom:0;width:1px}.wb-guide-y{left:0;right:0;height:1px}
+.wb-tools{--z-wb-tools:99;position:fixed;left:0;top:0;display:none;gap:2px;padding:4px;z-index:var(--z-wb-tools);
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 16px #0007}
+.wb-tools.on{display:flex}
+.wb-tools button{width:30px;height:30px;display:grid;place-items:center;background:none;border:0;
+  border-radius:6px;color:var(--muted);cursor:pointer;padding:0}
+.wb-tools button:hover{background:var(--hover);color:var(--text)}
+.wb-edge-tools{--z-wb-edge-tools:100;z-index:var(--z-wb-edge-tools)}
+.wb-tools button.on{background:var(--hover);color:var(--accent)}
+/* 菜单挂到 document.body，直接用全局主题变量，不吃 stage 作用域 */
+.wb-menu{--z-wb-menu:100;position:fixed;z-index:var(--z-wb-menu);min-width:186px;padding:5px;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 8px 28px #0009;color:var(--text)}
+.wb-menu-item{display:flex;align-items:center;gap:10px;height:32px;padding:0 9px;border-radius:6px;cursor:pointer;font-size:13px}
+.wb-menu-item:hover{background:var(--hover)}
+.wb-menu-item.danger{color:var(--danger)}.wb-menu-item.danger:hover{background:var(--wb-danger-soft)}
+.wb-menu-ico{width:17px;height:17px;display:grid;place-items:center;opacity:.85;flex:none}
+.wb-menu-label{flex:1;white-space:nowrap}
+.wb-menu-check{width:17px;display:grid;place-items:center;color:var(--accent)}
+.wb-menu-sep{height:1px;background:var(--line);margin:5px 6px}
+.wb-colors{display:flex;gap:6px;min-width:0;padding:7px}
+.wb-swatch{width:22px;height:22px;border-radius:50%;border:1px solid var(--scrollbar);cursor:pointer;padding:0}
+.wb-swatch:hover{outline:2px solid var(--accent)}
+.wb-chooser{padding:6px 2px;color:var(--text)}
+/* 右侧竖条：上组视图 / 下组历史，两段独立圆角框；不随画布平移缩放。
+   略高于几何中心（-36px）：视觉重心跟卡片区域对齐，贴着正中会显得太沉。 */
+.wb-rail{--z-wb-rail:3;position:absolute;right:16px;top:calc(50% - 36px);transform:translateY(-50%);z-index:var(--z-wb-rail);
+  display:flex;flex-direction:column;gap:10px;cursor:default}
+.wb-rail-group{display:flex;flex-direction:column;padding:4px;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px #0007}
+.wb-rail-group button{width:30px;height:30px;display:grid;place-items:center;background:none;
+  border:0;border-radius:6px;color:var(--muted);cursor:pointer;padding:0}
+.wb-rail-group button + button{border-top:1px solid var(--line)}
+.wb-rail-group button:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.wb-rail-group button:disabled{opacity:.32;cursor:default}
+.wb-rail-group button:active svg{transform:scale(.9)}
+.wb-rail-group button svg{transition:transform .08s}
+/* 底部新建条：固定居中，不随画布平移缩放；只读时整条隐藏（.off） */
+.wb-dock{--z-wb-dock:3;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:var(--z-wb-dock);
+  display:flex;gap:2px;padding:5px;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 6px 22px #0008;cursor:default}
+.wb-dock.off{display:none}
+.wb-dock button{width:34px;height:34px;display:grid;place-items:center;background:none;border:0;
+  border-radius:7px;color:var(--muted);cursor:pointer;padding:0}
+.wb-dock button:hover{background:var(--hover);color:var(--text)}
+/* 按下只缩字形，不缩按钮盒子——盒子一缩，命中区跟着缩，贴边按下这一击会被吞 */
+.wb-dock button:active svg{transform:scale(.9)}
+.wb-dock button svg{transition:transform .08s}
+
+/* ★ 本文件唯一一条不作用在 .wb-stage 内的规则：文本编辑窗由 ctxmenuDialog 直接挂到
+   body 上（和别的弹层一个待遇），所以这里只能挂在 .ctxdlg-body 下，别加 .wb-stage 前缀。 */
+.ctxdlg-body .wb-text{width:100%;box-sizing:border-box;min-height:150px;max-height:46vh;
+  padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+  color:var(--text);font:inherit;font-size:13px;line-height:1.7;resize:vertical}
+.ctxdlg-body .wb-text::placeholder{color:var(--faint)}
+.ctxdlg-body .wb-text:focus{outline:none;border-color:var(--accent)}

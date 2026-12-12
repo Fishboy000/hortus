@@ -1,0 +1,51 @@
+/* 起始页配置导出 / 导入：壁纸面板底部的一行入口 + 顶部提示条。
+   配色沿用 start.css 的 --panel / --line / --accent，不另造一套。 */
+
+.cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cfg-row > span {
+  margin-right: auto;
+  letter-spacing: .1em;
+}
+
+.cfg-row button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cfg-row button:hover,
+.cfg-row button:focus-visible {
+  color: var(--accent);
+}
+
+.cfg-toast {
+  --z-start-config-toast: 20;
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-start-config-toast);
+  max-width: min(420px, 86vw);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  color: var(--accent);
+}

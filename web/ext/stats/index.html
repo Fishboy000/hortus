@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="purple">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识库统计</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/brandflower.css">
+<link rel="stylesheet" href="stats.css">
+<script>
+/* 跟随主界面的主题与色调（同源，localStorage 读得到）。
+   放在样式表之后、body 之前：首帧就是对的，不会先白一下再翻黑。 */
+(function () {
+  var root = document.documentElement;
+  root.dataset.theme = localStorage.getItem('dg-theme') || 'light';
+  root.dataset.accent = localStorage.getItem('dg-accent') || 'purple';
+})();
+</script>
+</head>
+<body>
+<div class="page">
+  <div class="hd">
+    <div class="hd-main">
+      <h1>知识库统计</h1>
+      <p class="sub">字数按正文 · 不含回收站</p>
+    </div>
+    <div class="hd-side">
+      <span class="stamp" id="stamp"></span>
+      <button class="ghost" id="reload" type="button" title="重新统计">刷新</button>
+    </div>
+  </div>
+
+  <div class="tabbar" id="tabbar" role="tablist">
+    <span class="pill" id="pill"></span>
+    <button class="tab on" data-pane="ov" role="tab">概览</button>
+    <button class="tab" data-pane="rh" role="tab">节奏</button>
+    <button class="tab" data-pane="st" role="tab">结构</button>
+    <button class="tab" data-pane="td" role="tab">待处理</button>
+  </div>
+
+  <section class="pane on" id="pane-ov">
+    <div class="cards" id="cards"></div>
+    <div class="sec"><div class="verdict" id="verdict"></div></div>
+    <div class="sec two">
+      <div class="panel"><div class="cap">这个库的形状</div><div class="facts" id="facts"></div></div>
+      <div class="panel"><div class="cap">最近动静</div><div class="facts" id="recent"></div></div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-rh">
+    <div class="panel">
+      <div class="cap">每月有改动的节点数 <span>批量改动会抬高当月</span></div>
+      <div id="mchart"></div>
+    </div>
+    <div class="sec panel">
+      <div class="cap">累计字数 · 按数据快照 <span id="gnote"></span></div>
+      <div id="gchart"></div>
+    </div>
+    <div class="sec panel">
+      <div class="cap">静置 &ge;90 天 <span id="qnote"></span></div>
+      <div class="bars" id="qbars"></div>
+      <div class="verdict sm" id="qwhy"></div>
+      <button class="more" id="qbtn" type="button"></button>
+      <div class="qlist" id="qlist" hidden></div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-st">
+    <div class="panel">
+      <div class="cap cap-sw">
+        <span>根层板块占比</span>
+        <label class="sw"><input type="checkbox" id="nobig"><span>剔除 ≥2 万字的单篇</span></label>
+      </div>
+      <div class="bars" id="roots"></div>
+    </div>
+    <div class="sec two">
+      <div class="panel"><div class="cap">每篇字数分布</div><div class="bars" id="hist"></div></div>
+      <div class="panel"><div class="cap" id="tagcap"></div><div class="bars" id="tags"></div></div>
+    </div>
+    <div class="sec panel">
+      <div class="cap">树的深度分布 <span>越往右越深</span></div>
+      <div id="depth"></div>
+    </div>
+  </section>
+
+  <section class="pane" id="pane-td">
+    <div class="cols" id="todoCols"></div>
+  </section>
+</div>
+
+<div class="boot" id="boot">
+  <span class="boot-flower"><img src="/assets/flower.svg" alt="" width="58"></span>
+  <p>正在统计全库…</p>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/js/components/flower.js"></script>
+<script src="stats.js"></script>
+</body>
+</html>

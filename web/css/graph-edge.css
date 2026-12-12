@@ -1,0 +1,109 @@
+/* 图谱的连线样式（2026-12-03 从 graph.css 拆出）。
+   线的档位分两类：类型（parent / reference / dangling / canvas）与缩放（lbl-off / z-mid / z-near），
+   加上 dense 与 .lit / .dim 的覆盖，规则一多就和节点、面板的样式互相压。
+   单独成文件是因为 graph.css 已顶 400 行红线；加载顺序在 graph.css 之后（index.html），
+   所以这里的规则天然压在基础样式上，不用加权重。 */
+
+/* 亮色主题：父子骨架在白底上要深一档才读得出层次（沿用 tokens，不另立色值） */
+html[data-theme="light"] .gv-link.parent { stroke: var(--muted); opacity: .6; }
+html[data-theme="light"] .dense .gv-link.parent { opacity: .18; }
+html[data-theme="light"] .dense .gv-link.parent.spine { opacity: .34; }
+
+/* ---------------- 连线：样式写在 class 上，不在 JS 里拼 style ----------------
+   连线是 <path>（引用线走浅弧），fill 必须关掉，否则贝塞尔曲线会被填成实心块。
+   引用线用中性灰蓝，铺满屏会抢节点的视线 ⇒ 一律降透明度、压宽度。 */
+.gv-link { fill: none; stroke: var(--line); stroke-width: 1.4; stroke-linecap: round;
+  opacity: .75; }
+.gv-link.parent { stroke-width: 1.8; }
+.gv-link.reference { stroke: var(--gv-ref); stroke-dasharray: 6 4; stroke-width: 1.1; opacity: .32; }
+.gv-link.dangling { stroke: var(--faint); stroke-dasharray: 3 3; opacity: .45; }
+/* 白板归属线：点线，比父子线细。白色板是「附件挂在哪」，不是结构骨架 */
+.gv-link.canvas { stroke: var(--gv-ref); stroke-dasharray: 2 3; stroke-width: 1.1; opacity: .5; }
+.gv-link.dim { stroke: var(--gv-ref-dim); opacity: .2; }
+/* 引用线默认收起：选中节点时它的引用靠 .lit 露出来（graphrender.highlight）。
+   图例里勾「始终显示引用线」时去掉 svg.refs-off，全部常显。 */
+#graphCanvas svg.refs-off .gv-link.reference:not(.lit) { display: none; }
+/* 选中节点时露出来的引用是当前要看的信息，比常显态亮一档。
+   2026-12-09 第二版：这条才是选中时真正生效的规则（权重压过下面 .lit 与 .spoke 的宽度），
+   从 .75 / 1.3px 压到 .5 / 1.1px —— 用户说的「生硬的直虚线」就是它 */
+#graphCanvas svg:not(.dense) .gv-link.reference.lit { opacity: .5; stroke-width: 1.1; }
+/* 密集模式：默认只留父子骨架 —— 引用/断链边不画（横向乱线的主因），
+   父子边留两档：枢纽（kids ≥ SPINE）的线亮一档，其余压到刚好可见，
+   树叶靠这根线定位，全删会让整张图散成没有归属的点。
+   点中节点后「至少一端是命中节点」的连线提亮（JS 加 .lit），点空白收回。
+   非密集视图不受影响，仍然常显全部连线。 */
+.dense .gv-link { opacity: 0; }
+.dense .gv-link.parent { opacity: .12; stroke: var(--line); }
+.dense .gv-link.parent.spine { opacity: .26; }
+/* 白板边在密集模式也留一档：板是默认显示的节点，线被吞掉就成了从画布中心撒出来的孤点 */
+.dense .gv-link.canvas { opacity: .3; }
+/* 用户显式勾了「始终显示引用线」：密集模式也别让 opacity:0 把它吞掉 */
+.dense.refs-on .gv-link.reference { opacity: .3; }
+
+/* 密集模式的缩放分档（2026-12-03 用户反馈「线一直是同一个亮度」）：651 个节点的全图档
+   原先固定 .12 / .26，不管放大多少都不变，看上去就是"没有层次"。这里沿用同一套档位：
+   全图更淡、放大逐级放开，选中（.lit）仍然 .85 盖过一切。 */
+.dense.lbl-off .gv-link.parent:not(.lit) { opacity: .1; }
+.dense.lbl-off .gv-link.parent.spine:not(.lit) { opacity: .22; }
+.dense.lbl-off.refs-on .gv-link.reference:not(.lit) { opacity: .1; }
+.dense.z-mid .gv-link.parent:not(.lit) { opacity: .2; }
+.dense.z-mid .gv-link.parent.spine:not(.lit) { opacity: .42; }
+.dense.z-mid.refs-on .gv-link.reference:not(.lit) { opacity: .2; }
+.dense.z-near .gv-link.parent:not(.lit) { opacity: .32; }
+.dense.z-near .gv-link.parent.spine:not(.lit) { opacity: .55; }
+.dense.z-near.refs-on .gv-link.reference:not(.lit) { opacity: .3; }
+.dense.z-close .gv-link.parent:not(.lit) { opacity: .45; }
+.dense.z-close .gv-link.parent.spine:not(.lit) { opacity: .68; }
+
+/* ---------------- 缩放分级的亮度（2026-12-03，非密集视图同样生效 ----------------
+   全图（lbl-off，k<0.62）时不放大就看不清细节，781 条线全保持 .75 就是一屏亮横线。
+   这里按与标签同一套档位把「不该看的那层」压到影子：枢纽骨架留一档，
+   普通父子线只作定位参考，引用/断链几乎不着色。放大或选中（.lit）立刻恢复。
+   :not(.lit) 是必须的——命中链路、悬停三条都要能盖过档位，
+   否则点了个节点，它的一跳邻居反而比全图时更暗。 */
+#graphCanvas svg:not(.dense).lbl-off .gv-link.parent:not(.lit) { opacity: .18; }
+#graphCanvas svg:not(.dense).lbl-off .gv-link.parent.spine:not(.lit) { opacity: .6; }
+#graphCanvas svg:not(.dense).lbl-off .gv-link.reference:not(.lit) { opacity: .07; }
+#graphCanvas svg:not(.dense).lbl-off .gv-link.dangling:not(.lit) { opacity: .07; }
+#graphCanvas svg:not(.dense).lbl-off .gv-link.canvas:not(.lit) { opacity: .3; }
+#graphCanvas svg:not(.dense).z-mid .gv-link.parent:not(.lit) { opacity: .38; }
+#graphCanvas svg:not(.dense).z-mid .gv-link.parent.spine:not(.lit) { opacity: .72; }
+#graphCanvas svg:not(.dense).z-mid .gv-link.reference:not(.lit) { opacity: .18; }
+#graphCanvas svg:not(.dense).z-near .gv-link.parent:not(.lit) { opacity: .55; }
+#graphCanvas svg:not(.dense).z-near .gv-link.parent.spine:not(.lit) { opacity: .68; }
+#graphCanvas svg:not(.dense).z-near .gv-link.reference:not(.lit) { opacity: .3; }
+/* 非密集视图里点中节点：命中链路与它的一跳边恢复全亮（档位那几条都把 .lit 排除了） */
+/* 选中时「与命中无关」的边要退得比档位更低：.lit 得亮出来，否则整张图一个亮度看不出焦点 */
+#graphCanvas svg:not(.dense) .gv-link.dim:not(.lit) { opacity: .06; }
+
+/* ---------------- 选中后的连线层级（2026-12-03 用户反馈「点亮节点后线跟没点亮差不多」 ----------------
+   两档：.lit = 命中圈内（命中项 + 一跳邻居）之间的线，.spoke = 直接连着命中项的线。
+   旧实现只给"连着命中项"的边点 .lit，邻居之间的线仍是 .20/.06 的底色，
+   一圈亮节点带着同样灰的线，看上去就是"没点亮"。这里用 id 前缀压过上面所有档位规则；
+   上面密集/非密集块里的 .lit 旧规则已删，亮度全交这一段管。 */
+#graphCanvas svg .gv-link.lit { opacity: .8; }
+#graphCanvas svg .gv-link.lit.reference { opacity: .5; }
+#graphCanvas svg .gv-link.lit.canvas { opacity: .7; }
+#graphCanvas svg .gv-link.lit.dangling { opacity: .55; }
+/* 连着命中项的那几条最亮、加粗一档，并且换成与一跳邻居同色的青：一眼看出"这个点连到哪儿"。
+   2026-12-09 第二版：不透明度 1 → .75 淡一档（线宽没动），配上面的弧线不再像两根亮条 */
+#graphCanvas svg .gv-link.spoke,
+#graphCanvas svg .gv-link.spoke.reference,
+#graphCanvas svg .gv-link.spoke.canvas,
+#graphCanvas svg .gv-link.spoke.dangling { opacity: .75; stroke-width: 2.4; stroke: var(--gv-near); }
+#graphCanvas svg .gv-link.spoke.canvas,
+#graphCanvas svg .gv-link.spoke.dangling { stroke-width: 1.8; }
+/* 引用线的 spoke 宽度不在这里：`svg:not(.dense) .gv-link.reference.lit` 权重更高（1.1px），
+   以前这里写 1.8 从来没生效过。别再加回来，要粗就去改那条。 */
+/* 圈外的线退成影子，好让这一圈真的浮起来（引用/断链更轻，本来就不是骨架）。
+   用 !important 是因为上面缩放档位那几条都带 :not(.dense)+:not(.lit)，选择器权重堆到 5 个类，
+   这里再怎么加 :not() 也只能打平；.dim 只存在于"有节点被选中"的时段，压到底不会误伤常态。 */
+#graphCanvas svg .gv-link.dim:not(.lit):not(.spoke) { opacity: .05 !important; }
+#graphCanvas svg .gv-link.dim.reference:not(.lit),
+#graphCanvas svg .gv-link.dim.dangling:not(.lit) { opacity: .02 !important; }
+/* 密集模式下圈外的线也别再按缩放档亮着，否则一整屏 .12~.32 的线还在抢眼 */
+#graphCanvas svg.dense .gv-link.dim:not(.lit):not(.spoke) { opacity: .04 !important; }
+
+/* 一跳邻居的名字跟着圈一起亮一档：圈里全是灰字，等于只高亮了圈线 */
+#graphCanvas .gv-label.near { fill: var(--text); opacity: .95; }
+

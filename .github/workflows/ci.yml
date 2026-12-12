@@ -1,0 +1,55 @@
+name: CI
+
+# 仅 Windows：本项目的宿主依赖 Edge / WebView2 / win_control / pywin32。
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+
+      - name: 单元测试（快组）
+        run: python tools/run_tests.py
+
+      - name: 冒烟测试
+        run: python tools/smoke_test.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 前端脚本加载顺序
+        run: node tools/_load_order.js
+
+      - name: 前端无参回归
+        run: python tools/probes.py smoke
+
+      # map_check 目前有若干既存体量偏差；门禁口径：不要求一次清零，也不许新增。
+      # 某批收口后把 .github/map_check_baseline.txt 的数字调低即可。
+      - name: 规范自检（基线门禁）
+        run: python tools/map_check.py --baseline
+
+      # 隐私门禁：tools/privacy_digest.txt 只含真实节点名的单向 SHA-256（无明文），
+      # 映射表原文在作者本机未跟踪目录里，CI 拿不到也不该拿到。
+      # 命中只报文件名/行号/哈希前缀，不回显真实名，避免 CI 日志二次泄露。
+      # 门禁口径同 map_check：基线内既存命中放行，新增即红。
+      # 映射表变动后，由作者在本机重建 digest 与基线。
+      - name: 隐私复扫（基线门禁）
+        run: python tools/privacy_check.py

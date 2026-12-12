@@ -1,0 +1,162 @@
+.content.has-welcome-light {
+  position: relative;
+  isolation: isolate;
+  transition: background-color .2s ease;
+}
+
+.welcome-light {
+  --z-welcome-light: 0;
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-welcome-light);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.welcome-light canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-light canvas[hidden] {
+  display: none;
+}
+
+/* 正文列压在光影上时，用同一份背景色把光斑/叶影按回去：
+   深色窗光峰值 0.69、浅色叶影谷值 0.077，都会把正文对比度打到 1–2:1。
+   位置由 welcome-light.js 按正文三块的真实包围盒算，这里只负责柔边。 */
+.welcome-light-veil {
+  --z-welcome-veil: 1;
+  position: absolute;
+  z-index: var(--z-welcome-veil);
+  pointer-events: none;
+  opacity: .95;
+  filter: blur(26px);
+}
+
+.has-welcome-light > .content-body {
+  --z-welcome-body: 1;
+  position: relative;
+  z-index: var(--z-welcome-body);
+}
+
+.wlb-dialog {
+  width: 460px;
+}
+
+.wlb-body {
+  padding: 4px 16px 12px;
+}
+
+.wlb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.wlb-label {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.wlb-hint {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.wlb-select {
+  width: 132px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+/* 颜色位是可增减的（浅色下阳光颜色会收起），所以用 flex 而不是固定三列：
+   收掉一个之后剩下的自动占满，不会留一格空白。 */
+.wlb-colors {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.wlb-color {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+}
+
+.wlb-color input {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-top: 7px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.wlb-color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.wlb-color input::-webkit-color-swatch {
+  border: none;
+  border-radius: 3px;
+}
+
+.wlb-range {
+  padding-top: 13px;
+}
+
+.wlb-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wlb-output {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wlb-range input {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 7px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.wlb-dialog :disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .wlb-dialog {
+    width: calc(100vw - 24px);
+  }
+
+  .wlb-colors {
+    gap: 8px;
+  }
+}

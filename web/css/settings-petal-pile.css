@@ -1,0 +1,166 @@
+/* ================================================================
+   设置 → 桌宠 → 花瓣堆（上半盘面在 settings-petal.css）
+
+   候选动作的扇形牌 + 拖拽替身。牌面等距横向排布、各自绕底边旋转 --r，
+   扇面天然对称；悬停时沿半径弹出（translate 在扇面坐标系里），不会斜着滑。
+
+   ★ 替身挂 <body>（见 settings-petal-drag.js），所以 .petal-ghost 这一段
+   不带 .set-pane 作用域前缀 —— 它在设置面板外面，前缀匹配不上就是零样式。
+   ================================================================ */
+
+/* ---- 下半：候选花瓣堆 ---- */
+.settings .set-pane[data-pane="pet"] .petal-pilewrap {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  border-radius: 10px;
+  transition: background .2s, box-shadow .2s;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-pilewrap.is-target {
+  background: var(--pb-glow);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-pile {
+  position: relative;
+  height: 106px;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-pile::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 300px;
+  height: 22px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .22), transparent 70%);
+  pointer-events: none;
+}
+
+/* 等距横向排布 + 各自绕底边旋转：扇面天然对称，卡片多也不会歪 */
+.settings .set-pane[data-pane="pet"] .petal-pslot {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 64px;
+  height: 78px;
+  margin-left: -32px;
+  transform-origin: 50% 100%;
+  rotate: var(--r);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-pslot:hover {
+  --z-petal-slot-hover: 200;
+  z-index: var(--z-petal-slot-hover) !important;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 50% 50% 50% 6px;
+  background: linear-gradient(140deg, var(--pb-a), var(--pb-b));
+  color: #fff;
+  rotate: 45deg;
+  cursor: grab;
+  font: inherit;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .3);
+  transition: translate .22s var(--ease-std), scale .22s var(--ease-std),
+    box-shadow .22s, filter .22s;
+}
+
+/* translate 在扇面坐标系里：悬停沿半径弹出，不会斜着滑 */
+.settings .set-pane[data-pane="pet"] .petal-card:hover {
+  translate: 0 -13px;
+  scale: 1.06;
+  filter: brightness(1.09);
+  box-shadow: 0 16px 26px -12px rgba(0, 0, 0, .8), 0 0 0 2px var(--accent-soft);
+  z-index: var(--z-inner);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-card:active {
+  cursor: grabbing;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-card.is-target {
+  translate: 0 -17px;
+  scale: 1.08;
+  filter: brightness(1.12);
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 7px var(--accent-soft),
+    0 16px 26px -12px rgba(0, 0, 0, .8);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-card.is-dragging {
+  visibility: hidden;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-card.is-arriving {
+  opacity: 0;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--faint);
+  text-align: center;
+  padding: 0 20px;
+}
+
+/* 拖拽中的替身：挂 <body>（见 settings-petal-drag.js），所以不吃上面的
+   作用域前缀 —— 这里自带完整一套，颜色由 JS 从花盘上取 --pb-a/--pb-b 内联写。 */
+.petal-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-menu);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50% 50% 50% 5px;
+  color: #fff;
+  pointer-events: none;
+  opacity: .96;
+  box-shadow: 0 16px 30px -10px rgba(0, 0, 0, .9), 0 0 0 2px var(--accent-soft);
+}
+
+.petal-ghost .petal-face {
+  display: grid;
+  place-items: center;
+  justify-items: center;
+  gap: 1px;
+  rotate: calc(-45deg - var(--a, 0deg));
+  font: 600 9.5px/1.1 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+
+.petal-ghost .petal-face svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.petal-ghost .petal-face em {
+  font-style: normal;
+}
+
+/* 按钮行不再画第二条分隔线：上面花瓣堆已经有一条，两条夹着牌堆显得散 */
+.settings .set-pane[data-pane="pet"] .petal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}

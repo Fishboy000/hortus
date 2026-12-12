@@ -1,0 +1,108 @@
+/* 自绘窗口边框：窗口控制按钮 + 边缘缩放热区 + 拖动观感。
+   仅在 pywebview 壳（body.frameless）下生效；浏览器里这些元素根本不会创建。 */
+
+/* ---------------- 顶栏窗口按钮 ---------------- */
+.win-btns {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: 4px;
+  /* 高于 #rz 缩放热区（z-index 60）：右上角的控制点不能压住关闭按钮 */
+  position: relative;
+  z-index: var(--z-panel);
+}
+
+body.frameless .win-btns {
+  display: flex;
+}
+
+.wbtn {
+  width: 40px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wbtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.wbtn.wclose:hover {
+  background: #c0392b;
+  color: #fff;
+}
+
+/* 拖动区（顶栏空白处）：禁选中，避免拖动时拉出文字选区 */
+body.frameless .topbar {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+/* ---------------- 边缘缩放热区 ----------------
+   容器铺满窗口但不吃点击（pointer-events:none），
+   只有 8 个 .rz-h 热区本身可点（pointer-events:auto）——
+   否则整块透明层会把界面所有点击都吃掉。
+   位置与方向光标按 data-d 声明在 CSS 里（比在 JS 里拼 cssText 好维护）。 */
+#rz {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-rail);
+  pointer-events: none;
+}
+
+#rz .rz-h {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* 四条边 8px、四个角 20x20，彼此不重叠（都内缩 20px）。
+   顶边 n 必须有：窗口高度一旦顶到工作区上限，底边热区就落到屏幕外点不到，
+   顶边是唯一还能缩高度的地方。顶栏最上面 8px 因此归缩放、往下才是拖动区
+   ——和 Windows 原生窗口同一套手感。 */
+#rz .rz-h[data-d="n"]  { left: 20px; right: 20px; top: 0; height: 8px; cursor: n-resize; }
+#rz .rz-h[data-d="s"]  { left: 20px; right: 20px; bottom: 0; height: 8px; cursor: s-resize; }
+#rz .rz-h[data-d="e"]  { top: 20px; bottom: 20px; right: 0; width: 8px; cursor: e-resize; }
+#rz .rz-h[data-d="w"]  { top: 20px; bottom: 20px; left: 0; width: 8px; cursor: w-resize; }
+#rz .rz-h[data-d="sw"] { bottom: 0; left: 0; width: 20px; height: 20px; cursor: sw-resize; }
+#rz .rz-h[data-d="se"] { bottom: 0; right: 0; width: 20px; height: 20px; cursor: se-resize; }
+#rz .rz-h[data-d="nw"] { top: 0; left: 0; width: 20px; height: 20px; cursor: nw-resize; }
+#rz .rz-h[data-d="ne"] { top: 0; right: 0; width: 20px; height: 20px; cursor: ne-resize; }
+
+/* 拖动 / 缩放进行中：光标跟随 + 禁选中（旧版同款写法）。
+   cursor:inherit 让整块界面跟着热区的方向光标走，不会中途变回箭头。 */
+body.dragging {
+  cursor: grabbing;
+}
+
+body.dragging * {
+  cursor: inherit !important;
+  user-select: none !important;
+}
+
+body.rz-ing,
+body.rz-ing * {
+  cursor: inherit !important;
+  user-select: none !important;
+}
+
+/* 缩放中按方向给光标（写在 body 上，子元素用 inherit 继承） */
+body.rz-ing[data-rz-cursor="ns-resize"]  { cursor: ns-resize; }
+body.rz-ing[data-rz-cursor="ew-resize"]  { cursor: ew-resize; }
+body.rz-ing[data-rz-cursor="nwse-resize"] { cursor: nwse-resize; }
+body.rz-ing[data-rz-cursor="nesw-resize"] { cursor: nesw-resize; }
+
+/* 壳模式下锁掉页面滚动：边缘拖动时不会连带滚动内容 */
+body.frameless {
+  overflow: hidden;
+}

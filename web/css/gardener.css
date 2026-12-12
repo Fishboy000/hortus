@@ -1,0 +1,134 @@
+﻿/* 园丁抽屉（AI 助手）— 外壳
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* 园丁抽屉（AI 助手）：右侧覆盖式面板。
+   结构与交互规格来自 `重构demo/ai-gardener-demo.html`；数值沿用 demo，不新造变量。
+   层次：遮罩 80 < 抽屉 81 < 设置面板 90 < 右键菜单 95 < toast 100。 */
+
+/* ---------------- 外壳 ---------------- */
+.gd-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 17, 22, .18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s;
+  z-index: var(--z-gd-scrim);
+}
+
+.gd-scrim.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gd {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 404px;
+  max-width: 94vw;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  box-shadow: -14px 0 38px rgba(0, 0, 0, .14);
+  transform: translateX(104%);
+  transition: transform .22s ease;
+  z-index: var(--z-gd);
+  display: flex;
+  flex-direction: column;
+}
+
+.gd.open {
+  transform: none;
+}
+
+.gd-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.gd-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex: none;
+}
+
+.gd-head-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.gd-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gd-title .kind {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.gd-sub {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gd-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2e9f68;
+  flex: none;
+}
+
+.gd-dot.warn {
+  background: var(--danger);
+}
+
+.gd-icon {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
+.gd-icon:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 「新开对话」已由标签栏的 ＋ 取代，这里不再放头部按钮。
+   清理入口也收敛到标签 × / 设置里的「清理当前对话」。 */
+

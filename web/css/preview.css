@@ -1,0 +1,114 @@
+/* 预览页（内置浏览器打开本地 .md）。
+   这里只管「一张纸」：顶部文件名条 + 居中纸张 + 出错态；
+   正文排版全部走 css/markdown.css 的 .md 作用域，一处改两处一致。 */
+
+/* 根节点也铺底色：body 之外（滚动回弹、body 高度不足一屏时）露出来的是 html 的底，
+   默认是白的。首帧那段内联脚本在 DOMContentLoaded 后会把自己写的 background 清掉，
+   交还给这一条——所以这条不能删，删了就会在那一刻闪一下白。 */
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--doc-font);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 文件名条：滚到深处也留在顶上，顺便让「这是预览、不是正文」一直可见 */
+.pv-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-inner);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 28px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.pv-name {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pv-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* 纸必须比页面背景亮一档（--panel 而不是 --bg）：markdown.css 把行内 code 与
+   pre 的底色写成了 var(--bg)，纸也用 --bg 的话代码块会糊成一片、看不出边界。 */
+.pv-body {
+  max-width: 760px;
+  margin: 22px auto 72px;
+  padding: 30px 38px 48px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.pv-body .md > :first-child {
+  margin-top: 0;
+}
+
+/* 预览页没有 attlinks 的点击绑定：链到别的 .md 会就地换一篇（见 preview.js），
+   其余后缀在这里开不了——把光标改回默认，不要装成能点。 */
+.pv-body .md a.md-filelink {
+  cursor: pointer;
+}
+
+.pv-body .md a.md-attlink,
+.pv-body .md a.wikilink {
+  cursor: default;
+}
+
+/* 出错页（缺路径 / 文件不在 / 后缀不对），复用同一张纸，不另开一套样式 */
+.pv-notice {
+  padding: 56px 38px 64px;
+  text-align: center;
+}
+
+.pv-notice-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pv-notice-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+@media (max-width: 760px) {
+  .pv-head {
+    padding: 8px 16px;
+  }
+
+  .pv-path {
+    display: none;
+  }
+
+  .pv-body {
+    margin: 10px 10px 40px;
+    padding: 20px 18px 32px;
+    border-radius: 8px;
+  }
+}

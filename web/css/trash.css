@@ -1,0 +1,365 @@
+/* 回收站面板。遮罩沿用 settings.css 的 .mask（居中 + 淡入），面板样式独立——
+   这里装着整个应用唯一的不可撤销操作（彻底删除 / 清空），红色只留给确认态。
+
+   条目身份一律用后端给的 index（列表下标），不用 node id：真实数据里旧结构的
+   id 会重复（510 出现两次），按 id 找必定命中错的那条。 */
+
+.trash {
+  width: 580px;
+  height: 620px;                      /* 面板高度固定：条目多少都不改变窗口大小 */
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 80px);     /* 小屏兜底，仍不超出可视区 */
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+  overflow: hidden;
+}
+
+.trash-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.trash-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.trash-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.trash-grow {
+  flex: 1;
+}
+
+.trash-list {
+  flex: 1;
+  min-height: 0;                      /* flex 子项要能收缩，否则内容会把面板撑破 */
+  overflow-y: auto;
+}
+
+.trash-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.trash-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.trash-row {
+  display: flex;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.trash-row:last-child {
+  border-bottom: none;
+}
+
+.trash-row:hover,
+.trash-row.open {
+  background: var(--hover);
+}
+
+/* 加载骨架：行高由 trashpanel.js::measureRow 量出后写成内联 height，
+   两条线对应真实行的名称 / 摘要（原位置收进展开详情，不再占默认行高）。 */
+.trash-skel {
+  pointer-events: none;
+  align-items: center;
+}
+
+.trash-skel .skel-block {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.trash-skel .trash-main {
+  gap: 6px;
+  justify-content: center;
+}
+
+.skel-line {
+  height: 9px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.skel-line.w1 { width: 46%; }
+.skel-line.w2 { width: 72%; }
+
+.trash-skel .skel-block,
+.trash-skel .skel-line {
+  animation: trashSkelPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes trashSkelPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .85; }
+}
+
+/* 骨架 → 真实列表：只在新内容刚铺上时播一次 */
+.trash-list.trash-fresh {
+  animation: trashFreshIn .18s ease both;
+}
+
+@keyframes trashFreshIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 附件分组：这些文件不在软件里，而是在**系统**回收站。
+   分组标题写清来源，否则用户会以为「清空」能把它们一起清掉（清空只清节点）。 */
+.trash-atthd {
+  padding: 10px 14px 6px;
+  font-size: 11px;
+  color: var(--faint);
+  border-bottom: 1px solid var(--line);
+  background: var(--hover);
+}
+
+/* 附件行不可展开：没有正文可看，cursor 不能是 pointer */
+.trash-att {
+  cursor: default;
+}
+
+.trash-ico {
+  flex: none;
+  padding-top: 1px;
+  color: var(--muted);
+}
+
+.trash-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trash-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.trash-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.trash-snippet {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+/* 原位置 / 标签只在展开后露出：默认一行摘要，把行高压到原来的一半 */
+.trash-meta {
+  display: none;
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-row.open .trash-meta {
+  display: block;
+}
+
+.trash-meta.warn {
+  color: var(--danger);
+}
+
+.trash-body {
+  display: none;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.trash-row.open .trash-body {
+  display: block;
+}
+
+.trash-note {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 6px;
+}
+
+.trash-note:first-child {
+  margin-top: 0;
+}
+
+/* 操作默认收起，只留一个 ···；悬停 / 键盘聚焦 / 二次确认时露出。
+   固定 min-width 防止按钮出现时整行文字被挤动。 */
+.trash-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 136px;
+  position: relative;
+}
+
+.trash-acts::before {
+  content: "···";
+  position: absolute;
+  right: 2px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--faint);
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+
+.trash-acts .trash-btn {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+
+.trash-row:hover .trash-acts .trash-btn,
+.trash-row:focus-within .trash-acts .trash-btn,
+.trash-row.armed .trash-acts .trash-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.trash-row:hover .trash-acts::before,
+.trash-row:focus-within .trash-acts::before,
+.trash-row.armed .trash-acts::before {
+  opacity: 0;
+}
+
+.trash-btn {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trash-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 恢复和「删除」平时都是中性色：危险语义只在二次确认那一下出现 */
+.trash-btn.ok,
+.trash-btn.danger {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.trash-btn.armed,
+.trash-btn.armed:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+/* 操作进行中：系统回收站要扫盘，一次能走十几秒。按钮不再等悬停才现身，
+   点中的那个留在原地显示「删除中…」——否则点完什么都没变，看起来就是卡死。 */
+.trash-row.busy .trash-acts .trash-btn,
+.trash-btn.busy {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.trash-row.busy .trash-acts::before {
+  opacity: 0;
+}
+
+.trash-btn.busy,
+.trash-btn:disabled {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--faint);
+  cursor: default;
+}
+
+.trash-row.busy .trash-name {
+  color: var(--muted);
+}
+
+.trash-empty {
+  padding: 40px 14px;
+  text-align: center;
+}
+
+.trash-empty .big {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.trash-empty .sub {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 4px;
+}
+
+.trash-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--faint);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trash-skel .skel-block,
+  .trash-skel .skel-line,
+  .trash-list.trash-fresh,
+  .trash-acts::before,
+  .trash-acts .trash-btn {
+    animation: none;
+    transition: none;
+  }
+}

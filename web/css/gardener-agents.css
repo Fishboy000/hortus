@@ -1,0 +1,45 @@
+/* 助手标签条：档案 >= 2 才出现；单档案时 HTML 为空，不占高度、不改任何现有样式。 */
+.gd-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  overflow-x: auto;
+}
+
+.gd-tabs::-webkit-scrollbar {
+  height: 0;
+}
+
+.gd-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gd-tab:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.gd-tab.on {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.gd-tab .ico {
+  font-size: 13px;
+  line-height: 1;
+}

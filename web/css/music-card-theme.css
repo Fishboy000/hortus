@@ -1,0 +1,78 @@
+/* 首页音乐卡的主题色板：卡片本体与右键菜单共用同一套 --mcard-* 变量。
+   11-24 起卡片是照 reactbits demo 复刻的深色玻璃；但它是欢迎页的一块面板，
+   软件切浅色背景后整卡还停在玻璃黑，跟主区脱节。这里把颜色从 music-card.css
+   抽出来：浅色主题用面板白 + 深字，深色主题保持原来的玻璃黑，明暗切换由
+   <html data-theme> 直接驱动，不需要 JS 重画。布局与组件规则仍在
+   music-card.css / music-card-menu.css。 */
+
+.mcard {
+  /* 底色 / 文字：全部取当前主题令牌 */
+  --mcard-bg: var(--panel);
+  --mcard-fg: var(--text);
+  --mcard-soft: var(--muted);
+  --mcard-faint: var(--faint);
+  /* 线：line 是卡片 / 分段器描边，strong 给浮层与需要更明显的一档 */
+  --mcard-line: var(--line);
+  --mcard-line-strong: rgba(31, 31, 31, .12);
+  --mcard-dot-line: rgba(31, 31, 31, .22);
+  /* 填充 / 悬停 / 轨道：浅底上是暗色半透明，深色主题反过来 */
+  --mcard-fill: rgba(31, 31, 31, .04);
+  --mcard-fill-strong: rgba(31, 31, 31, .07);
+  --mcard-hover: rgba(31, 31, 31, .06);
+  --mcard-hover-soft: rgba(31, 31, 31, .04);
+  --mcard-track: rgba(31, 31, 31, .14);
+  /* 强调：选中来源 / 模式图标 / 进度条，浅色下直接跟界面色调 */
+  --mcard-accent: var(--accent);
+  --mcard-range: var(--accent);
+  /* 主播放键：浅色用深墨、深色用浅白，正好互为反色 */
+  --mcard-raised-bg: var(--text);
+  --mcard-raised-fg: var(--panel);
+  --mcard-dot-fg: var(--panel);
+  /* 阴影：卡片 / 浮层 / 分段滑块 / 主键各一档 */
+  --mcard-shadow: 0 18px 48px rgba(0, 0, 0, .10);
+  --mcard-inset: inset 0 1px 0 rgba(255, 255, 255, .6);
+  --mcard-pop-shadow: 0 18px 44px rgba(0, 0, 0, .16);
+  --mcard-thumb-shadow: 0 1px 4px rgba(0, 0, 0, .14);
+  --mcard-raised-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+  --mcard-raised-press: 0 3px 9px rgba(0, 0, 0, .12);
+  --mcard-scroll: rgba(31, 31, 31, .18);
+  --mcard-scroll-hover: rgba(31, 31, 31, .3);
+  /* 换主题时整卡软切一档，别硬闪 */
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+/* 深色主题：数值沿用 11-24 定稿的玻璃黑，一个都没改；只把「跟主题走」的那几项
+   换成深色口径。 */
+html[data-theme="dark"] .mcard {
+  --mcard-bg: #17161b;
+  --mcard-fg: #f4f2f7;
+  --mcard-soft: #9d9aa8;
+  --mcard-faint: rgba(255, 255, 255, .32);
+  --mcard-line: rgba(255, 255, 255, .07);
+  --mcard-line-strong: rgba(255, 255, 255, .11);
+  --mcard-dot-line: rgba(255, 255, 255, .22);
+  --mcard-fill: rgba(255, 255, 255, .04);
+  --mcard-fill-strong: rgba(255, 255, 255, .09);
+  --mcard-hover: rgba(255, 255, 255, .08);
+  --mcard-hover-soft: rgba(255, 255, 255, .06);
+  --mcard-track: rgba(255, 255, 255, .16);
+  --mcard-accent: #a7e6dc;
+  --mcard-range: #e7e4ee;
+  --mcard-raised-bg: #e7e4ee;
+  --mcard-raised-fg: #17161b;
+  --mcard-dot-fg: #141319;
+  --mcard-shadow: 0 18px 48px rgba(0, 0, 0, .28);
+  --mcard-inset: inset 0 1px 0 rgba(255, 255, 255, .04);
+  --mcard-pop-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+  --mcard-thumb-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+  --mcard-raised-shadow: 0 6px 16px rgba(0, 0, 0, .32);
+  --mcard-raised-press: 0 3px 9px rgba(0, 0, 0, .26);
+  --mcard-scroll: rgba(255, 255, 255, .18);
+  --mcard-scroll-hover: rgba(255, 255, 255, .3);
+}
+
+/* 卡片内浮层与队列小窗是挂进 .mcard 的，变量天然继承；这里只给浮层补同款过渡，
+   避免切主题时卡身已经变色、弹层还是旧底。 */
+.mcard-panel {
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}

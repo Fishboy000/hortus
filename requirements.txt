@@ -1,0 +1,37 @@
+# Hortus（数字花园）运行依赖（Python 3.11）
+#
+# 建环境：
+#   py -3.11 -m venv .venv
+#   .venv\Scripts\python -m pip install -U pip
+#   .venv\Scripts\pip install -r requirements.txt
+#
+# 实验窗口与开发工具另见 requirements-dev.txt。
+
+# 附件缩略图（/attachment/<id>?w=96|320）与登录壁纸。
+# 缺失时回退原图 / 原图 base64，功能可用，只是列表会慢。
+Pillow>=10
+
+# 音乐曲库的元数据读取（标题/歌手/专辑/时长）。缺失时扫描仍建索引，
+# 只是显示文件名、时长为 0——功能可用，装了才有完整曲库信息。
+tinytag>=2.3
+
+# 视频缩略图的抽帧器（自带 ffmpeg 静态二进制，不依赖系统安装）。
+# 列在这里是**推荐**而非必需：装了服务端就能给所有视频（含 HEVC）直接出封面，
+# 视图打开即是图；没装则回退到浏览器抽帧 + 回传缓存（能解的编码照样有图，
+# 解不出的显示「▶ MP4」文字块）。见 app/platform/http_covers.py。
+imageio-ffmpeg>=0.4
+
+# 删除文件进系统回收站。缺失时 Windows 走 ctypes SHFileOperationW 兜底，
+# 仍然不会永久删除；其它平台缺了会直接拒绝删除。
+Send2Trash>=1.8
+
+# 原生壳 --window / --native：自绘边框 + 内置浏览器标签页。
+# 缺失时自动回退 Edge 应用窗口。系统侧还需要 WebView2 Runtime。
+tkwebview>=0.3.0
+
+# 整库加密（主密码 + Fernet）。Fernet 自带 HMAC 校验，密文被改会直接报错。
+cryptography>=42
+
+# 检索的拼音首字母（搜 "jhl" 能命中「净化流程」）。纯 Python，无编译依赖；
+# 缺失时只退化这一种匹配，字面 / 分词 / 近似 / 排序全部照常。
+pypinyin>=0.51

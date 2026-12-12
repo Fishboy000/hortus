@@ -1,0 +1,312 @@
+/* 音乐管理页。颜色走 /css/tokens.css 变量，跟随主界面主题；不引 base.css。 */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;
+     line-height:1.6;-webkit-font-smoothing:antialiased}
+html{scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+.page{max-width:1080px;margin:0 auto;padding:32px 32px 120px}
+
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+.hd h1{font-size:20px;font-weight:500}
+.hd .sub{margin-top:4px;font-size:12px;color:var(--muted)}
+.hd-side{display:flex;align-items:center;gap:8px;flex:none;margin-top:4px}
+.stamp{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:8px;
+       padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ghost{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+       color:var(--muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
+       min-width:64px;text-align:center;transition:color .16s,border-color .16s,background .16s}
+.ghost:hover{color:var(--text);background:var(--hover)}
+.ghost:disabled{opacity:.5;cursor:default}
+.solid{padding:6px 14px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);
+       color:#fff;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.solid:hover{opacity:.88}
+
+.tabbar{display:inline-grid;grid-auto-flow:column;grid-auto-columns:auto;gap:2px;
+        padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+        position:relative;margin-bottom:20px}
+.tabbar .pill{position:absolute;left:3px;top:3px;height:calc(100% - 6px);border-radius:6px;
+              background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06);pointer-events:none;
+              transition:translate .16s,width .16s}
+.tab{position:relative;padding:8px 16px;border:none;background:transparent;border-radius:6px;
+     font-family:inherit;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;
+     transition:color .16s}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);font-weight:500}
+
+.pane{display:none}
+.pane.on{display:block;animation:fade .16s ease-out}
+@keyframes fade{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.search{flex:1;max-width:420px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+        background:var(--panel);color:var(--text);font:inherit;font-size:13px;outline:none}
+.search:focus{border-color:var(--accent)}
+.lib-actions{display:flex;gap:8px;flex:none}
+.count{font-size:12px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 0}
+
+/* 曲库列表固定高度：条目多了在面板内滚动，页面本身不往下长（与歌单面板同一档高度） */
+#trackList{height:min(56vh,520px);min-height:280px;overflow-y:auto;overscroll-behavior:contain}
+#trackList::-webkit-scrollbar{width:8px}
+#trackList::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+
+.cap{font-size:12px;color:var(--muted);margin-bottom:12px}
+.cap span{color:var(--faint);margin-left:8px}
+
+/* 曲目行 */
+.row{display:flex;align-items:center;gap:12px;padding:8px 18px;min-height:48px;
+     border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--hover)}
+.row .no{width:24px;flex:none;font-family:var(--font-mono);font-size:12px;color:var(--faint);
+         text-align:right;font-variant-numeric:tabular-nums}
+.row .main{flex:1;min-width:0}
+.row .t{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .dur{font-family:var(--font-mono);font-size:12px;color:var(--muted);flex:none;
+          font-variant-numeric:tabular-nums}
+.track-row{cursor:pointer}
+.track-row.is-current,.track-row.is-current:hover{background:var(--accent-soft)}
+.track-row.is-current .t{color:var(--accent);font-weight:500}
+.row-play{position:relative;display:inline-flex;align-items:center;justify-content:flex-end;
+          width:24px;height:24px;flex:none;padding:0;border:0;background:transparent;
+          color:var(--faint);font:inherit;font-size:12px;cursor:pointer}
+.row-play:focus-visible{outline:var(--focus-ring);outline-offset:2px;border-radius:4px}
+.row-play .row-no{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.row-play .row-play-icon{display:none;color:var(--accent);font-size:11px;line-height:1}
+.row-play .row-state{display:none;align-items:flex-end;gap:2px;width:14px;height:12px}
+.row-play .row-state i{display:block;width:3px;height:100%;border-radius:2px;background:var(--accent);
+                       transform-origin:bottom;animation:eq .8s ease-in-out infinite alternate}
+.row-play .row-state i:nth-child(2){animation-delay:-.45s}
+.row-play .row-state i:nth-child(3){animation-delay:-.2s}
+.track-row:hover .row-no,.track-row:hover .row-play-icon{display:none}
+.track-row:hover .row-play-icon{display:inline}
+.track-row.is-current .row-no,.track-row.is-current .row-play-icon{display:none}
+.track-row.is-current .row-state{display:inline-flex}
+.track-row.is-current:not(.is-playing) .row-state i{animation-play-state:paused;transform:scaleY(.3)}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.row .mini{padding:3px 9px;font-size:11px;min-width:auto}
+.empty{padding:32px 18px;text-align:center;color:var(--muted);font-size:13px}
+
+/* 在线搜索：试听行与入库标记 */
+.online-row{cursor:pointer}
+.online-tag{flex:none;padding:2px 6px;border-radius:4px;font-size:10px;
+            color:var(--faint);background:var(--hover);border:1px solid var(--line)}
+.online-tip{margin:10px 2px 0;font-size:12px;color:var(--faint);line-height:1.6}
+/* 搜索记录：摆在空列表那一框里，居中排一行胶囊，末尾挂「管理」 */
+.hist-wrap{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+           justify-content:center;padding:28px 84px 20px}
+.hist-tag{padding:4px 11px;border:1px solid var(--line);border-radius:999px;
+          background:var(--panel);color:var(--muted);font:inherit;font-size:12.5px;
+          line-height:1.5;cursor:pointer;max-width:12em;overflow:hidden;
+          text-overflow:ellipsis;white-space:nowrap;
+          transition:color .15s,border-color .15s,background .15s}
+.hist-tag:hover{color:var(--text);border-color:var(--accent);background:var(--hover)}
+.hist-tag:active{transform:translateY(1px)}
+/* 管理态：虚线边 + 尾巴上的 ×，点一下就删；正常态点标签是重搜 */
+.hist-tag.editing{border-style:dashed;border-color:var(--faint);color:var(--muted)}
+.hist-tag.editing:hover{color:#fff;border-color:#d9534f;background:rgba(217,83,79,.18)}
+.hist-del{margin-left:7px;font-size:13px;line-height:1;opacity:.75}
+/* 「管理」钉在框的右上角，不参与标签那一排的居中 */
+.hist-manage{position:absolute;top:5px;right:11px;padding:3px 9px;
+             border:1px dashed var(--line);border-radius:999px;
+             background:transparent;color:var(--faint);font:inherit;font-size:12.5px;
+             cursor:pointer;transition:color .15s,border-color .15s}
+.hist-manage:hover{color:var(--text);border-color:var(--accent)}
+/* 点过、确认拿不到音频的那一行：灰掉划一道，别让人再点一次 */
+.online-row.online-bad .main .t{color:var(--faint);text-decoration:line-through}
+.online-row.online-bad .row-play{opacity:.35}
+
+/* 歌单两栏：左右等高，内容各自滚动（多了的歌不撑开页面） */
+.pl-layout{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:start}
+.pl-list,.pl-detail{height:min(56vh,520px);min-height:280px;overflow:hidden}
+.pl-list{overflow-y:auto}
+.pl-detail{display:flex;flex-direction:column}
+.pl-list::-webkit-scrollbar,.pl-rows::-webkit-scrollbar{width:8px}
+.pl-list::-webkit-scrollbar-thumb,.pl-rows::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.pl-item{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;
+         border-bottom:1px solid var(--line);border-radius:6px}
+.pl-item:last-child{border-bottom:none}
+.pl-item:hover{background:var(--hover)}
+.pl-item.on{background:var(--hover)}
+.pl-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.pl-item .cnt{font-size:11px;color:var(--muted)}
+.pl-item .star{flex:none;font-size:12px;color:var(--accent)}
+.pl-head .pl-name{flex:1;display:flex;align-items:center;gap:6px;padding:5px 9px;
+                  font-size:13px;color:var(--text)}
+.pl-head .pl-name .star{font-size:12px;color:var(--accent)}
+.pl-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);
+         flex:none;flex-wrap:wrap}
+.pl-head input{flex:1;min-width:140px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;
+               background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.pl-rows{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+
+/* 轻量右键菜单（口径照主应用 ctxmenu） */
+.mctx{position:fixed;z-index:200;width:196px;padding:5px;background:var(--panel);
+      border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.22);
+      animation:ctxIn .1s ease}
+@keyframes ctxIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.mctx-item{display:flex;align-items:center;height:30px;padding:0 9px;border-radius:6px;
+           font-size:13px;color:var(--text);cursor:default;white-space:nowrap}
+.mctx-item:hover{background:var(--accent-soft);color:var(--accent)}
+.mctx-item.danger:hover{background:var(--hover);color:var(--danger)}
+.mctx-sep{height:1px;margin:4px 6px;background:var(--line)}
+
+/* 改名输入弹层 */
+.dlg-mask{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.35);display:grid;place-items:center}
+.dlg{width:min(420px,90vw);padding:18px;background:var(--panel);border:1px solid var(--line);
+     border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.dlg-title{font-size:14px;margin-bottom:12px}
+.dlg-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+           background:var(--bg);color:var(--text);font:inherit;font-size:13px;outline:none}
+.dlg-input:focus{border-color:var(--accent)}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.dlg-msg{font-size:13px;color:var(--muted);line-height:1.7;word-break:break-all}
+.dlg-list{max-height:44vh;overflow-y:auto;margin-top:10px;padding:2px}
+.dlg-list::-webkit-scrollbar{width:8px}
+.dlg-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.dlg-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+          font-size:13px;cursor:pointer}
+.dlg-item:hover{background:var(--hover)}
+.dlg-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg-item .tag{flex:none;font-size:11px;color:var(--muted)}
+.dlg-item.off{opacity:.55;cursor:default}
+.dlg-item.off:hover{background:transparent}
+.dlg-item.danger:hover{color:var(--danger)}
+.dlg-sep{height:1px;margin:4px 6px;background:var(--line)}
+.solid.danger{border-color:var(--danger);background:var(--danger)}
+
+/* 目录 */
+.dir-add{display:flex;gap:10px;margin-bottom:16px}
+.dir-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dir-row:last-child{border-bottom:none}
+.dir-row .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+            font-family:var(--font-mono);font-size:12px}
+.dir-row .ok{font-size:12px;color:var(--success)}
+.dir-row .bad{font-size:12px;color:var(--danger)}
+
+/* 固定迷你播放条 */
+.mini-player{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:var(--z-panel);
+             width:min(1080px,calc(100% - 32px));display:grid;grid-template-columns:40px minmax(120px,210px) auto minmax(160px,1fr) 92px auto auto;
+             align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
+             border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+.mini-player[hidden],.queue-mask[hidden],.queue-drawer[hidden]{display:none}
+
+/* 「这首拿不到音频，已跳到下一首」的小气泡：贴在迷你播放器上沿弹出。
+   不用全站那条黑底 toast——它是通用消息，这里要说的是「刚替你跳过了哪一首」，
+   所以取面板底色 + 主题线 + 左侧一档强调色，深浅主题自动跟着走。
+   故意 absolute 挂在播放器里：跟着播放器走，播放器收起时它也不该单独飘着。 */
+.mp-bubble{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);
+           max-width:min(440px,calc(100vw - 40px));padding:9px 14px 9px 16px;border-radius:10px;
+           background:var(--panel);color:var(--text);border:1px solid var(--line);z-index:1;
+           box-shadow:0 10px 26px rgba(0,0,0,.14);font-size:12.5px;line-height:1.5;
+           opacity:0;translate:0 6px;pointer-events:none;
+           transition:opacity .18s ease,translate .18s ease}
+.mp-bubble.on{opacity:1;translate:0 0}
+/* 左侧强调条：只标记「跳过了」这件事，不跟文字抢注意力 */
+.mp-bubble::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;
+                   border-radius:2px;background:var(--accent);opacity:.8}
+/* 小三角：气泡尖朝下指着播放器，底色与描边跟气泡本体一致 */
+.mp-bubble::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;
+                  width:9px;height:9px;background:var(--panel);
+                  border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+                  rotate:45deg}
+@media (prefers-reduced-motion: reduce){
+  .mp-bubble,.mp-bubble.on{transition:none;translate:0 0}
+}
+/* 深色背景上 .14 的黑影几乎看不见，气泡会「平」在播放器上；加深一档才浮得起来 */
+html[data-theme="dark"] .mp-bubble{box-shadow:0 12px 30px rgba(0,0,0,.55)}
+
+.mp-cover{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;
+          background:linear-gradient(135deg,var(--accent-soft),var(--hover));color:var(--accent);
+          font-size:18px;font-weight:600;overflow:hidden}
+.mp-meta{min-width:0}
+.mp-title,.mp-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-title{font-size:13px;color:var(--text)}
+.mp-artist{font-size:11px;color:var(--muted)}
+.mp-controls{display:flex;align-items:center;gap:2px}
+.mp-btn{height:30px;min-width:30px;padding:0 7px;border:0;border-radius:6px;background:transparent;
+        color:var(--muted);font:inherit;font-size:18px;line-height:1;cursor:pointer;white-space:nowrap}
+.mp-btn:hover{background:var(--hover);color:var(--text)}
+.mp-btn:focus-visible{outline:var(--focus-ring);outline-offset:1px}
+.mp-play{background:var(--accent-soft);color:var(--accent);font-size:13px}
+.mp-play:hover{background:var(--accent-soft);color:var(--accent)}
+.mp-progress{display:grid;grid-template-columns:34px minmax(80px,1fr) 34px;align-items:center;gap:7px;min-width:0}
+.mp-time{font-family:var(--font-mono);font-size:10px;color:var(--muted);text-align:center;
+         font-variant-numeric:tabular-nums}
+input[type=range]{accent-color:var(--accent);cursor:pointer;min-width:0}
+.mp-progress input{width:100%;height:16px}
+.mp-volume{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
+.mp-volume input{width:66px;height:16px}
+.mp-mode{font-size:11px;min-width:44px}
+.mp-queue{font-size:11px;min-width:58px}
+.mp-queue span{font-variant-numeric:tabular-nums}
+
+/* 播放队列抽屉 */
+.queue-mask{position:fixed;inset:0;z-index:var(--z-scope);background:rgba(0,0,0,.32)}
+.queue-drawer{position:fixed;top:0;right:0;bottom:0;z-index:var(--z-dialog);width:min(360px,92vw);
+               display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);
+               box-shadow:-12px 0 36px rgba(0,0,0,.18)}
+.queue-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+            padding:18px 16px 14px;border-bottom:1px solid var(--line);flex:none}
+.queue-title{font-size:15px;color:var(--text)}
+.queue-source{margin-top:2px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 0}
+.queue-list::-webkit-scrollbar{width:8px}
+.queue-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.queue-row{display:flex;align-items:center;gap:10px;padding:9px 12px 9px 16px;cursor:pointer;
+           border-bottom:1px solid var(--line)}
+.queue-row:last-child{border-bottom:none}
+.queue-row:hover{background:var(--hover)}
+.queue-row.is-current{background:var(--accent-soft)}
+.queue-row.is-current .queue-name{color:var(--accent);font-weight:500}
+.queue-no{width:20px;flex:none;font-family:var(--font-mono);font-size:11px;color:var(--faint);text-align:right}
+.queue-main{flex:1;min-width:0}
+.queue-name,.queue-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-name{font-size:13px;color:var(--text)}
+.queue-artist{font-size:11px;color:var(--muted)}
+.queue-drop{flex:none;padding:3px 7px;min-width:auto;font-size:11px}
+
+.toast{position:fixed;left:50%;bottom:28px;translate:-50% 0;background:var(--text);color:var(--bg);
+       padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;
+       transition:opacity .2s;z-index:var(--z-toast);max-width:80vw}
+body.player-active .toast{bottom:96px}
+.toast.on{opacity:1}
+
+@media(max-width:860px){
+  .page{padding-bottom:140px}
+  .mini-player{bottom:8px;width:calc(100% - 16px);grid-template-columns:40px minmax(0,1fr) auto auto;
+               gap:8px;padding:9px 10px}
+  .mp-cover{grid-column:1;grid-row:1}
+  .mp-meta{grid-column:2;grid-row:1}
+  .mp-controls{grid-column:3;grid-row:1}
+  .mp-queue{grid-column:4;grid-row:1}
+  .mp-progress{grid-column:1/-1;grid-row:2}
+  .mp-volume{grid-column:1/3;grid-row:3}
+  .mp-volume input{width:100%}
+  .mp-mode{grid-column:3;grid-row:3;justify-self:end}
+  body.player-active .toast{bottom:150px}
+}
+
+@media(max-width:720px){
+  .page{padding:20px 16px 164px}
+  .pl-layout{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr 1fr}
+}
+
+/* 音乐设置弹层：入口在「在线」页，管入库落点与搜索/命名口径 */
+.mset-mask{position:fixed;inset:0;z-index:var(--z-scope);background:rgba(0,0,0,.32)}
+.mset{position:fixed;z-index:var(--z-dialog);left:50%;top:50%;translate:-50% -50%;
+      width:min(520px,92vw);max-height:88vh;overflow-y:auto;
+      background:var(--panel);border:1px solid var(--line);border-radius:14px;
+      box-shadow:0 18px 48px rgba(0,0,0,.22);padding:18px 20px 16px}
+.mset-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.mset-title{font-size:15px;color:var(--text);margin-right:auto}   /* 把默认路径和关闭推到右上角 */
+.mset-label{margin:14px 0 6px;font-size:12px;color:var(--muted)}
+.mset-row{display:flex;gap:8px;align-items:center}
+.mset-row .search{flex:1;max-width:none;font-size:12px}
+.mset-select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+             background:var(--panel);color:var(--text);font:inherit;font-size:13px;outline:none}
+.mset-select:focus{border-color:var(--accent)}
+.mset-tip{margin-top:8px;font-size:12px;color:var(--faint);line-height:1.6}
+.mset-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}

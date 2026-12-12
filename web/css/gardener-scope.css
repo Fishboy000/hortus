@@ -1,0 +1,172 @@
+﻿/* 园丁抽屉（AI 助手）— 工作范围
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。
+   自定义范围的节点选择已挪到 ctxmenuDialog 弹层（复用 .pick-* 样式），这里只留三档下拉。 */
+
+/* ---------------- 工作范围 ---------------- */
+/* 入口已并入输入区的「＋」，这里只保留浮层里的三档选项；
+   浮层外壳（定位 / 圆角 / 阴影）在 gardener-input.css 的 .gd-menu 里。 */
+.gd-scope-pop {
+  width: auto;
+}
+
+.gd-scope-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text);
+}
+
+/* 标题与说明各占一行；外层是 flex，内层不显式成列时会挤成同一行 */
+.gd-scope-opt > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gd-scope-opt:hover {
+  background: var(--hover);
+}
+
+.gd-scope-opt.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.gd-scope-opt .mark {
+  width: 12px;
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.gd-scope-opt .t {
+  font-weight: 500;
+}
+
+.gd-scope-opt .d {
+  font-size: 11px;
+  color: var(--faint);
+  margin-top: 1px;
+}
+
+.gd-scope-opt.on .d {
+  color: var(--accent);
+  opacity: .8;
+}
+
+/* 范围管理器（openScopePicker 弹层内，与搜索框一起吸顶）。
+   从 ctxmenu-dialogs.css 归到这里：这组样式只服务园丁的自定义范围，
+   弹层通用样式留在那边，两边都不越 400 行红线。 */
+.pick-scope {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+
+.pick-scope-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.pick-scope-n.full {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.pick-scope-n.over {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.pick-scope-clear {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0 2px;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pick-scope-clear:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.pick-scope-warn {
+  margin-top: 5px;
+  padding: 4px 7px;
+  border: 1px dashed var(--danger);
+  border-radius: 5px;
+  color: var(--danger);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pick-scope-warn[hidden] {
+  display: none;
+}
+
+.pick-scope-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+  margin-top: 5px;
+}
+
+.pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.pick-chip-n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-chip-x {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--faint);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 13px;
+  cursor: pointer;
+}
+
+.pick-chip-x:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+
+.pick-scope-empty {
+  font-size: 11px;
+  color: var(--faint);
+}

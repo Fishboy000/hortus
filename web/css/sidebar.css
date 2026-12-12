@@ -1,0 +1,325 @@
+/* 侧栏：图标轨道 + 主体（面包屑 / 层级搜索 / 树 / 最近访问 / 底部动作）、更多菜单。
+   数值照抄 demo 的 .sidebar / .rail / .tree / .node 区块。 */
+
+/* ---------------- 侧栏：图标轨道 + 主体 ---------------- */
+.sidebar {
+  display: flex;
+  flex-direction: row;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  height: 100%;
+  flex: none;
+}
+
+.rail {
+  width: 52px;
+  min-width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 10px：折叠按钮与功能区之间留出能放分组线的缝（原 6px 时两者黏成一串）。
+     功能区内部的 6px 由 .rail-items 自己管，别跟着变。 */
+  gap: 10px;
+  padding: 10px 0 12px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.rail::-webkit-scrollbar {
+  width: 0;
+}
+
+/* 快捷功能容器：条目由 js/features.js 渲染，顺序来自设置 → 功能区 */
+.rail-items {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+/* 折叠按钮与功能区之间的第一道分组线：短线居中，不吃 flex 间距
+   （.rail 的 gap 是 10px，把线放在缝的正中）。 */
+.rail-items::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  margin-left: -12px;
+  width: 24px;
+  height: 1px;
+  /* 用 --scrollbar 而不是 --line：#2c303b 压在 #17191f 上几乎看不见，
+     分组就白做了。这一档还是低调色，但线条本身读得出来。 */
+  background: var(--scrollbar);
+}
+
+/* 功能区内部的分组线：由 features.js 在相邻 kind 不同处插入 */
+.rail-sep {
+  width: 24px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--scrollbar);
+  flex: none;
+}
+
+.rbtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 15px;
+  padding: 0;
+}
+
+.rbtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 动作组（command：快捷记录 / 随机漫游 / 主题…）常态退一档明度：
+   它们是「点一次就跑」，没有常驻高亮，和互斥的左栏视图抢同样的视觉重量时
+   整列读起来就是七个同等重要的图标。hover 仍回到 text。 */
+.rbtn[data-kind="command"] {
+  color: var(--faint);
+}
+
+.rbtn[data-kind="command"]:hover {
+  color: var(--text);
+}
+
+/* 互斥项的左侧指示条。hover 就先给一条淡的，让「点了会留在左栏」这件事
+   在点之前看得出来；active 才亮成 accent。left:-4px 落在按钮左侧留白里
+   （rail 52 - 按钮 36 = 左右各 8px），不动任何尺寸。 */
+.rbtn[data-kind="view"]::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--scrollbar);
+  opacity: 0;
+}
+
+.rbtn[data-kind="view"]:hover::before {
+  opacity: 1;
+}
+
+.rbtn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 放最后：特异性与上面的 :hover 规则相同，靠顺序压住 active 项悬停时
+   竖条被换成 scrollbar 色的闪烁。 */
+.rbtn[data-kind="view"].active::before {
+  opacity: 1;
+  background: var(--accent);
+}
+
+/* 轨道底部的「拓展工具」入口：margin-top:auto 吃掉剩余高度把它压在底边，
+   于是它不参与 #railItems 的排序、也不跟功能区一起滚。
+   必须写在 .rbtn 之后：.rbtn 里的 border:none 特异性相同，写在它前面会被盖掉
+   （第一版就栽在这，边框整条不渲染，按钮跟普通图标长得一样）。 */
+.rail-ext {
+  margin-top: auto;
+  /* 边框用 --scrollbar 而不是 --line：后者压在 --bg 上几乎看不出是个框，
+     这个按钮就只剩一个孤零零的图标贴在底部，跟上面的功能区没区分。 */
+  border: 1px solid var(--scrollbar);
+  color: var(--muted);
+}
+
+/* 底部区的上边界：留白再大也得有条线，否则它看起来只是「排得很靠下」 */
+.rail-ext::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  margin-left: -12px;
+  width: 24px;
+  height: 1px;
+  background: var(--scrollbar);
+}
+
+.rail-ext:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sidebar-main {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .sidebar-main {
+  display: none;
+}
+
+/* 整栏抽屉（app-rail.js 的 foldRail，和右栏滑块同一份 inlineanim.slideX）：
+   动画期主体留在流里，只裁宽度。min-width 是 flex 子项的硬下限 var(--sidebar-w)，不放开
+   就只能收到该宽度再瞬跳；子块冻结成 var(--sidebar-w)，避免宽度每变一帧就重排一次文字。
+   时长/曲线与 app-rail.js 的 SLIDE_MS / SLIDE_EASE 一致（真实驱动以 JS 写的内联
+   transition 为准，这里只是没走 JS 时的兜底）；落定态仍交给上面的 .collapsed。 */
+.sidebar-main.w-anim {
+  min-width: 0;
+  transition: width var(--dur-slow) var(--ease-std);
+}
+
+/* 只冻结宽度，绝不写 flex：.sidebar-main 是 column，flex 管的是「高度」。
+   写了 flex:none 会盖掉 .side-view{flex:1}，树区从 701px 塌成 326px，
+   底部「新建 / 回收站」那排按钮在动画起止各跳 375px（tools/_rail_foot_probe.py 实测）。 */
+.sidebar-main.w-anim > * {
+  width: var(--sidebar-w);
+}
+
+/* 面包屑样式在 crumbs.css（家 / …ⁿ / 尾窗三级 / 全链浮层） */
+
+/* 层级内搜索 */
+.search {
+  padding: 8px 12px 10px;
+  flex: none;
+}
+
+.search input {
+  width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  outline: none;
+  color: var(--text);
+}
+
+.search input:focus {
+  border-color: var(--accent);
+}
+
+/* 导航树 */
+.tree {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+
+.tree::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tree::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text);
+}
+
+.node:hover {
+  background: var(--hover);
+}
+
+.node.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* 多选里「非主选中」的那些行：比 .active 淡一档，才看得出哪个是被打开的那一个。
+   只在 2 项以上时才由 nodemulti 加上（单项时 .active 已经够显眼）。 */
+.node.sel {
+  background: var(--hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.node.active.sel {
+  background: var(--accent-soft);
+}
+
+.node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.node .chev {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+/* hover 视觉盒 / 命中区由 css/caret.css 统一接管（全树状控件同一口径），
+   这里不再单独给箭头铺常驻背景，否则静态观感会多一层色块。 */
+
+.node .ico {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node .name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 收藏标记：与 count 并排靠右，名字用 flex 吃掉剩余空间（不再靠 auto margin 抢位） */
+.node .star {
+  margin-left: 6px;
+  font-size: 11px;
+  color: #d0a24c;
+  flex: none;
+}
+
+.node .count {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--faint);
+  flex: none;
+}
+
+.list-empty {
+  color: var(--faint);
+  text-align: center;
+  padding: 24px 8px;
+  font-size: 13px;
+}
+
+/* 就地展开/收起：高度由 JS（components/inlineanim.js）在两端真实高度之间驱动，
+   这里只提供过渡与裁切。树子层、附件组、引用组共用这一个类，
+   凡是自己带 overflow 的元素（.att-rows / .ref-rows 的内部滚动）另在各处盖一层。 */
+.tree-anim {
+  overflow: hidden;
+  transition: height var(--dur-base) var(--ease-inline), opacity var(--dur-base) var(--ease-inline);
+}

@@ -1,0 +1,107 @@
+/* 树状展开箭头：统一命中区 / 悬停视觉盒 / 配色。
+   口径来自 tools/caret-demo.html 的方案 B，推广到软件里所有用小三角做层级展开的地方：
+
+     · 箭头视觉尺寸不变（仍是 10px 字符 / 14px 盒），命中区用透明 ::after
+       向左、上下溢出，不占布局宽度；实测侧栏 14×14 → 30×30，面积 4.6×。
+     · 只向左扩（right:0）：右侧是文件夹图标与 treedrag.js 的拖拽起手区，
+       不能侵占。伪元素不产生独立 event target，事件仍落在 caret 上，
+       treedrag.js:31 的 closest('.chev') 守卫天然兼容。
+     · 视觉盒用 background + box-shadow 外扩，静态没有色块，只在鼠标移到行 /
+       命中区时才淡入，配色比旧版淡：静态 --faint，整行 hover 提 --muted，
+       命中区 hover 提 --text；底板只用 --hover / --line，不自创色值。
+     · 无子节点的等宽占位箭头（.ghost / :empty）一律不加热区、不显盒，
+       否则会留下「看不见却能点」的幽灵区。
+
+   约束（tools/_layout_tokens.js、tools/_motion_tokens.js）：
+     · 组件 CSS 里 z-index 必须是 var(--z-*)，所以这里不写任何 z-index；
+       ::after 作为最后一个子元素天然在文字之上，透明即可，不需要抬层。
+     · prefers-reduced-motion 由 tokens.css 的全局兜底统一处理，这里不另写
+       transition:none（会破坏 transitionend 收摊口径）。
+
+   本文件在 index.html 末尾加载，覆盖各组件原有的 caret 颜色与 hover 规则；
+   组件自己的宽度、缩进、字号、展开/收起状态仍由各自 CSS 负责，这里不碰。
+   新增树状展开控件时，往下面各组选择器里各补一行即可。 */
+
+/* ---- 1. 基础：定位 + 更淡的静态色 + 可调尺寸 ---- */
+.node .chev,
+.tag-l1 .tcaret,
+.tag-l2 .tcaret,
+.tagm-caret,
+.pick .pc,
+.att-group-head .chev {
+  position: relative;
+  color: var(--faint);
+  user-select: none;                    /* 连点箭头时别选中 ▸/▾ 字符 */
+  border-radius: 5px;
+  --caret-hit-w: 26px;
+  --caret-hit-h: 26px;
+  transition: background var(--dur-fast) var(--ease-inline),
+              box-shadow var(--dur-fast) var(--ease-inline),
+              color var(--dur-fast) var(--ease-inline);
+}
+
+/* 侧栏主树实测行高 31px，命中区贴满整行；其余行约 28px 用 26px 不与邻行重叠 */
+.node .chev {
+  --caret-hit-w: 30px;
+  --caret-hit-h: 30px;
+}
+
+/* ---- 2. 隐形命中区：只向左 / 上下扩，不碰右侧图标 ---- */
+.node .chev::after,
+.tag-l1 .tcaret::after,
+.tag-l2 .tcaret::after,
+.tagm-caret::after,
+.pick .pc::after,
+.att-group-head .chev::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--caret-hit-w);
+  height: var(--caret-hit-h);
+  transform: translateY(-50%);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+
+/* ---- 3. 鼠标靠近行：淡视觉盒 + 箭头提亮一档 ---- */
+.node:hover .chev:not(:empty),
+.node:focus-visible .chev:not(:empty),
+.tag-l1:hover .tcaret:not(:empty),
+.tag-l2:hover .tcaret:not(:empty),
+.tagm-row:hover .tagm-caret:not(:empty),
+.pick:hover .pc:not(:empty),
+.att-group-head:hover .chev:not(:empty) {
+  background: var(--hover);
+  box-shadow: 0 0 0 5px var(--hover);
+  color: var(--muted);
+}
+
+/* ---- 4. 鼠标直接落在命中区：盒子再实一点、箭头到正文色 ---- */
+.node .chev:not(:empty):hover,
+.tag-l1 .tcaret:not(:empty):hover,
+.tag-l2 .tcaret:not(:empty):hover,
+.tagm-caret:not(:empty):hover,
+.pick .pc:not(:empty):hover,
+.att-group-head .chev:not(:empty):hover {
+  background: var(--line);
+  box-shadow: 0 0 0 5px var(--line);
+  color: var(--text);
+}
+
+/* ---- 5. 占位箭头：不加热区、不显盒、不接指针 ---- */
+.chev:empty::after,
+.tcaret:empty::after,
+.tagm-caret:empty::after,
+.pc:empty::after {
+  display: none;
+}
+
+.chev:empty,
+.tcaret:empty,
+.tagm-caret:empty,
+.pc:empty {
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}

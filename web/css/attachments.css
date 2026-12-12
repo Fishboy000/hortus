@@ -1,0 +1,377 @@
+/* 附件系统：左栏附件视图 + 树徽标 + 图片 lightbox + 对账面板。
+   正文末尾的概览降级样式在 folder-view.css（.md-attach），这里只管新部件。 */
+
+/* ---------- 树行徽标：📎N ---------- */
+.node .att-badge {
+  margin-left: 6px;
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+  letter-spacing: -.3px;
+}
+
+/* ---------- 左栏附件视图 ---------- */
+.side-head .sh-btn {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.side-head .sh-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.att-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.att-filter {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.att-filter:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.att-rec {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.att-rec input {
+  margin: 0;
+}
+
+.att-ibtn {
+  margin-left: auto;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.att-ibtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.att-ibtn + .att-ibtn {
+  margin-left: 0;
+}
+
+/* 列表行 */
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.att-row:hover {
+  background: var(--hover);
+}
+
+/* 选中态与左树同一套语言（见 sidebar.css 的 .node.active / .node.sel）：
+   主选中（最近点的那一条）深一档，多选里的其余项淡一档 + 左侧紫条。 */
+.att-row.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.att-row.sel {
+  background: var(--hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* 网格里行是卡片：底色大半被缩略图占了，改画描边，粗细区分主次 */
+#attachList.grid .att-row.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+#attachList.grid .att-row.sel {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* 选中态优先于 hover：指着已选的行时不能又退回灰底，否则像被取消选中 */
+.att-row.active:hover {
+  background: var(--accent-soft);
+}
+
+.att-row.sel:hover {
+  background: var(--hover);
+}
+
+.att-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.att-row.dead {
+  opacity: .55;
+}
+
+/* 加载骨架：延迟 150ms 才出现，形状与真实行对齐；数据回来整体替换并淡入。
+   行高写死 50px（缩略图 38 + 上下 padding 6），行数与可视区一致，见 skeletonRows。 */
+.att-skel {
+  height: 50px;
+  pointer-events: none;
+}
+
+.att-skel .att-body {
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.att-skel-thumb {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--hover);
+}
+
+.att-skel-line {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--hover);
+}
+
+.att-skel-line.w1 {
+  width: 56%;
+}
+
+.att-skel-line.w2 {
+  width: 34%;
+  height: 8px;
+  margin-top: 7px;
+}
+
+.att-skel-thumb,
+.att-skel-line {
+  animation: attSkelPulse 1.2s ease-in-out infinite;
+}
+
+#attachList.grid .att-skel {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+#attachList.grid .att-skel-thumb {
+  width: 100%;
+  height: 88px;
+  border: none;
+  border-radius: 0;
+}
+
+#attachList.grid .att-skel .att-body {
+  padding: 6px;
+}
+
+@keyframes attSkelPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .85; }
+}
+
+/* 骨架 → 真实列表：只在新内容刚铺上时播一次 */
+#attachList.att-fresh {
+  animation: attFreshIn .18s ease both;
+}
+
+@keyframes attFreshIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att-skel-thumb,
+  .att-skel-line,
+  .att-chip.skel,
+  #attachList.att-fresh {
+    animation: none;
+  }
+}
+
+.att-thumb {
+  position: relative;                 /* 视频角标要贴在自己右下角 */
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.att-thumb img,
+.att-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity .12s ease-out;
+}
+
+.att-thumb video { pointer-events: none; }        /* 抽帧画面不吃点击，打开仍归行 */
+
+/* 视频角标：静帧右下角一枚 ▶，说清这不是图片 */
+.att-thumb .att-play {
+  position: absolute; right: 2px; bottom: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: rgba(0, 0, 0, .58); color: #fff;
+  font-size: 7px; line-height: 12px; text-align: center; pointer-events: none;
+}
+
+/* 条目先出、图后到：等图时是一块安静的占位，不是空白洞 */
+.att-thumb.loading {
+  background: var(--line);
+  opacity: .55;
+}
+
+.att-thumb.ready {
+  opacity: 1;
+}
+
+.att-thumb.ready img,
+.att-thumb.ready video {
+  opacity: 1;
+}
+
+.att-ext {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .5px;
+}
+
+.att-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.att-rname {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.att-name {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.att-ref-tag {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.att-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.att-owner {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.att-state {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.att-state.st-relocated {
+  color: var(--muted);
+}
+
+.att-state.st-ambiguous {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.att-state.st-missing {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* 输入框（重命名弹层） */
+.att-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.att-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}

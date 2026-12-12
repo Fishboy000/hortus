@@ -1,0 +1,132 @@
+/* 起始页收藏的「移动…」选择器卡片（bmmove.js）。
+   与应用页 ctxmenu-dialogs.css 的 .pick 同构：吸顶搜索 + 可折叠树 + 禁选行，
+   但起始页是独立文档、弹层盖在 .bm-panel 上，拿不到 ctxdlg 那套壳，故自带一份。
+
+   单独成文件而不是塞进 start-bookmarks.css：那边 371 行贴着 400 行红线。 */
+
+.bm-move {
+  --z-start-bm-move: 3;
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-start-bm-move);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, .32);
+}
+
+.bm-move-card {
+  width: 100%;
+  max-width: 340px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.bm-move-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bm-move-search { flex: none; }
+
+.bm-move-tree {
+  flex: 1 1 auto;
+  min-height: 90px;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.bm-move-foot {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.bm-move-foot button {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.bm-move-foot button:disabled { opacity: .45; cursor: default; }
+
+/* 取消按钮的通用外观：bmform.js 也在用，原 start-bookmarks.css 漏了，这里补上 */
+.bm-ghost { color: var(--muted); }
+.bm-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.bm-primary:hover { background: var(--accent-soft); }
+
+/* 目标行：与 ctxmenu-dialogs.css 的 .pick 同款（箭头 / 名字 / 原因三段） */
+.bm-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding-right: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.bm-pick:hover { background: rgba(127, 127, 127, .12); }
+
+.bm-pc {
+  width: 10px;
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+  text-align: center;
+}
+
+.bm-pc:not(:empty) { cursor: pointer; }
+
+.bm-pn {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bm-pm {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.bm-pick.on { background: var(--accent-soft); color: var(--accent); }
+.bm-pick.on .bm-pm { color: var(--accent); }
+
+/* 禁选行：自己 / 后代 / 当前层 / 会超深，原因写在行尾 */
+.bm-pick.off { color: var(--faint); cursor: not-allowed; }
+.bm-pick.off:hover { background: none; }
+.bm-pick.off .bm-pm { color: var(--muted); }
+
+.bm-move-empty {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* display:grid 会压过 UA 的 [hidden]，自带兜底 */
+.bm-move[hidden] { display: none; }

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>数字花园 · 图标方案</title>
+<style>
+  :root{
+    --bg:#f7f6f2;
+    --panel:#ffffff;
+    --line:#e6e4dd;
+    --text:#22211f;
+    --muted:#787774;
+    --faint:#a9a8a4;
+    --accent:#6b5ce7;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:44px 48px 80px;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:13px;line-height:1.65;
+  }
+  h1{font-size:20px;font-weight:600;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 34px;max-width:760px}
+  h2{font-size:14px;font-weight:600;margin:46px 0 16px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+  h2 em{font-style:normal;font-weight:400;color:var(--faint);font-size:12px;margin-left:10px}
+
+  .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px;
+    position:relative;
+  }
+  .card .big{display:flex;align-items:center;justify-content:center;height:148px;border-radius:9px;
+    background:linear-gradient(160deg,#fbfaf6,#f0eee7)}
+  .card .big svg{width:128px;height:128px;border-radius:26px;
+    filter:drop-shadow(0 8px 18px rgba(40,36,26,.14))}
+  .card .name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card .tag{font-size:10.5px;font-weight:400;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px;line-height:17px}
+  .card .desc{font-size:11.5px;color:var(--faint);margin:-6px 0 0}
+  .pick{position:absolute;top:14px;right:14px;font-size:10.5px;color:#4b7a55;
+    background:#eef4ec;border:1px solid #d7e5d5;border-radius:999px;padding:1px 8px}
+
+  /* 尺寸阶梯 */
+  .ladder{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .lrow{display:grid;grid-template-columns:118px repeat(5,1fr);align-items:center;gap:10px;
+    padding:13px 18px;border-top:1px solid var(--line)}
+  .lrow:first-child{border-top:0}
+  .lrow .ln{font-size:11.5px;color:var(--muted)}
+  .lrow .sz{display:flex;align-items:center;gap:12px}
+  .lrow .sz span{font-size:10px;color:var(--faint);width:16px;text-align:right}
+  .dark .lrow{border-color:#2b2f39}
+  .dark{background:#191c22;border-color:#2b2f39;margin-top:12px}
+  .dark .ln{color:#9a9a94}
+  .dark .sz span{color:#6f727a}
+
+  /* 应用内实景 */
+  .realgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .mock{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .mock .cap{font-size:10.5px;color:var(--faint);padding:8px 14px;border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;gap:7px;padding:12px 16px;font-weight:600;font-size:14px}
+  .topbar .ic{width:22px;height:22px;border-radius:6px;overflow:hidden;flex:none}
+  .topbar .ic svg{width:22px;height:22px;display:block}
+  .topbar .tabs{display:flex;gap:4px;margin-left:16px;font-weight:400;font-size:12px;color:var(--muted)}
+  .topbar .tabs b{font-weight:500;color:var(--text);background:#efedf9;border-radius:6px;padding:2px 8px}
+  .login{display:flex;align-items:center;gap:8px;padding:14px 16px;color:#fff;font-weight:500;font-size:13px;
+    background:linear-gradient(120deg,#2d2a3f,#423a5e 55%,#2b3a35)}
+  .login .ic{width:20px;height:20px;border-radius:6px;overflow:hidden;flex:none}
+  .login .ic svg{width:20px;height:20px;display:block}
+  .taskbar{background:#1d2027;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .taskbar .ic{width:32px;height:32px;border-radius:8px;overflow:hidden}
+  .taskbar .ic svg{width:32px;height:32px;display:block}
+  .taskbar .txt{color:#e7e7e4;font-size:11.5px}
+  .taskbar .dot{width:5px;height:5px;border-radius:50%;background:#8a8f9a;margin-left:2px}
+
+  .note{margin-top:14px;font-size:11.5px;color:var(--faint)}
+  .note b{color:var(--muted);font-weight:500}
+</style>
+</head>
+<body>
+
+<h1>数字花园 · 图标方案</h1>
+<p class="sub">
+  同一套图形同时用于：任务栏/窗口图标（16–256px）、左上角品牌块（22px）、登录页标记（20px）。
+  所有方案都是矢量，选定后我会生成 <code>favicon.png</code> / <code>favicon-64.png</code> / <code>app.ico</code> 并替换界面里的两处字块。
+</p>
+
+<!-- B 用到的渐变 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8477ff"/>
+      <stop offset="1" stop-color="#5544d2"/>
+    </linearGradient>
+    <linearGradient id="brandGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8f6b"/>
+      <stop offset="1" stop-color="#36603f"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<h2>六版方案<span>按「花 / 门 / 叶 / 像素 / 印章」几个方向画</span></h2>
+<div class="plans" id="plans"></div>
+
+<h2>尺寸阶梯<span>桌面图标最常出现在 32px，任务栏 16px 也要认得出</span></h2>
+<div id="ladders"></div>
+
+<h2>应用内实景<span>左上角 22px、登录页 20px、任务栏 32px</span></h2>
+<div class="realgrid" id="real"></div>
+
+<p class="note">
+  <b>说明：</b>卡片大图带投影只为展示效果，真实图标不带投影；圆角按 Windows 应用图标习惯留 22%。
+  深色条用来检查浅色图标在暗背景下是否发灰。
+</p>
+
+<script>
+/* 每个方案返回一段 128×128 的 SVG 内容 */
+const VARIANTS = [
+  {
+    id: 'a',
+    name: 'A · 现状对照',
+    tag: '紫底白字',
+    desc: '保留现在的识别度，只把字号与留白调匀',
+    svg: `
+      <rect width="128" height="128" rx="26" fill="#6b5ce7"/>
+      <text x="64" y="91" text-anchor="middle" font-size="74" fill="#fff"
+        font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">花</text>`,
+  },
+  {
+    id: 'b',
+    name: 'B · 渐变花瓣',
+    tag: '推荐',
+    desc: '同款紫，加一道高光和渐变，图标更有体积',
+    recommend: true,
+    svg: `
+      <rect width="128" height="128" rx="26" fill="url(#brandGrad)"/>
+      <path d="M16 40C22 24 34 14 50 11" fill="none" stroke="rgba(255,255,255,.26)"
+        stroke-width="7" stroke-linecap="round"/>
+      <text x="64" y="91" text-anchor="middle" font-size="74" fill="#fff"
+        font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif">花</text>`,
+  },
+  {
+    id: 'c',
+    name: 'C · 月洞门',
+    tag: '园林',
+    desc: '中式月洞门里长出一株芽，最像「花园」',
+    recommend: true,
+    svg: `
+      <rect width="128" height="128" rx="26" fill="#f4f1e7"/>
+      <path d="M42 104V62a22 22 0 0 1 44 0v42" fill="none" stroke="#3f6b4c"
+        stroke-width="7" stroke-linecap="round"/>
+      <path d="M64 96V72" fill="none" stroke="#3f6b4c" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M64 80c0-10-7-17-17-17 0 10 7 17 17 17z" fill="none" stroke="#3f6b4c"
+        stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M64 86c0-9 7-16 16-16 0 9-7 16-16 16z" fill="none" stroke="#3f6b4c"
+        stroke-width="4.5" stroke-linejoin="round"/>`,
+  },
+  {
+    id: 'd',
+    name: 'D · 叶脉',
+    tag: '深绿',
+    desc: '一片叶子一刀剪出，最简洁，16px 也清楚',
+    svg: `
+      <rect width="128" height="128" rx="26" fill="url(#brandGreen)"/>
+      <path d="M64 102C43 94 34 75 37 52c20 1 37 13 42 31 3 11-3 19-15 19z"
+        fill="none" stroke="#f7f4ea" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M47 94c7-16 17-27 30-34" fill="none" stroke="#f7f4ea"
+        stroke-width="5" stroke-linecap="round"/>`,
+  },
+  {
+    id: 'e',
+    name: 'E · 像素花园',
+    tag: '数字感',
+    desc: '九宫格里只有一格长叶，强调「数字 + 生长」',
+    svg: `
+      <rect width="128" height="128" rx="26" fill="#f2f0e9"/>
+      <rect x="26" y="26" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="54" y="26" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="82" y="26" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="26" y="54" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="82" y="54" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="26" y="82" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="54" y="82" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="82" y="82" width="20" height="20" rx="5" fill="#d8d4c7"/>
+      <rect x="54" y="54" width="20" height="20" rx="5" fill="#6b5ce7"/>
+      <path d="M64 69V59" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M64 63c0-4.6-3.4-8-8-8 0 4.6 3.4 8 8 8z" fill="#fff"/>
+      <path d="M64 66c0-4 3-7 7-7 0 4-3 7-7 7z" fill="#fff"/>`,
+  },
+  {
+    id: 'f',
+    name: 'F · 朱红印章',
+    tag: '传统',
+    desc: '印章式方章，最有个性，但和紫色主题不同色系',
+    svg: `
+      <rect width="128" height="128" rx="12" fill="#c8463b"/>
+      <rect x="11" y="11" width="106" height="106" rx="4" fill="none"
+        stroke="rgba(255,255,255,.55)" stroke-width="3"/>
+      <text x="64" y="92" text-anchor="middle" font-size="74" fill="#fff"
+        font-family="'Songti SC','SimSun',serif">花</text>`,
+  },
+];
+
+const icon = (v, size) =>
+  `<svg viewBox="0 0 128 128" width="${size}" height="${size}" role="img" aria-label="数字花园图标">${v.svg}</svg>`;
+
+/* 1. 大图 */
+document.getElementById('plans').innerHTML = VARIANTS.map((v) => `
+  <div class="card">
+    ${v.recommend ? '<span class="pick">推荐</span>' : ''}
+    <div class="big">${icon(v, 128)}</div>
+    <div class="name">${v.name}<span class="tag">${v.tag}</span></div>
+    <p class="desc">${v.desc}</p>
+  </div>`).join('');
+
+/* 2. 尺寸阶梯（浅底 + 深底） */
+const SIZES = [64, 48, 32, 24, 16];
+const ladderRow = (v) => `
+  <div class="lrow">
+    <span class="ln">${v.name.split(' · ')[0]} ${v.tag}</span>
+    ${SIZES.map((s) => `<div class="sz"><span>${s}</span>${icon(v, s)}</div>`).join('')}
+  </div>`;
+document.getElementById('ladders').innerHTML =
+  `<div class="ladder">${VARIANTS.map(ladderRow).join('')}</div>`
+  + `<div class="ladder dark">${VARIANTS.map(ladderRow).join('')}</div>`;
+
+/* 3. 应用内实景 */
+document.getElementById('real').innerHTML = VARIANTS.map((v) => `
+  <div class="mock">
+    <div class="cap">${v.name}</div>
+    <div class="topbar">
+      <span class="ic">${icon(v, 22)}</span>数字花园
+      <span class="tabs"><b>笔记编辑</b><span>浏览器</span><span>知识图谱</span></span>
+    </div>
+    <div class="login"><span class="ic">${icon(v, 20)}</span>数字花园 · 登录</div>
+    <div class="taskbar">
+      <span class="ic">${icon(v, 32)}</span>
+      <span class="txt">数字花园</span><span class="dot"></span>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>

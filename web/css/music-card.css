@@ -1,0 +1,386 @@
+/* 首页音乐卡：reactbits ElasticSlider demo 的播放器卡复刻。
+   深色玻璃卡片 + 左侧封面 + 右侧信息/进度/控制/音量，弹性轨道样式在 elastic-slider.css。
+   尺寸与配色取自官网 demo（卡片 3:1 圆角、封面 96px、raised 播放键）。 */
+
+.music-card-slot {
+  margin: 36px auto 8px;
+  max-width: 620px;
+}
+
+.mcard {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  padding: 18px;
+  background: var(--mcard-bg);
+  border: 1px solid var(--mcard-line);
+  border-radius: 20px;
+  box-shadow: var(--mcard-shadow), var(--mcard-inset);
+  color: var(--mcard-fg);
+}
+.mcard-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mcard-soft);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s, background .16s, color .16s;
+}
+.mcard:hover .mcard-close,
+.mcard-close:focus-visible { opacity: 1; pointer-events: auto; }
+.mcard-close:hover { background: var(--mcard-fill-strong); color: var(--mcard-fg); }
+
+/* 三点选项：和关闭键一样，鼠标靠近卡片才浮出来，平时不占视觉重量 */
+.mcard-more {
+  position: absolute;
+  top: 9px;
+  right: 36px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mcard-soft);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity .16s, background .16s;
+}
+.mcard:hover .mcard-more,
+.mcard-more:focus-visible { opacity: .7; pointer-events: auto; }
+.mcard-more:hover {
+  opacity: 1;
+  background: var(--mcard-fill-strong);
+  color: var(--mcard-fg);
+}
+
+/* 音乐管理小面板：播放模式 + 播放来源，挂在卡片内，点外部 / Esc 收起。
+   底色沿用卡片同一种黑，靠描边和投影分层，不再单独铺一层灰。 */
+.mcard-panel {
+  --z-mcard-panel: 5;
+  position: absolute;
+  top: 40px;
+  right: 10px;
+  z-index: var(--z-mcard-panel);
+  width: 236px;
+  padding: 12px;
+  border: 1px solid var(--mcard-line-strong);
+  border-radius: 14px;
+  background: var(--mcard-bg);
+  box-shadow: var(--mcard-pop-shadow), var(--mcard-inset);
+  color: var(--mcard-fg);
+  font-size: 12px;
+}
+.mcard-panel-h { font-weight: 650; font-size: 13px; margin: 2px 2px 6px; }
+.mcard-panel-label { color: var(--mcard-soft); margin: 10px 0 6px; font-size: 11px; }
+
+/* 播放模式：一条轨道 + 跟随滑动的选中块，替换原先三块各自铺灰底的按钮 */
+.mcard-seg {
+  --seg-i: 0;
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--mcard-line);
+  border-radius: 10px;
+  background: var(--mcard-fill);
+}
+.mcard-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border: 1px solid var(--mcard-line-strong);
+  border-radius: 8px;
+  background: var(--mcard-fill-strong);
+  box-shadow: var(--mcard-thumb-shadow);
+  transform: translateX(calc(var(--seg-i) * 100%));
+  transition: transform .22s cubic-bezier(.3, .9, .3, 1);
+}
+.mcard-seg-item {
+  --z-mcard-seg-item: 1;
+  position: relative;
+  z-index: var(--z-mcard-seg-item);
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color .16s;
+}
+.mcard-seg-item:hover { color: var(--mcard-fg); }
+.mcard-seg-item.on { color: var(--mcard-fg); }
+.mcard-seg-item.on svg { color: var(--mcard-accent); }
+
+/* 播放来源：触发条只显示当前来源，点开才展开可搜索的浮层清单 */
+.mcard-src-pick { position: relative; }
+.mcard-src-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--mcard-line);
+  border-radius: 8px;
+  background: var(--mcard-fill);
+  color: var(--mcard-fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s, border-color .14s;
+}
+.mcard-src-trigger:hover { background: var(--mcard-fill-strong); border-color: var(--mcard-line-strong); }
+.mcard-src-trigger .mcard-src-name { flex: 1; }
+.mcard-src-trigger .mcard-src-dot { background: var(--mcard-accent); border-color: var(--mcard-accent); }
+.mcard-src-trigger .mcard-src-dot svg { opacity: 1; }
+.mcard-src-trigger .mcard-caret { flex: none; color: var(--mcard-soft); transition: transform .18s; }
+.mcard-src-trigger.open .mcard-caret { transform: rotate(180deg); }
+.mcard-src-pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: var(--z-inner);
+  padding: 6px;
+  border: 1px solid var(--mcard-line-strong);
+  border-radius: 10px;
+  background: var(--mcard-bg);
+  box-shadow: var(--mcard-pop-shadow);
+}
+
+/* 清单：选中圆点表达来源，靠文字与圆点区分，不铺整行灰底 */
+.mcard-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 176px;
+  overflow: auto;
+}
+.mcard-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.mcard-source:hover { background: var(--mcard-hover-soft); color: var(--mcard-fg); }
+.mcard-source.on { color: var(--mcard-accent); }
+.mcard-src-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcard-src-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--mcard-dot-line);
+  border-radius: 50%;
+  color: var(--mcard-dot-fg);
+  transition: background .14s, border-color .14s;
+}
+.mcard-src-dot svg { opacity: 0; transition: opacity .14s; }
+.mcard-source.on .mcard-src-dot { background: var(--mcard-accent); border-color: var(--mcard-accent); }
+.mcard-source.on .mcard-src-dot svg { opacity: 1; }
+.mcard-src-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 5px;
+  padding: 6px 9px;
+  border: 1px solid var(--mcard-line);
+  border-radius: 8px;
+  background: var(--mcard-fill);
+  color: var(--mcard-fg);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color .14s, background .14s;
+}
+.mcard-src-search::placeholder { color: var(--mcard-faint); }
+.mcard-src-search:focus { border-color: var(--mcard-accent); background: var(--mcard-fill); }
+.mcard-src-empty { padding: 7px 8px; color: var(--mcard-soft); font-size: 11px; }
+.mcard-loading { color: var(--mcard-soft); padding: 6px 8px; }
+
+.mcard-art {
+  flex: none;
+  width: 108px;
+  height: 108px;
+  object-fit: cover;
+  border-radius: 12px;
+  user-select: none;
+}
+
+.mcard-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.mcard-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mcard-meta strong {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: .2px;
+  line-height: 1.25;
+}
+.mcard-meta span {
+  font-size: 12px;
+  color: var(--mcard-soft);
+}
+
+.mcard-seek {
+  margin-top: 2px;
+}
+.mcard-slider {
+  color: var(--mcard-fg);
+  --elastic-slider-track: var(--mcard-track);
+  --elastic-slider-range: var(--mcard-range);
+  --elastic-slider-icon: var(--mcard-soft);
+}
+.mcard-slider .elastic-slider {
+  width: 100%;
+}
+.mcard-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  padding: 0 1px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mcard-soft);
+}
+
+.mcard-bottom {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 2px;
+}
+.mcard-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mcard-iconbtn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mcard-fg);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .16s, filter .16s, transform .16s;
+}
+.mcard-iconbtn:hover { background: var(--mcard-hover); }
+/* SVG 默认是 inline，会按行基线排版，图标在网格里会被行高顶得偏上（播放三角最明显）。
+   改成 block 后按盒子居中，播放/暂停/上一首/下一首全部对正。 */
+.mcard-iconbtn svg { display: block; }
+/* 按下只缩字形，**不缩按钮盒子**。按钮整体 scale 会把命中区一起缩进来：
+   指针停在边缘一像素时，mouseup 已经落到按钮外，浏览器把这一击算成「拖出去」，
+   click 不派发 —— 贴边点暂停 100% 白按（实测 4/4）。 */
+.mcard-iconbtn > svg,
+.mcard-iconbtn > .mcard-ico { transition: transform .16s; }
+.mcard-iconbtn:active > svg,
+.mcard-iconbtn:active > .mcard-ico { transform: scale(.9); }
+.mcard-iconbtn--raised {
+  width: 42px;
+  height: 42px;
+  background: var(--mcard-raised-bg);
+  color: var(--mcard-raised-fg);
+  border-radius: 13px;
+  box-shadow: var(--mcard-raised-shadow);
+}
+.mcard-iconbtn--raised:active { box-shadow: var(--mcard-raised-press); }
+.mcard-iconbtn--raised:hover { filter: brightness(1.06); }
+
+/* 播放 / 暂停两个图标常驻，只切显示：render 跟着 timeupdate 每秒跑四次，
+   若每次重写 innerHTML，压在图标上按下时节点会被换掉 → click 直接消失。
+   图标也不吃指针，命中永远落在按钮自己身上（按钮节点从不重建）。 */
+.mcard-ico { display: none; pointer-events: none; }
+.mcard-iconbtn[data-playing='false'] .mcard-ico--play,
+.mcard-iconbtn[data-playing='true'] .mcard-ico--pause { display: block; }
+
+/* 收藏：红心贴在「上一曲」左侧。空心描边 = 未收藏，实心 + 微光 = 已收藏；
+   点下去只缩放心里本体（收到 30% → 过冲回弹），按钮底色仍走通行 hover 口径，
+   不在控制排里单开一块红底，免得分走播放键的注意力。 */
+.mcard-like {
+  color: rgba(255, 77, 109, .82);
+  transition: background .16s, color .16s, transform .16s;
+}
+.mcard-like:hover { background: rgba(255, 77, 109, .12); color: #ff6b86; }
+.mcard-like:active { transform: scale(.97); }
+.mcard-like[data-running] { transition: none; }
+.mcard-like[data-liked='true'] { color: #ff4d6d; }
+.mcard-like[data-liked='true'] svg { fill: currentColor; }
+.mcard-like[data-liked='true'] .mcard-like__glyph {
+  filter: drop-shadow(0 0 6px rgba(255, 77, 109, .45));
+}
+.mcard-like__glyph {
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.mcard-like svg { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcard-like,
+  .mcard-like:active { transition: none; transform: none; }
+}
+
+.mcard-volume {
+  flex: 1;
+  min-width: 90px;
+  max-width: 180px;
+  color: var(--mcard-fg);
+  --elastic-slider-track: var(--mcard-track);
+  --elastic-slider-range: var(--mcard-range);
+  --elastic-slider-icon: var(--mcard-soft);
+}
+.mcard-volume .elastic-slider {
+  width: 100%;
+}

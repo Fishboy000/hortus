@@ -1,0 +1,56 @@
+/* 内置浏览器工具栏的插件快捷图标（web/js/views/plugin-mgr.js 动态生成）。
+
+   这些按钮跟普通 .bnav 共用外观，只管布局与显隐：
+   - 「在工具栏显示」关掉时用 hidden，不留 30px 占位；
+   - 插件停用后加 .off 淡下去，但按钮仍可点——禁用属性会让 click 都不派发，
+     用户只会说「图标坏了」（同一口径见 browser.css 的收藏星）。 */
+.plugin-shortcuts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+  /* 六个 30px 图标 + 五道 gap 之后就走滑轨，不再挤地址栏 */
+  max-width: calc(30px * 6 + var(--space-2) * 5);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  padding-bottom: 2px;              /* 给滑轨留呼吸，别贴着图标底 */
+}
+
+/* 横向滑轨只写 ::-webkit-scrollbar，⛔ 不写 scrollbar-width：
+   Chromium 120+ 识别标准属性就切系统渲染，伪元素整组失效露出白条
+   （同一坑与修法见 gardener-sessions.css 的 .gd-sess-tabs）。 */
+.plugin-shortcuts::-webkit-scrollbar {
+  height: 5px;
+}
+
+.plugin-shortcuts::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.plugin-shortcuts::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--scrollbar);
+}
+
+.plugin-shortcuts::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+.plugin-shortcuts .bnav[hidden] {
+  display: none;
+}
+
+/* 翻译快捷图标：.active 是「自动翻译开着」的持久态，.busy 是请求在飞。
+   旧的 .translate-area 已经拆掉，这两态现在打到插件图标上（browser.js）。 */
+.plugin-shortcuts .plugin-shortcut.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.plugin-shortcuts .plugin-shortcut.busy {
+  opacity: .55;
+  cursor: progress;
+}

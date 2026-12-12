@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="purple">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>附件压缩</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="../../css/brandflower.css">
+<link rel="stylesheet" href="compress.css">
+<script>
+/* 跟随主界面的主题与色调（同源，localStorage 读得到），首帧就对 */
+(function () {
+  var root = document.documentElement;
+  root.dataset.theme = localStorage.getItem('dg-theme') || 'light';
+  root.dataset.accent = localStorage.getItem('dg-accent') || 'purple';
+})();
+</script>
+</head>
+<body>
+<div class="page">
+  <div class="hd">
+    <div class="hd-main">
+      <h1>附件压缩</h1>
+      <p class="sub">后台扫描与压缩 · 不动原件 · 只列值得压的 · 保守画质</p>
+    </div>
+    <div class="hd-side">
+      <span class="stamp" id="stamp"></span>
+      <button class="ghost" id="force" type="button">强制重扫</button>
+      <button class="ghost" id="reload" type="button">重新扫描</button>
+    </div>
+  </div>
+
+  <div class="notice">
+    <b>怎么运作</b>：扫描结果留一份本地缓存，只有变了的文件才重新探测；点「压缩」在
+    <code>data/compressed/</code> 生成副本。视频用 CRF 18、图片 JPEG 用 92 / PNG 无损，
+    都是肉眼基本无差别的档位。所有等待与编码都在后台线程，界面不会卡住。
+    <label class="switch" for="replace">
+      <input id="replace" type="checkbox">
+      <span>替换模式：用压缩版直接替代原附件</span>
+    </label>
+    <span class="warn">开启后压缩成功会删掉原文件并改写引用：同名同格式直接换内容；视频后缀不同会改成 MP4 并同步正文链接。校验不过会自动回滚。此操作不可撤销，重要附件请先备份。</span>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="bar">
+    <div class="filters" id="filters">
+      <button class="chip on" data-kind="all" type="button">全部</button>
+      <button class="chip" data-kind="video" type="button">视频</button>
+      <button class="chip" data-kind="image" type="button">图片</button>
+    </div>
+    <input id="q" class="q" type="search" placeholder="按文件名筛选…" autocomplete="off">
+  </div>
+
+  <p class="qrun" id="qrun" hidden></p>
+
+  <div class="panel">
+    <div class="cap" id="listcap">可压缩的附件 <span>按预计可省体积排序</span></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <section class="panel donebox" id="doneBox" hidden>
+    <div class="cap" id="donesum">已压过 · 待替换</div>
+    <div class="list" id="doneList"></div>
+    <details class="sub" id="replacedBox" hidden>
+      <summary id="replacedsum">已替换的原件</summary>
+      <div class="list" id="replacedList"></div>
+    </details>
+  </section>
+
+  <details class="panel skipped" id="skippedBox">
+    <summary id="skipsum">跳过的附件</summary>
+    <div class="list" id="skipped"></div>
+  </details>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<!-- 等待层由 compress.js 建（BOOT_HTML），默认隐藏：扫描快就直接不出现，避免闪一下全屏。 -->
+<div class="boot" id="boot" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../../js/components/flower.js"></script>
+<script src="compress.js"></script>
+</body>
+</html>

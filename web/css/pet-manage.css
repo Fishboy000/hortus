@@ -1,0 +1,140 @@
+/* 桌宠 · 管理面板（pet-manage.js）：右键 → 花朵菜单 →「管理」瓣弹出的小面板。
+   挂在 .pet 内、和 .order-box 同一层级口径；不 fixed，所以桌宠移动时面板跟着走。
+   --z-inner+4：压过 <video>/<canvas>，但低于花朵菜单(.pf)的身体遮挡层。
+   配色：复用 .pet 上的 --accent-rgb / --gla-* 玻璃变量（和吩咐框同一套），
+   换明暗 / 青紫金色调时面板自动跟随，不写死粉色。 */
+
+.pet .pm {
+  --z-pet-manage: calc(var(--z-inner) + 4);
+  position: absolute;
+  left: var(--pm-x, 25.3px);    /* JS 用 menuGeom.anchorX() 夹取，贴右边缘也不出窗 */
+  /* 尺寸解耦：.pet 会被「桌宠尺寸」scale(s)（origin 0 0），面板挂在它里面本来会跟着变大。
+     叠一层 scale(1/s)（--pm-inv，由 JS place() 写入）相消 → 面板恒 176px 宽。
+     落位改成贴边：bottom/top = 100% + 10px*inv。100% 是 .pet 盒高(66)，
+     10px*inv 经 pet 的 scale(s) 后正好是屏幕 10px 间隙，不随桌宠尺寸涨。
+     ★ transform-origin 必须随方向切：朝上用左下角(0 100%)，scale 收缩后贴边的底线不动；
+       朝下用左上角(0 0)顶线不动。两边都用 0 0 会把贴边那侧挪走，间隙随尺寸跑偏。
+     这和花盘 .pf 的 --pf-inv 是同一套抵消口径。 */
+  top: auto;
+  bottom: calc(100% + 10px * var(--pm-inv, 1));   /* 朝上默认：贴头顶上方，花盘收起后才弹 */
+  transform: scale(var(--pm-inv, 1)) translateX(-50%);
+  transform-origin: 0 100%;
+  width: 176px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 14px;
+  /* 玻璃底 + accent 描边/外发光，和吩咐框气泡同款；变量已按主题/色调覆盖 */
+  background:
+    linear-gradient(rgba(var(--accent-rgb), .10), rgba(var(--accent-rgb), .10)),
+    rgba(var(--gla-bg), var(--gla-a));
+  border: 1px solid rgba(var(--accent-rgb), var(--gla-brd));
+  -webkit-backdrop-filter: blur(var(--gla-blur)) saturate(var(--gla-sat));
+  backdrop-filter: blur(var(--gla-blur)) saturate(var(--gla-sat));
+  box-shadow:
+    0 10px 28px -12px rgba(0, 0, 0, var(--gla-sh)),
+    0 0 14px rgba(var(--accent-rgb), var(--gla-glow)),
+    inset 0 1px 0 rgba(255, 255, 255, var(--gla-hi));
+  z-index: var(--z-pet-manage);
+  opacity: 0;
+  pointer-events: none;
+  /* ★ 只过渡 opacity，绝不把 transform 加进来：--pm-inv 随桌宠尺寸变化时，
+     若 transform 走 180ms 过渡，父 .pet 的 scale(s) 却是瞬间的，两者对不上 →
+     面板先胀大/缩小再回弹（150% 实测瞬间 264px，300ms 后才回 176px）。
+     show/hide 只改 opacity，淡入淡出不受影响。 */
+  transition: opacity .18s;
+  font-size: 13px;
+  color: var(--text);
+}
+.pet .pm.show { opacity: 1; pointer-events: auto; }
+/* 头顶放不下（贴顶栏待机位）时挂到脚下，由 manage.needDown() 用面板实际高度判断。
+   top:100% + 10px*inv → 面板顶沿贴脚底下方 10px；origin 换回 0 0 让顶线不被缩放挪走。 */
+.pet .pm.down {
+  bottom: auto;
+  top: calc(100% + 10px * var(--pm-inv, 1));
+  transform-origin: 0 0;
+}
+
+.pet .pm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 7px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--accent-rgb));
+  letter-spacing: .5px;
+}
+.pet .pm-x {
+  border: 0;
+  background: transparent;
+  color: rgb(var(--accent-rgb));
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.pet .pm-x:hover { opacity: .7; }         /* accent 已是纯色，hover 调透明度不再叠色 */
+
+.pet .pm-row,
+.pet .pm-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: rgba(var(--accent-rgb), .12);
+}
+.pet .pm-row {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.pet .pm-row:hover { background: rgba(var(--accent-rgb), .26); }
+.pet .pm-row b { color: rgb(var(--accent-rgb)); font-weight: 500; }
+
+.pet .pm-size { gap: 9px; padding: 0 11px; }
+.pet .pm-size span { flex: 0 0 auto; white-space: nowrap; }
+.pet .pm-size b { color: rgb(var(--accent-rgb)); font-weight: 500; }
+/* 尺寸滑块：轨道左侧已填充段用 accent（跟随青紫金主题），右侧玻璃底；
+   --pm-fill 由 JS 按 (val-50)/100 写。span 固定宽、range 吃掉剩余空间。 */
+.pet .pm-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--accent-rgb)) 0, rgb(var(--accent-rgb)) var(--pm-fill, 50%),
+    rgba(var(--accent-rgb), .2) var(--pm-fill, 50%), rgba(var(--accent-rgb), .2) 100%);
+  cursor: pointer;
+}
+.pet .pm-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgb(var(--accent-rgb));
+  border-radius: 50%;
+  background: rgba(var(--gla-bg), var(--gla-a));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, var(--gla-sh));
+  cursor: grab;
+}
+.pet .pm-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgb(var(--accent-rgb));
+  border-radius: 50%;
+  background: rgba(var(--gla-bg), var(--gla-a));
+  cursor: grab;
+}
+.pet .pm-range:active::-webkit-slider-thumb { cursor: grabbing; }

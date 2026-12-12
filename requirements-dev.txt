@@ -1,0 +1,12 @@
+# Hortus（数字花园）实验 / 开发依赖
+#
+#   .venv\Scripts\pip install -r requirements-dev.txt
+
+-r requirements.txt
+
+# 实验窗口 --pywebview（独立 frameless 窗口，没有内置浏览器）。
+# pip 会自动带 pythonnet、clr_loader、bottle 等；Windows 下需要 WebView2 Runtime。
+pywebview>=6.0
+
+# tools/make_shortcut.py：创建桌面快捷方式（也可双击根目录的 创建快捷方式.bat）。
+pywin32>=306

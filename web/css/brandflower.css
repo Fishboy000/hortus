@@ -1,0 +1,226 @@
+/* 品牌像素花：静态造型 + 三套生长动效。
+   现在长在主界面文本编辑区的欢迎页上（.welcome .big，46px 宽），顶栏使用同款透明底花。
+
+   ---- 造型是实测出来的，不是描出来的 ----
+   从 app.ico 的 256 帧里抠花（对背景 #141826 和三种花绿做逐像素最小二乘反解 alpha），
+   再按测量重建矢量：5 列 × 5 行共 13 块，格距 24 / 块 20 / 缝 4 / 圆角 rx=4，四角不种；
+   茎是对 28 个逐行加权中心点拟合的三次贝塞尔（RMS 0.33px），线宽 8.75；
+   两片叶按主轴协方差测出对称梭形 17.3 × 8.2。回贴原图的平均差 0.97/255（0.4%）。
+   所以这里的 13 个 rect / 3 条 path 除了 --d / --row 两个动效变量外，坐标别手改。
+
+   ---- 46px 用保真版，不再放宽缝 ----
+   顶栏 28px 时期为了让缝占到 2 个设备像素，曾把块压到 17、缝放到 7（块缝比 17:7），
+   并整体降权。46px 上这条约束不存在：缝 4/116×46 ≈ 1.6 CSS px，本来就清晰，
+   所以回到设计稿口径（块 20 / 缝 4 / rx 4），和 assets/favicon-64.png 里的花、
+   以及 index.html 静态骨架里那张降级用的 assets/flower.svg 是同一套比例。
+   颜色也用回原色 #37b98a / #6fe0a3 / 叶 #4ad39a —— 大图上不需要降权。
+
+   ---- 四套动效，都留着，改 .flower 的第二个 class 就能换 ----
+     .bf-a  中心散开：花心先亮，一圈圈往外，茎叶最后长，全长约 0.55s
+     .bf-b  自下而上：茎先抽出来、叶再展开、花瓣从最下一行往上开，0.55s   ← 现用
+     .bf-c  整片闪一下：不拆块，整体压一次、亮一档再回弹，0.3s，最克制
+     .bf-load  连循环：给等待中的界面用（内置浏览器加载页、知识图谱加载态、附件压缩
+               等待页）：先按 B 的次序长一遍——茎先抽、叶再展、花瓣自下一行往上开——
+               停一会儿，整株再自下而上收起淡出，空一拍从头再来，2.2s 一轮
+   时长按 46px 重算过一遍：试验台那组（A 0.72s / B 从容版 0.83s）是给 104px 大图定的，
+   原值留在注释里，想换回从容版照括号改。
+
+   ---- 触发 ----
+   不用 CSS 的 :hover 驱动 —— 那样鼠标一移开动画就被掐断，花会在半开状态直接跳回完整，
+   路过一下就能撞见这个跳变。改由 app-bind.js 的委托在指针进入时加 .bf-play：
+   动画一旦起跑就跑到底，移开不打断。同一个类也能挂到别的事件上（比如保存成功闪一下）。
+
+   系统开「减少动态效果」时，tokens.css 最后那条全局兜底会把时长压到 .01ms，
+   动画直接落终态（花完整显示），这里不用另写块。 */
+
+/* ---- 尺寸 ----
+   原 emoji 🌱 的位置是 46px 宽（旧 assets/flower.svg 的 viewBox 是 70×88，height 跟着算成 57.8px），
+   这里沿用同一个视觉宽度：viewBox 116×155 → 高 61.5px。
+   之所以给宽不给高：换花的时候要保住的是「和下面 h2 一样宽的视觉体量」，高度差由留白吸收。 */
+.flower {
+  width: 46px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  flex: none;
+  overflow: visible;    /* pop 的 scale(1.14) 会越出 viewBox，裁了花瓣会缺角 */
+}
+
+/* ---- 配色：换色只改这三个变量 ---- */
+.flower {
+  --bf-main: #37b98a;
+  --bf-hi: #6fe0a3;
+  --bf-leaf: #4ad39a;
+}
+
+/* ---- 静态造型 ---- */
+.flower .p1 { fill: var(--bf-main); }
+.flower .p2 { fill: var(--bf-hi); }
+
+.flower rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.flower .bf-stem {
+  fill: none;
+  stroke: var(--bf-main);
+  stroke-width: 8.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1;   /* 配 pathLength="1"，把描边总长归一化成 1，draw 动画才好算 */
+  stroke-dashoffset: 0;
+}
+
+.flower .bf-leaf {
+  fill: var(--bf-leaf);
+  transform-box: fill-box;
+}
+
+/* 两片叶子各自从「叶柄那一端」长出去：左叶基在右端，右叶基在左端 */
+.flower .bf-l1 { transform-origin: 100% 50%; }
+.flower .bf-l2 { transform-origin: 0% 50%; }
+
+/* ---- 动效 ----
+   rect 上的行内变量：--d 是到花心的曼哈顿距离（决定由内往外的错峰），
+   --row 是自下而上的行序（决定由下往上的错峰）。只是错峰用，不影响静态造型。 */
+.flower.bf-a.bf-play rect {
+  animation: bf-pop 300ms cubic-bezier(.2, 1.5, .4, 1) both;
+  animation-delay: calc(var(--d) * 24ms);
+}
+.flower.bf-a.bf-play .bf-stem {
+  animation: bf-draw 220ms ease-out both;
+  animation-delay: 170ms;
+}
+.flower.bf-a.bf-play .bf-l1 {
+  animation: bf-leaf 200ms cubic-bezier(.2, 1.4, .4, 1) both;
+  animation-delay: 250ms;
+}
+.flower.bf-a.bf-play .bf-l2 {
+  animation: bf-leaf 200ms cubic-bezier(.2, 1.4, .4, 1) both;
+  animation-delay: 300ms;
+}
+
+/* B 现用版（悬停单次）。46px 档：茎 3.5px 宽，「先长茎」这一段看得清，所以比顶栏 28px
+   那版略慢、比试验台 104px 那版快一档。节奏顺序一点没动：茎 → 叶 → 花瓣自下而上。
+   加载页的循环版（`.bf-load`）用的是同一组时长与错峰，只是每个元素都跑满 2.2s 的周期、
+   在尾巴上淡出——两套数值各写一份，改节奏时要一起看。 */
+.flower.bf-b.bf-play .bf-stem {
+  animation: bf-draw 190ms ease-out both;
+}
+.flower.bf-b.bf-play .bf-l1 {
+  animation: bf-leaf 130ms cubic-bezier(.2, 1.4, .4, 1) both;
+  animation-delay: 100ms;
+}
+.flower.bf-b.bf-play .bf-l2 {
+  animation: bf-leaf 130ms cubic-bezier(.2, 1.4, .4, 1) both;
+  animation-delay: 135ms;
+}
+.flower.bf-b.bf-play rect {
+  animation: bf-pop 260ms cubic-bezier(.2, 1.5, .4, 1) both;
+  animation-delay: calc(150ms + var(--row) * 34ms);
+}
+}
+
+.flower.bf-c.bf-play rect {
+  animation: bf-flash 300ms ease-out both;
+  animation-delay: calc(var(--d) * 10ms);
+}
+.flower.bf-c.bf-play .bf-stem,
+.flower.bf-c.bf-play .bf-leaf {
+  animation: bf-fade 300ms ease-out both;
+}
+
+/* ---- 加载中：长一遍 → 停 → 整株收起 → 空一拍，循环 ----
+   同一个次序（茎 → 叶 → 花瓣自下而上），但每个元素都把整套跑成 2.2s 一轮的循环：
+   前 12% 长完（与悬停版同一组时长），保持到 66%，74% 已经缩着淡光，剩下 26% 空着，
+   然后各自从自己的 delay 重新开始——所以每轮还是自下而上地开、自下而上地收。
+   delay 在后续每一轮里都保留相位，不用像原来那样等整株长完才敢呼吸。 */
+.flower.bf-load {
+  --bf-cycle: 2200ms;
+}
+.flower.bf-load .bf-stem {
+  animation: bf-draw-loop var(--bf-cycle) ease-out infinite both;
+}
+.flower.bf-load .bf-l1 {
+  animation: bf-leaf-loop var(--bf-cycle) cubic-bezier(.2, 1.4, .4, 1) infinite both;
+  animation-delay: 100ms;
+}
+.flower.bf-load .bf-l2 {
+  animation: bf-leaf-loop var(--bf-cycle) cubic-bezier(.2, 1.4, .4, 1) infinite both;
+  animation-delay: 135ms;
+}
+.flower.bf-load rect {
+  animation: bf-pop-loop var(--bf-cycle) cubic-bezier(.2, 1.5, .4, 1) infinite both;
+  animation-delay: calc(150ms + var(--row) * 34ms);
+}
+
+@keyframes bf-pop-loop {
+  0%   { transform: scale(.32); opacity: 0; }
+  7%   { transform: scale(1.14); opacity: 1; }
+  12%  { transform: scale(1); opacity: 1; }
+  66%  { transform: scale(1); opacity: 1; }
+  74%  { transform: scale(.72); opacity: 0; }
+  100% { transform: scale(.72); opacity: 0; }
+}
+
+@keyframes bf-leaf-loop {
+  0%   { transform: scale(.2); opacity: 0; }
+  6%   { transform: scale(1.09); opacity: 1; }
+  9%   { transform: scale(1); opacity: 1; }
+  66%  { transform: scale(1); opacity: 1; }
+  74%  { transform: scale(.85); opacity: 0; }
+  100% { transform: scale(.85); opacity: 0; }
+}
+
+@keyframes bf-draw-loop {
+  0%   { stroke-dashoffset: 1; opacity: 0; }
+  4%   { stroke-dashoffset: 1; opacity: 1; }
+  9%   { stroke-dashoffset: 0; opacity: 1; }
+  66%  { stroke-dashoffset: 0; opacity: 1; }
+  74%  { stroke-dashoffset: 0; opacity: 0; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* 减少动态效果：全局兜底把动画压成 .01ms / 只跑一轮，单次那几套终态是完整、没问题；
+   但加载页的循环尾巴停在透明（100% 是淡光后的空档），压成一轮会留一朵看不见的花。
+   这里直接停掉，以静态完整态留在加载页上。 */
+@media (prefers-reduced-motion: reduce) {
+  .flower.bf-load,
+  .flower.bf-load rect,
+  .flower.bf-load .bf-stem,
+  .flower.bf-load .bf-leaf {
+    animation: none;
+  }
+}
+
+@keyframes bf-pop {
+  0%   { transform: scale(.32); opacity: 0; }
+  58%  { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bf-flash {
+  0%   { transform: scale(1); filter: brightness(1); }
+  38%  { transform: scale(1.07); filter: brightness(1.5); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes bf-leaf {
+  0%   { transform: scale(.2); opacity: 0; }
+  72%  { transform: scale(1.09); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 0% 先透明再淡入：stroke-linecap 是 round，dashoffset 满格时端点会留一个
+   直径 8.75 的圆帽，看起来像茎前面飘了个绿点。改 linecap 会让收尾变方头，得不偿失。 */
+@keyframes bf-draw {
+  0%   { stroke-dashoffset: 1; opacity: 0; }
+  12%  { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes bf-fade {
+  0%   { opacity: 0; }
+  45%  { opacity: 1; }
+  100% { opacity: 1; }
+}

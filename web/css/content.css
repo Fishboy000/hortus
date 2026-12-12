@@ -1,0 +1,217 @@
+/* 主区：标题区 / 正文 / Markdown 排版 / 文件夹概览 / 占位页。
+   全部数值照抄 demo 的 .content-head / .content-body / .md ... */
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.content-head {
+  padding: 18px 32px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.chead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chead-titles {
+  min-width: 0;
+}
+
+/* 标题栏右侧：加星 + 编辑/预览切换 */
+.chead-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.star-btn {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: var(--faint);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.star-btn:hover {
+  color: #e0a63c;
+  border-color: #e0a63c;
+}
+
+.star-btn.on {
+  color: #e0a63c;
+  border-color: #e0a63c;
+  background: rgba(224, 166, 60, .12);
+}
+
+.content-head h1 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.content-head .meta {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.mode-toggle {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+
+.mode-toggle button {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mode-toggle button:hover {
+  color: var(--text);
+}
+
+.mode-toggle button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.content-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px 60px;
+  line-height: 1.8;
+  font-size: var(--doc-font);
+}
+
+.content-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.content-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.content-body.anim {
+  animation: fadeIn .15s ease;
+}
+
+.content-body.editing {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 白板接管正文区：整块交给 .wb-stage 铺满，不能留预览态的 60px 底部内边距，
+   否则底部新建条会被顶到画布半空（stage 的 bottom:10px 只贴 stage 自己的底）。 */
+.content-body.wb-active {
+  padding: 0;
+  overflow: hidden;
+}
+
+.editor {
+  width: 100%;
+  height: 100%;
+  border: none;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: var(--doc-font);
+  line-height: 1.7;
+  padding: 24px 32px;
+  display: block;
+}
+
+.stat-cards {
+  display: flex;
+  flex-wrap: wrap;             /* 窄窗口下换行而不是溢出出横向滚动条 */
+  gap: 12px;
+  margin-top: 26px;
+  justify-content: center;
+}
+
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 22px;
+  min-width: 110px;
+}
+
+.stat-card .v {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.stat-card .k {
+  font-size: 12px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+
+.empty {
+  color: var(--faint);
+  text-align: center;
+  padding: 40px;
+  line-height: 2;
+}
+
+.empty .hint {
+  font-size: 13px;
+}
+
+/* 占位页（浏览器 / 知识图谱） */
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  gap: 6px;
+}
+
+.placeholder .big {
+  font-size: 34px;
+  color: var(--faint);
+}
+
+.placeholder h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.placeholder p {
+  font-size: 13px;
+  color: var(--muted);
+}

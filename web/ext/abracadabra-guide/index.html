@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-cn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔曰加密 · 自取说明</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; padding: 32px 20px; line-height: 1.75;
+    font: 15px/1.75 system-ui, "Microsoft YaHei", sans-serif;
+    background: #fff; color: #222; max-width: 720px; margin-inline: auto;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1b1b1f; color: #e8e8ea; }
+    code { background: #2a2a30 !important; }
+  }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  p, li { margin: 8px 0; }
+  code {
+    background: #f2f2f5; padding: 2px 6px; border-radius: 4px;
+    font: 13px/1.5 Consolas, monospace;
+  }
+  pre {
+    background: #f2f2f5; padding: 12px 14px; border-radius: 8px;
+    overflow-x: auto; font: 13px/1.6 Consolas, monospace;
+  }
+  a { color: #3a6ea5; }
+  .note {
+    border-left: 3px solid #c9a227; padding: 8px 14px;
+    background: rgba(201,162,39,.09); margin: 16px 0;
+  }
+</style>
+</head>
+<body>
+<h1>魔曰加密 · 自取说明</h1>
+
+<p id="status">正在检查本机是否已安装魔曰工具…</p>
+<div id="guide" hidden>
+  <div class="note">
+    <strong>魔曰未随本项目分发。</strong>它是第三方独立工具，采用
+    AIPL-1.2 私有许可证，与本项目许可不同，因此公开仓库不含其代码与字体。
+  </div>
+
+  <h2>安装步骤</h2>
+  <ol>
+    <li>前往上游发布页下载最新的静态站点包（文件名含 <code>dist</code> 或 <code>static</code> 的资产）：<br>
+      <a href="https://github.com/SheepChef/Abracadabra/releases/latest" target="_blank" rel="noopener">SheepChef/Abracadabra · Releases</a>
+    </li>
+    <li>解压后，把里面的 <code>index.html</code>、<code>assets/</code>、<code>sw.js</code> 等文件
+      整个放进 <code>web/ext/abracadabra/</code> 目录（目录不存在就新建）。</li>
+    <li>刷新本页；检测到文件后会自动进入魔曰。</li>
+  </ol>
+
+  <h2>许可提醒</h2>
+  <p>魔曰由其作者 <a href="https://github.com/SheepChef" target="_blank" rel="noopener">SheepChef</a>
+    以 <strong>AIPL-1.2 学术创新保护许可证</strong>发布，禁止未授权的商业使用与部分竞争性学术使用，
+    并保留署名与版权声明。你下载和使用魔曰须自行遵守该许可；本项目的任何商用许可
+    <strong>均不覆盖</strong>魔曰及其随附字体（含 Samsung Sans、Material Icons Round）。
+    详见项目根目录 <code>THIRD_PARTY_NOTICES.md</code>。</p>
+</div>
+
+<script>
+/* 本机装了魔曰就直接跳过去（老用户体验不变）；没装才显示自取说明。
+   no-store 避免 WebView2 缓存住检测结果。fetch 相对路径与面板入口同源。 */
+fetch('/ext/abracadabra/index.html', { cache: 'no-store' })
+  .then(function (res) {
+    if (res.ok) { location.replace('/ext/abracadabra/'); return; }
+    showGuide();
+  })
+  .catch(showGuide);
+
+function showGuide() {
+  document.getElementById('status').hidden = true;
+  document.getElementById('guide').hidden = false;
+}
+</script>
+</body>
+</html>

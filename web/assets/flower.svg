@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 22 70 88" role="img" aria-label="数字花园像素花">
+  <g fill="#37b98a">
+    <rect x="58" y="28" width="10" height="10" rx="2"/>
+    <rect x="46" y="40" width="10" height="10" rx="2"/>
+    <rect x="58" y="40" width="10" height="10" rx="2"/>
+    <rect x="70" y="40" width="10" height="10" rx="2"/>
+    <rect x="34" y="52" width="10" height="10" rx="2"/>
+    <rect x="46" y="52" width="10" height="10" rx="2"/>
+    <rect x="58" y="52" width="10" height="10" rx="2"/>
+    <rect x="70" y="52" width="10" height="10" rx="2"/>
+    <rect x="82" y="52" width="10" height="10" rx="2"/>
+    <rect x="46" y="64" width="10" height="10" rx="2"/>
+    <rect x="58" y="64" width="10" height="10" rx="2"/>
+    <rect x="70" y="64" width="10" height="10" rx="2"/>
+    <rect x="58" y="76" width="10" height="10" rx="2"/>
+  </g>
+  <g fill="#6fe0a3">
+    <rect x="58" y="40" width="10" height="10" rx="2"/>
+    <rect x="46" y="52" width="10" height="10" rx="2"/>
+    <rect x="58" y="52" width="10" height="10" rx="2"/>
+    <rect x="70" y="52" width="10" height="10" rx="2"/>
+    <rect x="58" y="64" width="10" height="10" rx="2"/>
+  </g>
+  <path d="M63 86c1 8 4 13 9 17" fill="none" stroke="#37b98a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M0 0c-3.3-3.8-3.3-8.8 0-12.2 3.3 3.4 3.3 8.4 0 12.2z" fill="#4ad39a"
+    transform="translate(63.5 93.6) rotate(-75) scale(0.82)"/>
+  <path d="M0 0c-3.3-3.8-3.3-8.8 0-12.2 3.3 3.4 3.3 8.4 0 12.2z" fill="#4ad39a"
+    transform="translate(69.6 99.2) rotate(70) scale(0.82)"/>
+</svg>

@@ -1,0 +1,86 @@
+/* 整库加密：树锁标记 / 锁定态占位 / 密码对话框（外壳复用 .ctxdlg） */
+
+.node .lock-ico {
+  flex: none;
+  margin-left: 2px;
+  font-size: 11px;
+  opacity: .55;
+}
+
+.enc-lock {
+  max-width: 420px;
+  margin: 14vh auto 0;
+  padding: 30px 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: center;
+  color: var(--muted);
+}
+
+.enc-lock-ico {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+.enc-lock h3 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.enc-lock p {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.enc-lock .btn {
+  min-width: 96px;
+}
+
+.enc-dlg {
+  width: 360px;
+}
+
+.enc-field {
+  margin-bottom: 12px;
+}
+
+.enc-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.enc-field input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.enc-field input:focus {
+  border-color: var(--accent);
+}
+
+.enc-error {
+  min-height: 18px;
+  margin: 2px 0 4px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.enc-note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--faint);
+}

@@ -1,0 +1,372 @@
+/* 内置浏览器标签页（--native 原生宿主）。
+   这里只画标签条、工具栏和起始页：网页本体不在这个文档里——Chromium 不允许把
+   第三方页面塞进 iframe（X-Frame-Options / frame-ancestors），所以由宿主进程在
+   同一窗口里叠 WebView2（一个浏览器标签一块），位置正好是 .browser-stage 的矩形；
+   web/js/views/browser.js 负责把工具栏下沿的高度报给宿主。
+   颜色一律走 tokens.css 变量，⛔ 不写死色值。 */
+
+#view-browser {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--bg);
+}
+
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.browser-bar .bnav {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  color: var(--text);
+  transition: transform .12s ease;
+}
+
+/* 按下当帧就缩一下。这条是纯 CSS `:active`，不经过任何 JS、不排宿主的队——
+   浏览器面板要等 WebView2 让位才看得见（宿主的指令 60ms 一格），这一段空窗里
+   手指至少摸到了反馈，不是「点了没反应」。抬手指自动回弹。 */
+.browser-bar .bnav:active {
+  transform: scale(.9);
+}
+
+.browser-bar .bnav:hover {
+  background: var(--hover);
+}
+
+/* 地址栏走药丸形，和顶栏搜索框区分开：一个跳转、一个搜笔记。
+   收藏星收进药丸内右侧：外层 relative 当锚，星绝对定位、不占王的宽度。
+   ★ 星的下压反馈只缩字形（.bnav:active 的 scale 作用在整个按钮盒子上，
+   贴着药丸右沿时会把命中区一起缩掉，边缘那一击就丢了）。 */
+.baddr-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.browser-bar .baddr {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 38px 7px 12px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text);
+  outline: none;
+}
+
+.browser-bar .baddr:focus {
+  border-color: var(--accent);
+}
+
+.browser-bar .baddr-fav {
+  position: absolute;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.browser-bar .baddr-fav:hover {
+  background: var(--hover);
+}
+
+.browser-bar .baddr-fav:active {
+  transform: none;
+}
+
+.browser-bar .baddr-fav:active .star-ico {
+  transform: scale(.9);
+}
+
+/* 工具栏右侧「插件管理 + 收藏夹」与左边插件的淡色分界 */
+.browser-bar .toolbar-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-1, 4px);
+  background: var(--line);
+  opacity: .7;
+}
+
+.browser-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* 起始页只在「没起原生宿主」时露脸：宿主在时这块被起始页 WebView2 盖住。
+   形制跟 web/start.html 对齐（叶子徽标 + 标题 + 说明），切换宿主与否不跳戏。 */
+.browser-start {
+  gap: 10px;
+  background-image:
+    radial-gradient(560px 320px at 18% -10%, var(--accent-soft), transparent 70%);
+}
+
+.browser-start .bs-mark {
+  width: 46px;
+  height: 46px;
+  padding: 11px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.browser-start h2 {
+  font-size: 17px;
+  letter-spacing: .02em;
+}
+
+.browser-start .hint {
+  max-width: 460px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.browser-start .bs-meta {
+  font-size: 11.5px;
+  letter-spacing: .1em;
+  color: var(--faint);
+}
+
+/* 加载页见 css/browser-loading.css：这段单列是因为本文件已贴着 400 行红线。 */
+
+/* --------------------------------------------------------------------------
+   收藏当前页（P1-6 增强）：星标常亮态 + 工具栏提示 + 「收藏至」面板
+   --------------------------------------------------------------------------
+   .on 是**持久态**：当前页在不在收藏夹里，由 browser-fav.js 按本地缓存算出来，
+   不挂定时器——老实现是「加个类、3.2 秒后复原」，切回标签时星就灭了。
+   失败不靠变红，靠工具栏提示条说明（`#bFavNote`）：一次性红边在常亮语境里
+   会被误读成「这一页收藏不了」。 */
+
+.browser-bar {
+  position: relative;               /* .bfav-note 的定位锚 */
+}
+
+.browser-bar .bnav.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.browser-bar .bnav.on .ic {
+  fill: currentColor;               /* 描边星变实心，与主界面星标节点同一口径 */
+}
+
+/* 不可收藏（起始页 / 空白标签）：淡下去但**仍然可点**。禁用属性会让 click 都不
+   派发，点了彻底没声——用户只会说「按钮坏了」。点击时由 JS 在提示条上说明原因。 */
+.browser-bar .bnav.off {
+  opacity: .45;
+  cursor: default;
+}
+
+.browser-bar .bnav.off:hover {
+  background: var(--bg-input);
+}
+
+/* 兜底：确实有 disabled 的场合（别处复用 .bnav 时）样式不能丢 */
+.browser-bar .bnav:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.browser-bar .bnav:disabled:hover {
+  background: var(--bg-input);
+}
+
+/* 工具栏里的短提示：网页盖不住这块（在 stage 上方），弥补浏览器视图里 toast 看不见。
+   锚在地址栏药丸内的星左边，浮在输入框右端上，不挤地址栏的宽度。 */
+.baddr-wrap .bfav-note {
+  position: absolute;
+  top: 50%;
+  right: 38px;
+  transform: translateY(-50%);
+  max-width: 260px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: bfavNoteIn .16s ease;
+}
+
+.browser-bar .bfav-note[hidden] {
+  display: none;
+}
+
+@keyframes bfavNoteIn {
+  from { opacity: 0; transform: translateY(-50%) translateX(4px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
+/* ---------- 「收藏至」面板（挂在 ctxmenuDialog 的 .ctxdlg-body 里） ---------- */
+
+.bfav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 4px 6px;
+}
+
+.bfav-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bfav-field > span {
+  flex: none;
+  width: 32px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bfav-field input,
+.bfav-new input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.bfav-field input:focus,
+.bfav-new input:focus {
+  border-color: var(--accent);
+}
+
+.bfav-sub {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--faint);
+}
+
+.bfav-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bfav-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.bfav-folder:hover {
+  background: var(--hover);
+}
+
+.bfav-folder.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bfav-ico {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+
+.bfav-folder.on .bfav-ico {
+  color: var(--accent);
+}
+
+.bfav-fname {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bfav-count {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.bfav-folder.on .bfav-count {
+  color: var(--accent);
+}
+
+.bfav-new {
+  padding-top: 2px;
+}
+
+.bfav-new[hidden] {
+  display: none;
+}
+
+/* 「打开收藏夹…」入口：之前漏写样式，落在 .bfav 的 flex column 里被拉成
+   全宽的浏览器默认按钮（白底灰字），就是面板底部那条突兀的白条。 */
+.bfav-mgr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px 3px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  text-align: left;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.bfav-mgr:hover,
+.bfav-mgr:hover .bfav-ico {
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   翻译控件已经收进「选择显示的插件」那一排（plugin-mgr.js 生成的快捷图标）。
+   顶栏不再单独画 translate-btn / lang-select：激活态 .active、忙碌态 .busy 由
+   browser.js 打到插件图标上，样式在 browser-plugin.css。语种选择器移进该图标
+   的右键菜单，和插件管理列表的翻译条目共用一份菜单。
+   -------------------------------------------------------------------------- */

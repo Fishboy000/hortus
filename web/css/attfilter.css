@@ -1,0 +1,81 @@
+/* 附件栏筛选条：范围按钮 + 类型 chip。
+   与 .att-bar 同宽同色，视觉上属于同一块工具区；chip 用胶囊，
+   和左侧标签筛选保持一致，不引入新的形状语言。 */
+
+.att-scope {
+  max-width: 46%;                 /* 节点名可能很长：让位给搜索框，超了省略 */
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.att-scope:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.att-scope.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 根层没有「本节点」可言：按钮留着当说明，别让人点出个空动作 */
+.att-scope:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.att-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.att-kinds:empty {
+  display: none;
+}
+
+.att-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.att-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.att-chip.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 加载占位：与真实 chip 同高；5 个在窄侧栏里折成两行，和真实类型条的行数一致 */
+.att-chip.skel {
+  width: 66px;
+  height: 20px;
+  padding: 0;
+  border-color: transparent;
+  background: var(--hover);
+  animation: attSkelPulse 1.2s ease-in-out infinite;
+}

@@ -1,0 +1,300 @@
+/* ================================================================
+   设置 → 桌宠 → 花瓣盘：拖拽换瓣的可视化面板
+
+   作用域锁 .set-pane[data-pane="pet"] 下的 .petal-board，不碰设置里其它分页，
+   也不碰真实的 .pf 花盘（那边是桌宠身上的弹层，这里只是同一套几何的缩略图）。
+
+   形状口径与 web/css/pet-menu.css 同一套：非对称 border-radius
+   （50% 50% 50% 5px）+ slot 旋转 45°，不使用图片或 SVG 轮廓。
+   区别只在尺度 —— 真实花盘 178px（瓣 66 / 半径 56），设置里缩到 148px
+   （瓣 56 / 半径 46），面板 560 高放得下，且不会把「花盘占多大」的观感说错。
+
+   粉色不跟 --accent 走：真实花盘就是粉色，青 / 金主题下也一致；
+   accent 只用于「松手会落到这里」的高亮环。
+   ================================================================ */
+
+.settings .set-pane[data-pane="pet"] .petal-board {
+  --pb-a: #eda8c8;
+  --pb-b: #c9649e;
+  --pb-fixed-a: #cda9bb;
+  --pb-fixed-b: #a67f94;
+  --pb-bud-a: #7fc79e;
+  --pb-bud-b: #3f8f6a;
+  --pb-r: 48px;
+  --pb-ps: 58px;
+  --pb-glow: rgba(108, 92, 231, .07);
+  padding-top: 8px;
+}
+
+/* 深色下粉色在暗底会发闷，提亮一档、阴影加重（只动观感，不动几何） */
+html[data-theme="dark"] .settings .set-pane[data-pane="pet"] .petal-board {
+  --pb-a: #f2b6d2;
+  --pb-b: #d1719f;
+  --pb-fixed-a: #9d8297;
+  --pb-fixed-b: #74576e;
+  --pb-bud-a: #8ed3ac;
+  --pb-bud-b: #3d8362;
+  --pb-glow: rgba(143, 131, 248, .1);
+}
+
+/* ---- 上半：左花盘 / 右说明与模式 ---- */
+.settings .set-pane[data-pane="pet"] .petal-top {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-stage {
+  position: relative;
+  height: 186px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 48%, var(--pb-glow), transparent 68%),
+    var(--panel);
+  overflow: hidden;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-stage-tag {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* 花心为原点：0×0 的定位盒，子元素全部相对它偏移，
+   这样半径 / 花瓣尺寸变了也不用重算容器 */
+.settings .set-pane[data-pane="pet"] .petal-flower {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-orbit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc((var(--pb-r) + var(--pb-ps) / 2 + 6px) * 2);
+  height: calc((var(--pb-r) + var(--pb-ps) / 2 + 6px) * 2);
+  margin-left: calc((var(--pb-r) + var(--pb-ps) / 2 + 6px) * -1);
+  margin-top: calc((var(--pb-r) + var(--pb-ps) / 2 + 6px) * -1);
+  border: 1px dashed var(--accent-soft);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* slot 只负责转角度；自身不吃命中（透明 0×0 也会挡点击，花瓣才吃） */
+.settings .set-pane[data-pane="pet"] .petal-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  rotate: var(--a);
+  pointer-events: none;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pb-ps);
+  height: var(--pb-ps);
+  margin: calc(var(--pb-ps) / -2);
+  translate: 0 calc(-1 * var(--pb-r));
+  rotate: 45deg;
+  scale: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50% 50% 50% 5px;
+  color: #fff;
+  font: inherit;
+  pointer-events: auto;
+  background: linear-gradient(145deg, var(--pb-a), var(--pb-b));
+  box-shadow: 0 8px 18px -9px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: scale .18s var(--ease-std), filter .18s linear, box-shadow .2s;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node.is-fixed {
+  --z-petal-fixed: 1;
+  background: linear-gradient(145deg, var(--pb-fixed-a), var(--pb-fixed-b));
+  opacity: .7;
+  cursor: default;
+  z-index: var(--z-petal-fixed);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node.is-custom {
+  cursor: grab;
+  z-index: var(--z-inner);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node.is-custom:hover {
+  scale: 1.1;
+  filter: brightness(1.1);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node.is-custom:active {
+  cursor: grabbing;
+}
+
+/* 松手落点：环用 accent，尺寸只放大字形不动盒子（命中区不能跟着缩/放） */
+.settings .set-pane[data-pane="pet"] .petal-node.is-target {
+  scale: 1.16;
+  filter: brightness(1.12);
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 7px var(--accent-soft),
+    0 8px 22px -8px rgba(0, 0, 0, .85);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-node.is-dragging {
+  visibility: hidden;
+}
+
+/* 飞行途中先让目标隐身，落地时由 JS 摘掉并播一个回弹 */
+.settings .set-pane[data-pane="pet"] .petal-node.is-arriving {
+  opacity: 0;
+}
+
+/* 文字与图标反向转回来：slot 转了 --a、自身又转了 45° */
+.settings .set-pane[data-pane="pet"] .petal-face {
+  display: grid;
+  place-items: center;
+  justify-items: center;
+  gap: 1px;
+  rotate: calc(-45deg - var(--a, 0deg) - var(--r, 0deg));
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-face svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-face em {
+  font-style: normal;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-bud {
+  --z-petal-bud: 3;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-petal-bud);
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--pb-bud-a), var(--pb-bud-b));
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .3);
+  transition: box-shadow .2s var(--ease-std), scale .2s var(--ease-std);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-bud svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-bud.is-target {
+  scale: 1.12;
+  box-shadow: 0 0 0 5px var(--accent-soft), 0 0 0 2px var(--accent),
+    0 10px 24px -8px rgba(0, 0, 0, .85);
+}
+
+/* ---- 右侧：标题 / 模式 / 提示 / 回执 ---- */
+.settings .set-pane[data-pane="pet"] .petal-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-side-h {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-side-h b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-side-h .cnt {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-mode .seg {
+  margin-top: 0;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-mode .seg button {
+  padding: 3px 12px;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.settings .set-pane[data-pane="pet"] .petal-status {
+  min-height: 16px;
+  font-size: 11px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings .set-pane[data-pane="pet"] .petal-status b {
+  color: var(--accent);
+  font-weight: 600;
+}

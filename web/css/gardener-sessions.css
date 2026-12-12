@@ -1,0 +1,320 @@
+﻿/* 多对话分页：抽屉里的会话标签栏与归档列表。
+   一个标签 = data/ai_conversations/<id>.jsonl；颜色全部走主题变量，不写死明暗。 */
+
+.gd-sessions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.gd-sess-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+/* 横向条必须自己画：这里**绝不能**写 `scrollbar-width`。
+   Chromium 121+ 只要识别到这个标准属性就整体切到系统滚动条渲染路径，
+   `::-webkit-scrollbar` 整组失效，base.css 的全局兜底也够不着它
+   ⇒ 深色界面下露出 Windows 白色滚动条（带左右箭头，还把标签栏从 24px 撑到 36px）。
+   实测：写 thin 时 `getComputedStyle().scrollbarWidth === "thin"` 且白条出现。 */
+.gd-sess-tabs::-webkit-scrollbar {
+  height: 5px;
+}
+
+.gd-sess-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gd-sess-tabs::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--scrollbar);
+}
+
+.gd-sess-tabs::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+/* 标签上没有 ×（整理走右键菜单），所以左右内边距对称留 9px。
+   ★ 一旦再往标签里塞按钮，这条要跟着改回去，否则标题会顶着边框。 */
+.gd-sess-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 136px;
+  min-width: 60px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.gd-sess-tab:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.gd-sess-tab.on {
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.gd-sess-tab .t {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gd-sess-empty {
+  padding: 3px 4px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.gd-sess-add,
+.gd-sess-list {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.gd-sess-add:hover,
+.gd-sess-list:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.gd-sess-add:disabled,
+.gd-sess-list:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.gd-sess-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--panel);
+  font-size: 9px;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* ---------------- 全部对话面板（塞进 ctxdlg-body） ----------------
+   标签栏只能放三个（抽屉固定 404px），找得到 / 管得住都归这个面板。
+   尺寸钉在弹层根上（.gd-panel-dlg）：条目多少、切到哪一栏都不变，只让列表滚。
+   注意别把 height 写到 .ctxdlg-body 上——它带着 flex:1（basis 0%），
+   height 不参与定高，空列表时弹层会自己缩掉一截（2026-11-13 实测 371→233）。 */
+.gd-panel-dlg {
+  width: 460px;
+  height: 560px;
+}
+
+.gd-panel.ctxdlg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 10px 4px;
+  overflow: hidden;
+}
+
+.gd-panel-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.gd-panel-search .ico {
+  display: inline-flex;
+  flex: none;
+  color: var(--faint);
+}
+
+.gd-panel-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.gd-panel-input::placeholder { color: var(--faint); }
+
+.gd-panel-tabs {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+
+.gd-panel-tab {
+  flex: 1 1 auto;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.gd-panel-tab.on {
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.gd-panel-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+
+/* 自绘细条：全局兜底是 12px，在这个 460px 的面板里会明显压住标题。
+   同样只写 ::-webkit-scrollbar，不碰 scrollbar-width（见 .gd-sess-tabs 的注释）。 */
+.gd-panel-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gd-panel-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gd-panel-list::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--scrollbar);
+}
+
+.gd-panel-list::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+.gd-panel-group {
+  padding: 8px 2px 3px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* 两行网格：标题 + 元信息（命中正文时第三行放片段）。
+   行上不再挂动作按钮——改名 / 归档 / 删除都在右键菜单里，标题拿满整行。 */
+.gd-panel-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 1px;
+  align-items: center;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.gd-panel-row:last-child { border-bottom: 0; }
+.gd-panel-row:hover { background: var(--hover); }
+.gd-panel-row.on { background: var(--accent-soft); }
+/* 右键选中态：菜单开着时标出「操作的是哪一行」，别让人对着菜单猜 */
+.gd-panel-row.ctx-on { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }
+
+.gd-panel-row .t {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.gd-panel-row .meta {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.gd-panel-row .snip {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.gd-panel-rename {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: 0;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+/* 标签栏改名用的输入框：弹层正文是普通块级容器，没有 row 的 grid 可依附，
+   所以要自己撑满宽度（就地改名那条 .gd-panel-rename 靠网格定位）。 */
+.gd-rename-input {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  outline: 0;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}

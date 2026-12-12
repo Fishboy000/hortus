@@ -1,0 +1,148 @@
+# Hortus（数字花园）—— 源码目录（与旧版 digital_garden / ui 完全分开）。
+# 2026-11-01 起本目录由外层主仓库跟踪，下面的规则仍在本子树内生效。
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 运行日志与审计流水
+logs/
+
+# 数据快照：每次写库会自动生成 garden.json.bak-<时间戳>，属于运行时产物
+data/*.bak
+data/*.bak-*
+
+# 本地依赖 / 环境残留（不参与版本控制）
+.venv/
+.venv-broken-*/
+.qtlib/
+node_modules/
+.env.local
+.pytest_cache/
+.trae-html-share-packages/
+
+# 临时文件
+*.tmp
+.DS_Store
+Thumbs.db
+
+# 真实知识库不进本仓库（2026-10-28 改）：
+# 原先 data/*.json 是入库的，为的是笔记能靠 git 回滚（2026-10-27 改坏 UI 无 git 可退的教训）；
+# 但主仓库要开源，私人笔记不能跟着走。现在 data/ 自己是独立本地仓库
+# （cd data && git log 看历史、git add -A && git commit 存快照），主仓库只留代码。
+# 必须锚定到仓库根：写成 `data/` 会把 app/data/ 这一层源码目录也一起吞掉
+# （新增的 app/data/attachment_files.py 差点没进版本控制）。
+/data/
+
+# 体检流水线的中间产物（可随时重跑生成）
+tools/audit/raw/
+
+# 体检报告由真实私库生成（含笔记标题），不随主仓库分发
+reports/
+
+# 手动备份（含真实笔记），本地保留、绝不入库
+/backups/
+
+# 右键导出的 Markdown / 附件副本（含真实笔记与文件），本地保留、绝不入库
+/exports/
+
+# Gardener 评测输出（含真实库内容），本地保留、绝不入库
+/eval/
+
+# 全量 / 增量的还原输出（核心 JSON + 附件副本），同样含真实笔记
+/restore/
+
+# 手工改代码前的本地备份：*.bak-<原因>_<日期>
+*.bak-*
+
+# 工程过程文档含真实笔记样例（验收记录里的节点名），暂不随开源仓库分发
+工程文档/
+
+# 桌宠素材是第三方 CC BY-NC-SA 4.0 资源，默认不随公开仓库分发；
+# 只保留安装说明，用户装了素材后 manifest.json / webm 也不会再被误提交。
+/web/assets/pet/*
+!/web/assets/pet/README.md
+
+# 源码反排除（2026-11-01 并入外层主仓库时加的）：外层 .gitignore 的 `data/`（第 33 行）
+# 与 `test_*.py`（第 56 行）都是不锚定的，会把 garden_v2/app/data/ 的 12 个数据层源码
+# 和 garden_v2/tests/ 的 37 个测试文件一起吞掉。本文件比外层深一层，优先级更高，
+# 这两条 negation 少任何一条都会静默丢源码——合并后必须核对文件数，不能只看 git 不报错。
+!app/data/
+!tests/test_*.py
+
+# 一次性探针 / 截图（2026-11-11 P1 清理）：以 _ 开头，默认仅本地排错用。
+# 只忽略未跟踪文件；已跟踪的 tools/_tp_att.js、tools/_tp_tabs.js 不受影响。
+# 例外：tools/caret-demo.html 是设计留档（caret.css 的口径来源），故意不带下划线入库。
+/_*.py
+/_*.png
+/web/_*.html
+/tools/_*.py
+/tools/_*.js
+# 已转正的确定性回归：逐条放行，其余 _ 开头探针仍默认不入库。
+!/tools/_a11y_labels.js
+!/tools/_attlink_ctx.js
+!/tools/_bm_panel_probe.py
+!/tools/_boottheme.js
+!/tools/_browser_bm.js
+!/tools/_browser_fav.js
+!/tools/_f2_rename_probe.js
+!/tools/_focustrap_dom.js
+!/tools/_ft_drag.js
+!/tools/_graph_badge.js
+!/tools/_launch_vbs.js
+!/tools/_load_order.js
+!/tools/_layout_tokens.js
+!/tools/_motion_tokens.js
+!/tools/_nap_gaze_probe.js
+!/tools/_pet_perch_probe.js
+!/tools/_plugin_mgr.js
+!/tools/_preview_page.js
+!/tools/_sb_anim.js
+!/tools/_sb_group_anim.js
+!/tools/_sb_rail_anim.js
+!/tools/_sb_rp_anim.js
+!/tools/_scope_picker_probe.js
+!/tools/_start_drag.js
+!/tools/_start_edge.js
+!/tools/_start_focusfx.js
+!/tools/_start_glassoff.js
+!/tools/_start_guard.js
+!/tools/_start_keynav.js
+!/tools/_start_links.js
+!/tools/_start_menu.js
+!/tools/_start_searchlook.js
+!/tools/_tabs_ui.js
+!/tools/_wb_observe_check.js
+# 同上：局部预览 / 演示页（思考行预览那类），真产物在 web/ 里
+/tools/_*.html
+# 目录级：_mcard_preview/index.html 这类嵌套产物，单文件通配命中不到
+/tools/_*/
+# 忘了加下划线的临时探针（pet 说法矩阵），一次性排错脚本不入库
+/tools/pet_phrase_matrix.js
+/.trae/
+
+# 排错截图目录（2026-11-24 收尾）：探针落盘的可视化产物，可随时重跑，不入库。
+/.screenshots/
+/tools/_shots/
+
+# 桌宠视频素材（2026-11-30 口径更新）：公开仓库带素材分发（CC BY-NC-SA 4.0，
+# 署名与许可见 THIRD_PARTY_NOTICES.md）。只排除编码统计留下的 vstats 临时日志。
+/web/assets/pet/*.log
+
+# 魔曰（Abracadabra）拓展工具（2026-11-28）：第三方 AIPL-1.2 私有许可证，
+# 不随公开仓库分发。用户自行从上游 Release 下载静态包后放进此目录即可用；
+# 目录里的第三方文件不入库，只有下面那份自研的占位说明页随库走。
+/web/ext/abracadabra/
+
+# 单帧素材重烘前的回滚副本（think_tail 那次黑底的对照），仅本机留证
+/tools/_think_tail_nowm_backup.webm
+
+# 旧「自造像素园丁」的拆件素材（2026-11-24 收尾）：自造路线已废弃（改用大肥鱼 webm），
+# 全仓代码零引用，524 KB 只留本机对照。将来真要恢复自造路线，再单条放开。
+/assets/images/
+
+# 第三方参考样本（2026-11-30）：欢迎页光影背景的官方 demo 与其它照抄来源，
+# 只作本机对照、进代码时已按本仓约定重写，不随仓库分发。目录里的
+# `打开光影demo.bat` 也只是本机快捷方式。全仓代码零引用，删掉不影响运行。
+/demos/

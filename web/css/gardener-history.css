@@ -1,0 +1,172 @@
+﻿/* 园丁抽屉（AI 助手）— 会话分段
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* ---------------- 会话分段 / 历史只读 ---------------- */
+.gd-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.gd-sep::before,
+.gd-sep::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--line);
+}
+
+.gd-sep .t {
+  flex: none;
+  white-space: nowrap;
+}
+
+.gd-sep .lnk {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 10.5px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.gd-sep .lnk:hover {
+  text-decoration: underline;
+}
+
+.gd-oldbox {
+  display: none;
+  opacity: .92;
+}
+
+.gd-oldbox.show {
+  display: block;
+}
+
+.gd-sess {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  padding: 9px 11px;
+}
+
+.gd-sess-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-bottom: 5px;
+}
+
+.gd-sess-line {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.gd-sess-line b {
+  font-weight: 600;
+}
+
+.gd-sess-more {
+  display: none;
+  margin-top: 7px;
+  border-top: 1px dashed var(--line);
+  padding-top: 7px;
+}
+
+.gd-sess-more.show {
+  display: block;
+}
+
+.gd-sess-row {
+  display: flex;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  padding: 1px 0;
+}
+
+.gd-sess-row .ico {
+  width: 14px;
+  flex: none;
+}
+
+.gd-sess-row .d {
+  color: var(--faint);
+}
+
+.gd-sess-tools {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.gd-mini {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.gd-mini:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.gd-plan.ro {
+  box-shadow: none;
+}
+
+.gd-plan.ro .gd-plan-title .badge {
+  color: var(--faint);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.gd-plan.ro .gd-plan-tools,
+.gd-plan.ro .gd-cancelall,
+.gd-plan.ro .gd-exec,
+.gd-plan.ro .gd-op-cancel {
+  display: none;
+}
+
+.gd-plan.ro .gd-op {
+  grid-template-columns: 16px minmax(0, 1fr);
+  opacity: .92;
+}
+
+.gd-ro {
+  color: #2e9f68;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.gd-op.failed .gd-ro {
+  color: var(--danger);
+}
+
+.gd-op.skipped .gd-ro {
+  color: var(--faint);
+}
+
+.gd-op.canceled .gd-ro {
+  color: var(--muted);
+}
+
+.gd-ro-note {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+

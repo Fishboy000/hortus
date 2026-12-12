@@ -1,0 +1,215 @@
+/* 设置面板通用小部件：开关 / 加减步进器 / 按钮 / 标签 / 键值表 / 快捷键胶囊。
+   一律限定在 .settings 作用域，避免和正文区同名类（如 content.css 的 .chip）打架。 */
+
+/* ---- 开关（主题管理弹层） ---- */
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: background .16s, border-color .16s;
+}
+
+.switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: left .16s, background .16s;
+}
+
+.switch.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch.on span {
+  left: 18px;
+  background: #fff;
+}
+
+/* ---- 加减步进器 ---- */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.stepper button {
+  width: 32px;
+  height: 100%;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.stepper button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.stepper span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 100%;
+  font-size: 13px;
+  color: var(--text);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 面板内通用按钮 / 标签 / 键值表 / 快捷键胶囊 ---- */
+.settings .btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.settings .btn:hover {
+  background: var(--hover);
+}
+
+.settings .btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.settings .btn-primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--panel);
+}
+
+.settings .btn-danger {
+  border-color: var(--line);
+  color: var(--danger);
+}
+
+.settings .btn.sm {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* 状态角标（可改键 / 已接通 / 未接入）：quiet mono 标注，不做灰底药丸 */
+.settings .badge {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.settings .kv-list {
+  margin-top: 6px;
+}
+
+/* 快捷键分组小标题：套 demo 的 group-t 规格 13px / 500 / --text */
+.settings .key-group {
+  padding-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.settings .key-group:first-child {
+  padding-top: 0;
+}
+
+.settings .kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.settings .kv:last-child {
+  border-bottom: none;
+}
+
+.settings .kv .k {
+  color: var(--muted);
+  flex: none;
+}
+
+.settings .kv .v {
+  color: var(--text);
+  text-align: right;
+  word-break: break-all;
+}
+
+.settings .kv .v.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.settings .chip {
+  display: inline-block;
+  min-width: 24px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 可改键胶囊：默认看着像原来的只读 chip，可点；录制时高亮等待按键 */
+.settings .key-chip {
+  cursor: pointer;
+  transition: border-color .16s, color .16s, background .16s;
+}
+
+.settings .key-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.settings .key-chip.recording {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: wait;
+}
+
+.settings .set-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

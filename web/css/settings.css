@@ -1,0 +1,266 @@
+/* 设置面板：遮罩 + 居中对话框 + 左侧导航 + 右侧分页（版式照 重构demo/settings-demo.html）。
+   圆角/阴影/字号沿用 demo 的取值梯度。面板内的通用小部件（btn / badge / kv / chip）
+   一律限定在 .settings 作用域，避免和正文区的同名类（如 content.css 的 .chip）打架。 */
+
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scope);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .32);
+  animation: fadeIn .14s ease;
+}
+
+.mask[hidden] {
+  display: none;
+}
+
+.settings {
+  width: 720px;
+  height: 560px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 88px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+  overflow: hidden;
+}
+
+.set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  flex: none;
+}
+
+.set-x {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.set-x:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---- 左导航 + 右内容 ---- */
+.set-wrap {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.set-nav {
+  width: var(--rp-w);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.set-nav-item {
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.set-nav-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.set-nav-item.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.set-main {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 20px 20px;
+  overflow-y: auto;
+}
+
+.set-pane {
+  display: none;
+}
+
+.set-pane.on {
+  display: block;
+}
+
+/* 挂在功能区下的子页（快捷记录 / 漫游）：顶部返回父页 */
+.set-back {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.set-back:hover {
+  color: var(--accent);
+}
+
+.set-main::-webkit-scrollbar,
+.set-nav::-webkit-scrollbar,
+.feature-list::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.set-main::-webkit-scrollbar-thumb,
+.set-nav::-webkit-scrollbar-thumb,
+.feature-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+/* ---- 分组 ---- */
+.set-group {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.set-group:last-child {
+  border-bottom: none;
+}
+
+.set-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.set-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- 主题分段控件 ---- */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.seg button {
+  padding: 4px 14px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.seg button:hover {
+  color: var(--text);
+}
+
+.seg button.on {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+/* ---- 外观页：左侧「标题 + 一行说明」、右侧控件，四组同一条对齐基准 ----
+   只作用于 settings-look.js 生成的 .set-look-item，其它分页的 .set-group 版式不动。 */
+.settings .set-look-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.settings .set-look-info {
+  min-width: 0;
+}
+
+.settings .set-look-item > .set-look-info > .set-label {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.settings .set-look-item > .set-look-info > .set-hint {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.settings .set-look-ctl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.settings .set-look-state {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 外观页控件走 .btn.sm / 通用 stepper 的同一套尺寸，只把上边距归零对齐行高 */
+.settings .set-look-ctl > .btn {
+  height: 28px;
+  min-width: 64px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.settings .set-look-ctl .stepper {
+  margin-top: 0;
+}

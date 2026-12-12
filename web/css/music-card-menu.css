@@ -1,0 +1,123 @@
+/* 音乐卡右键菜单那一路的样式：当前播放列表小窗、重命名输入框、加入/移动到歌单的选择器。
+   跟卡片本体的 .mcard-* 分开放，只因为 music-card.css 撞了 400 行红线；
+   拆的口子按链路切 —— 这些类只有右键菜单打开时才用得上。 */
+
+/* 当前播放列表：右键菜单点开的小窗，挂在卡片内右侧，与三点面板同一块位置。
+   条目多时只滚列表本身，卡片高度不动；滑轨做细，不抢内容。 */
+.mcard-queue {
+  width: 292px;
+  max-width: calc(100% - 20px);
+  padding: 12px 10px 10px;
+}
+.mcard-queue .mcard-panel-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 4px 8px;
+}
+.mcard-q-count {
+  flex: none;
+  color: var(--mcard-soft);
+  font-size: 11px;
+  font-weight: 500;
+}
+.mcard-q-list {
+  position: relative;          /* 让 offsetTop 以列表为基准，滚到当前曲用 */
+  max-height: 244px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mcard-scroll) transparent;
+}
+.mcard-q-list::-webkit-scrollbar { width: 8px; }
+.mcard-q-list::-webkit-scrollbar-track { background: transparent; }
+.mcard-q-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--mcard-scroll);
+  background-clip: padding-box;
+}
+.mcard-q-list::-webkit-scrollbar-thumb:hover {
+  background: var(--mcard-scroll-hover);
+  background-clip: padding-box;
+}
+.mcard-q-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.mcard-q-row:hover { background: var(--mcard-hover-soft); color: var(--mcard-fg); }
+.mcard-q-row.on { color: var(--mcard-accent); }
+.mcard-q-no {
+  flex: none;
+  width: 18px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mcard-faint);
+}
+.mcard-q-row.on .mcard-q-no { color: var(--mcard-accent); }
+.mcard-q-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mcard-q-title {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcard-q-sub,
+.mcard-q-dur {
+  font-size: 11px;
+  color: var(--mcard-faint);
+  font-variant-numeric: tabular-nums;
+}
+.mcard-q-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcard-q-dur { flex: none; }
+.mcard-q-empty {
+  padding: 14px 8px;
+  color: var(--mcard-soft);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 右键菜单里的重命名输入框：弹层是浅底，用主题变量，不跟卡片的深色走 */
+.mcard-dlg-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: 0;
+}
+.mcard-dlg-input:focus { border-color: var(--accent); }
+
+/* 加入 / 移动到歌单的选择器：复用弹层通用的 .pick 行，只补一行危险色与间距 */
+.mcard-pick { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; }
+.mcard-pick .pick.danger { color: var(--danger); }
+.mcard-pick .pick.danger + .pick { margin-top: 6px; }

@@ -1,0 +1,49 @@
+/* ---------- 系统文件拖入 ---------- */
+body.file-dragging,
+body.file-dragging .node,
+body.file-dragging .crumb,
+body.file-dragging .side-row {
+  cursor: copy;
+}
+
+body.file-dragging.file-no-drop,
+body.file-dragging.file-no-drop .node,
+body.file-dragging.file-no-drop .crumb,
+body.file-dragging.file-no-drop .side-row {
+  cursor: no-drop;
+}
+
+/* 落点行高亮：拖入期间唯一的视觉锚点，框在哪一行，松手就落到谁身上。
+   不再有跟随指针的提示条——它和这个框会形成两个位置不同的锚点，
+   看的人分不清到底哪个才算数（指针还是框）。去向只由这一处表达。
+
+   新增落点必须在这里补一条：draghit 只管判定，判定生效而这个文件没跟上，
+   表现就是「拖上去有反应、却看不出来」，比没判定更让人心里没底。 */
+.node.file-into,
+.crumb.file-into,
+.side-row.file-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+#sideAttach.file-into {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+/* 整块落点：树的空白（当前层的地面）与正文（正在读的这篇）。
+   面积大，只描一层内边线；正文铺底色会像被整段选中，反而干扰阅读。 */
+#tree.file-into,
+main.content.file-into {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* 当前层的附件组：拖到组头、某一条附件、或行与行之间的缝，语义都是「加到这一层」。
+   和节点行同一套底色，不为「附件区」再造一种视觉语言。 */
+.att-group.file-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: 6px;
+}

@@ -1,0 +1,283 @@
+/* 起始页背景抽屉 · 空态、开关/滑杆、底栏与响应式（自 start-backgrounds.css 按职责拆出）。 */
+.wall-empty {
+  padding: 22px 12px;
+  border: 1px dashed var(--drawer-line);
+  border-radius: 10px;
+  color: var(--drawer-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.wall-controls {
+  padding: 14px 16px 18px;
+}
+
+.wall-control-block {
+  padding: 12px 0;
+  border-top: 1px solid var(--drawer-line);
+}
+
+.wall-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.wall-switch-row small {
+  display: block;
+  margin-top: 1px;
+  color: var(--drawer-muted);
+  font-size: 11px;
+}
+
+/* 轨道原来写死浅灰 / 深灰两档，玻璃底上会糊成一块；改成跟文字同色系混透明度。 */
+.wall-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+  cursor: pointer;
+}
+
+.wall-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .15s ease;
+}
+
+.wall-switch[aria-checked="true"] {
+  background: var(--drawer-accent);
+}
+
+.wall-switch[aria-checked="true"]::after {
+  transform: translateX(15px);
+}
+
+.wall-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 9px;
+  background: var(--drawer-panel);
+}
+
+.wall-segmented button {
+  min-height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--drawer-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 选中的那格要比槽底更「实」，不能再拿 --drawer-bg —— 那是半透明玻璃底，
+   叠在同样半透明的槽里等于没变（甚至更透）。 */
+.wall-segmented button[aria-pressed="true"] {
+  background: var(--drawer-raised);
+  color: var(--drawer-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+
+.wall-range {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0;
+  color: var(--drawer-muted);
+  font-size: 12px;
+}
+
+.wall-range input {
+  width: 100%;
+  accent-color: var(--drawer-accent);
+}
+
+.wall-ink-row {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  color: var(--drawer-muted);
+  font-size: 12px;
+}
+
+.wall-ink {
+  display: flex;
+  gap: 6px;
+}
+
+.wall-ink button {
+  flex: 1 1 0;
+  min-height: 30px;
+  padding: 4px 0;
+  border: 1px solid var(--drawer-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--drawer-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-ink button[aria-pressed="true"] {
+  border-color: var(--drawer-accent);
+  background: var(--drawer-accent-soft);
+  color: var(--drawer-accent);
+}
+
+.wall-more {
+  border-top: 1px solid var(--drawer-line);
+}
+
+.wall-more summary {
+  padding: 13px 0 2px;
+  color: var(--drawer-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-more-body {
+  padding-top: 8px;
+}
+
+.shot-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--drawer-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.shot-on input {
+  margin: 0;
+  accent-color: var(--drawer-accent);
+}
+
+.cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--drawer-line);
+  color: var(--drawer-muted);
+  font-size: 12px;
+}
+
+.cfg-row > span {
+  margin-right: auto;
+}
+
+.cfg-row button {
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--drawer-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cfg-row button:hover {
+  border-color: var(--drawer-accent);
+  color: var(--drawer-accent);
+}
+
+/* 底栏别再刷一层 --drawer-bg：那是半透明的玻璃底，叠上去会把整条压暗一块，
+   上下就不对称了。只给极淡的一层托底 + 顶部分隔线。 */
+.wall-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 16px;
+  border-top: 1px solid var(--drawer-line);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.wall-drawer-foot > span {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--drawer-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-drawer-foot > div {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+.wall-drawer-foot button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--drawer-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--drawer-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-drawer-foot button:hover {
+  border-color: var(--drawer-accent);
+  color: var(--drawer-accent);
+}
+
+.wall-drawer-foot .wall-primary {
+  border-color: var(--drawer-accent);
+  background: var(--drawer-accent);
+  color: #fff;
+}
+
+.wall-drawer-foot .wall-primary:hover {
+  color: #fff;
+  filter: brightness(.96);
+}
+
+.wall-drawer-foot button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .wall-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-switch::after,
+  .wall-drawer,
+  .wall-scrim {
+    transition: none;
+  }
+}

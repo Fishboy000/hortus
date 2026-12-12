@@ -1,0 +1,127 @@
+/* 节点右键菜单本体（弹层样式在 ctxmenu-dialogs.css）。
+   尺寸照 重构demo/ctxmenu-demo.html；只有右键菜单用，别处不共享。 */
+
+/* ---------- 菜单本体 ---------- */
+.ctx {
+  position: fixed;
+  z-index: var(--z-menu);
+  width: 216px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+  outline: none;
+  animation: ctxIn .1s ease;
+}
+
+@keyframes ctxIn {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 菜单开在弹层之上（全部对话面板里右键某一行）：--z-menu 低于 --z-dialog，
+   不提层就会被遮罩盖住。只在弹层存在时由 ctxmenu.open 加上这个类。 */
+.ctx.ctx-above {
+  z-index: calc(var(--z-dialog) + 1);
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: default;
+  white-space: nowrap;
+}
+
+.ctx-item .ci {
+  width: 16px;
+  flex: none;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ctx-item .cl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-item .ck {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.ctx-item.hot {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ctx-item.hot .ci {
+  color: var(--accent);
+}
+
+.ctx-item.off {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.ctx-item.off .ci {
+  color: var(--faint);
+}
+
+.ctx-item.off.hot {
+  background: var(--hover);
+  color: var(--faint);
+}
+
+.ctx-item.danger {
+  color: var(--danger);
+}
+
+.ctx-item.danger .ci {
+  color: var(--danger);
+}
+
+.ctx-item.danger.hot {
+  background: var(--danger);
+  color: #fff;
+}
+
+.ctx-item.danger.hot .ci {
+  color: #fff;
+}
+
+.ctx-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+/* 右键命中的那一行给一点反馈 */
+.node.ctx-on {
+  background: var(--hover);
+  outline: 1px solid var(--line);
+}
+
+/* 行内改名输入框（sidebar.beginRename 用） */
+.node .node-rename {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  outline: none;
+}

@@ -1,0 +1,356 @@
+/* 悬停预览浮层 + 右侧栏（大纲 / 反链）。数值照抄 demo 的 #hovercard 与 .right-panel 区块。 */
+
+/* ---------------- 悬停预览浮层 ---------------- */
+#hovercard {
+  position: absolute;
+  z-index: var(--z-rail);
+  display: none;
+  width: 250px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  pointer-events: none;
+}
+
+.hc-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.hc-meta {
+  font-size: 12px;
+  color: var(--faint);
+  margin-bottom: 6px;
+}
+
+.hc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.hc-tag {
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hc-preview {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  word-break: break-all;
+  max-height: 60px;
+  overflow: hidden;
+}
+
+/* ---------------- 右侧栏：窄条 + 大纲 / 反链 ---------------- */
+.right-panel {
+  display: flex;
+  flex-direction: row;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  height: 100%;
+  flex: none;
+}
+
+.rp-rail {
+  width: 28px;
+  min-width: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 10px;
+}
+
+.rp-toggle {
+  width: 22px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--faint);
+  font-size: 13px;
+  padding: 0;
+}
+
+.rp-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 唤出箭头（components/rpcollapse.js 切 .open）：两条折线全是直线段，默认 «。
+   翻转靠 scaleX(1 → -1)，中途必然经过 scaleX=0 —— 那时两条折线各自压成一条
+   竖直直线，再继续张开成 »，正是「先用直线过渡、再变成 »」。字符替换做不到
+   这一点（只能一帧跳变）。transform-box 用 fill-box，两条折线各绕自己的中心翻，
+   中间才是两条竖线而不是重合成一条；时长与整栏抽屉的 200ms 对齐，同时起停。 */
+.rp-arrow {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rp-chev {
+  transform-box: fill-box;
+  transform-origin: center;
+  /* 旧内核兜底：对称缓动，中点经过直线 */
+  transition: transform var(--dur-base) cubic-bezier(.65, 0, .35, 1);
+  /* 新内核：时间进度 30%~62% 都停在插值 0.5（scaleX=0），直线态约 64ms，
+     肉眼读得到「先收成两条竖线、再张开」。单条 cubic-bezier 只能「路过」0，
+     实测只有 2 帧（16ms），跟瞬变没区别。linear() 无效时上一条自动生效。 */
+  transition: transform var(--dur-base) linear(0, .5 30%, .5 62%, 1);
+}
+
+.rp-toggle.open .rp-chev {
+  transform: scaleX(-1);
+}
+
+/* 首帧 / 后端偏好重放：直接落定，别在页面打开时莫名翻一下 */
+.rp-toggle.no-anim .rp-chev {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-chev { transition: none; }
+}
+
+.rp-body {
+  width: var(--rp-w);
+  min-width: var(--rp-w);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.right-panel.collapsed .rp-body {
+  display: none;
+}
+
+/* 整栏抽屉动画期：宽度由 JS 在 0 ↔ var(--rp-w) 之间驱动（components/inlineanim.js::slideX）。
+   - min-width 必须放开，否则 CSS 那条 var(--rp-w) 会把宽度顶住、一帧都动不了；
+   - overflow:hidden 压掉 overflow-y:auto，不然动画一开始先冒滚动条；
+   - padding 归零：空栏时主体带 `.empty`（40px×4），左右各 40px 的内边距是硬下限，
+     宽度只能收到 80px 再瞬跳（实测）；
+   - 子块冻结成 var(--rp-w)：主体变窄时内容往右滑出去，而不是每帧重排文字。 */
+.rp-body.w-anim {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  transition: width var(--dur-base) var(--ease-inline);
+}
+
+.rp-body.w-anim > * {
+  flex: none;
+  width: var(--rp-w);
+}
+
+.rp-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.rp-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.rp-section {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rp-section:last-child {
+  border-bottom: none;
+}
+
+.rp-title {
+  font-size: 11px;
+  color: var(--faint);
+  margin-bottom: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.rp-title:hover {
+  color: var(--muted);
+}
+
+.rp-caret {
+  font-size: 9px;
+  color: var(--faint);
+  display: inline-block;
+  transition: transform .15s;
+}
+
+/* 箭头比高度先转：动画期 .closed 还没挂（要让行留在流里量高），
+   inlineanim 会先给箭头挂 .rot，落定后 .closed 接管、撤 .rot 不跳。 */
+.rp-section.closed .rp-caret,
+.rp-caret.rot {
+  transform: rotate(-90deg);
+}
+
+.rp-count {
+  font-size: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 0 6px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.rp-list {
+  display: block;
+}
+
+.rp-section.closed .rp-list {
+  display: none;
+}
+
+.rp-item {
+  padding: 3px 0;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rp-item:hover {
+  color: var(--text);
+}
+
+.rp-item.lv2 {
+  padding-left: 10px;
+}
+
+.rp-item.lv3 {
+  padding-left: 20px;
+}
+
+.rp-item.active {
+  color: var(--accent);
+}
+
+/* 大纲尾行（「… 还有 N 节」/「收起大纲」）：读作操作而不是条目，弱一档、悬停才提亮 */
+.rp-more {
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.rp-more:hover {
+  color: var(--accent);
+}
+
+.rp-empty {
+  color: var(--faint);
+  font-size: 12px;
+  padding: 3px 0;
+}
+
+/* ---------------- 反链条目 ----------------
+   右栏主体是 var(--rp-w)（默认 152px），所以来源名和片段各占一行、都截断，完整片段挂 title。
+   via=ref 的条目（referenced_node_ids 关联，正文里没写 [[]]）在名字后加「关联」小标。 */
+
+.bl-item {
+  padding: 4px 0; border-radius: 4px; cursor: pointer;
+}
+
+.bl-item:hover .bl-name { color: var(--text); }
+
+/* 刚跳过来的那篇：底色 + 「来路」小标，长列表里一眼能看到，不必逐条找 */
+.bl-item.bl-from { background: var(--accent-soft); }
+.bl-item.bl-from .bl-name { color: var(--accent); }
+
+.bl-name {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--muted);
+}
+
+.bl-name > span:not(.bl-via):not(.bl-from-tag) {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.bl-from-tag {
+  flex: none; font-size: 10px; color: var(--accent);
+  border: 1px solid currentColor; border-radius: 4px; padding: 0 3px;
+}
+
+.bl-via {
+  flex: none; font-size: 10px; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 3px;
+}
+
+/* 关联引用条目尾部的「移除引用」小按钮：默认淡，悬停条目时浮现 */
+.bl-remove {
+  flex: none; margin-left: auto; font-size: 10px;
+  color: var(--faint); background: none; border: none; cursor: pointer;
+  padding: 1px 4px; border-radius: 3px; opacity: 0;
+}
+
+.bl-item:hover .bl-remove { opacity: 1; }
+
+.bl-remove:hover { color: var(--danger, #d23); background: var(--hover); }
+
+.bl-snip {
+  margin-top: 1px; font-size: 11px; color: var(--faint);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 反链加载占位：行高 38px 与 .bl-item（来源名 + 一行片段）一致，
+   数据回来只是原地换行，右栏高度不跳。 */
+.bl-skel {
+  pointer-events: none;
+}
+
+.bl-skel-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  height: 38px;
+}
+
+.bl-skel-line {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--hover);
+  animation: blSkelPulse 1.2s ease-in-out infinite;
+}
+
+.bl-skel-line.w1 { width: 62%; }
+.bl-skel-line.w2 { width: 88%; }
+
+@keyframes blSkelPulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-skel-line { animation: none; }
+}

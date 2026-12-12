@@ -1,0 +1,285 @@
+/* 登录门禁（overlay，同窗不另开页面）
+   视觉参考旧版 digital_garden 登录窗（壁纸 + 玻璃卡片 + 自绘窗控），
+   配色/字体改挂 v2 的 tokens，不再引 Tailwind。
+
+   层级：--z-login(300) —— 高于 --z-toast(100) / --z-scope(90) / --z-menu(95) /
+   --z-lightbox(110)；档位表见 tokens.css 的「层级阶梯」。
+   代价是登录期间 #rz 缩放热区（60）被盖住；窗口拖动由本层自己的标题条负责，
+   登录完成后门禁整体移除，缩放热区照旧。 */
+
+.lg {
+  --lg-accent: #8f83f8;
+  --lg-accent-2: #6c5ce7;
+  --lg-text: #f5f6fa;
+  --lg-muted: rgba(245, 246, 250, .62);
+  --lg-faint: rgba(245, 246, 250, .42);
+  --lg-line: rgba(255, 255, 255, .14);
+  --lg-card: rgba(18, 20, 28, .55);
+  --lg-glow: 108, 92, 231;
+  --lg-focus: 143, 131, 248;
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-login);
+  display: flex;
+  flex-direction: column;
+  color: var(--lg-text);
+  /* 旧版 login.html 的兜底渐变，一字未改地搬过来当「没有壁纸」时的底 */
+  background: linear-gradient(135deg, #0b4d5e 0%, #2c6e49 35%, #5b8c5a 65%, #c9b037 100%);
+  transition: opacity .28s ease, transform .28s ease;
+}
+
+/* 登录层始终是深色玻璃，直接取深色档的强调色 */
+html[data-accent="cyan"] .lg {
+  --lg-accent: #4fd1c5;
+  --lg-accent-2: #0a6f7a;
+  --lg-glow: 79, 209, 197;
+  --lg-focus: 79, 209, 197;
+}
+
+html[data-accent="gold"] .lg {
+  --lg-accent: #f0c860;
+  --lg-accent-2: #8a5a00;
+  --lg-glow: 240, 200, 96;
+  --lg-focus: 240, 200, 96;
+}
+
+.lg.out {
+  opacity: 0;
+  transform: scale(1.01);
+  pointer-events: none;
+}
+
+html[data-locked] .app { visibility: hidden; }
+html[data-locked],
+html[data-locked] body { overflow: hidden; }
+
+/* ---- 壁纸与压暗 ---- */
+.lg-photo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity .4s ease;
+}
+
+.lg-photo.on { opacity: 1; }
+
+.lg-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1100px 640px at 72% 18%, rgba(255, 255, 255, .10), transparent 62%),
+    linear-gradient(180deg, rgba(6, 8, 14, .34) 0%, rgba(6, 8, 14, .62) 100%);
+}
+
+/* ---- 自绘标题条（仅原生宿主显示窗控） ---- */
+.lg-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 10px 0 14px;
+  color: var(--lg-muted);
+  font-size: 12.5px;
+  letter-spacing: .2px;
+  user-select: none;
+}
+
+.lg-brand { display: flex; align-items: center; gap: 8px; }
+.lg-brand .lg-mark {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex: none;
+}
+.lg-grow { flex: 1; }
+
+.lg-wb { display: flex; align-items: center; gap: 2px; }
+.lg-wb[hidden] { display: none; }
+.lg-wb button {
+  width: 34px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lg-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lg-wb button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.lg-wb #lgClose:hover { background: rgba(232, 76, 76, .85); color: #fff; }
+
+/* ---- 卡片 ---- */
+.lg-stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.lg-card {
+  width: 372px;
+  max-width: 100%;
+  padding: 30px 30px 20px;
+  border: 1px solid var(--lg-line);
+  border-radius: 20px;
+  background: var(--lg-card);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 28px 70px -24px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  text-align: center;
+}
+
+.lg-badge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  border: 1px solid var(--lg-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--lg-accent);
+}
+
+.lg-title { font-size: 21px; font-weight: 600; letter-spacing: .5px; }
+.lg-sub { margin-top: 6px; font-size: 12.5px; color: var(--lg-muted); }
+
+.lg-label {
+  display: block;
+  margin: 22px 0 7px 2px;
+  color: var(--lg-faint);
+  font-size: 12px;
+  text-align: left;
+}
+
+.lg-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.lg-field:focus-within {
+  border-color: rgba(var(--lg-focus), .8);
+  background: rgba(255, 255, 255, .09);
+  box-shadow: 0 0 0 3px rgba(var(--lg-focus), .22);
+}
+
+.lg-field.bad {
+  border-color: rgba(255, 99, 99, .8);
+  box-shadow: 0 0 0 3px rgba(255, 99, 99, .2);
+}
+
+.lg-field .lg-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: var(--lg-faint);
+  flex: none;
+}
+
+.lg-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--lg-text);
+  font-size: 14.5px;
+  letter-spacing: 1px;
+  outline: none;
+}
+
+.lg-field input::placeholder { color: rgba(255, 255, 255, .34); letter-spacing: 0; }
+
+.lg-eye {
+  flex: none;
+  width: 40px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--lg-faint);
+  cursor: pointer;
+  border-radius: 0 12px 12px 0;
+}
+.lg-eye:hover { color: var(--lg-text); background: rgba(255, 255, 255, .06); }
+
+.lg-err {
+  min-height: 20px;
+  margin-top: 8px;
+  padding: 0 2px;
+  color: #ff9090;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.lg-go {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--lg-accent-2), var(--lg-accent));
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -14px rgba(var(--lg-glow), .9);
+  transition: filter .18s ease, transform .18s ease;
+}
+
+.lg-go:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.lg-go:active:not(:disabled) { transform: translateY(0); filter: brightness(.96); }
+.lg-go:disabled { opacity: .55; cursor: default; }
+
+.lg-go .lg-spin { display: none; }
+.lg-go.busy .lg-spin {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 8px;
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lg-spin .8s linear infinite;
+}
+
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+
+.lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  color: var(--lg-faint);
+  font-size: 11px;
+}
+
+.lg-card.shake { animation: lg-shake .38s ease-in-out; }
+
+@keyframes lg-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg, .lg-photo, .lg-go { transition: none; }
+  .lg-card.shake, .lg-go.busy .lg-spin { animation: none; }
+}

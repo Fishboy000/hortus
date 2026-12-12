@@ -1,0 +1,287 @@
+/* 起始页壁纸层与设置面板（web/start.html）。
+
+   壁纸盛在独立的 fixed 层里，内容层盖在它上面；有壁纸时把纯色背景下的两团光斑
+   关掉，并把文字／搜索框换成浅色毛玻璃，保证任何壁纸下都读得清。
+   主题变量仍由 start.css 提供，这里只做「有壁纸」这一种增量状态。 */
+
+html.has-wall body::before,
+html.has-wall body::after {
+  display: none;
+}
+
+.wall {
+  --z-start-wall: 0;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-start-wall);
+  overflow: hidden;
+  background: #101114;
+}
+
+.wall-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform-origin: center;
+}
+
+/* 视频与图片共用一层：模糊时放大一点，避免边缘露出底色 */
+.wall-media[data-blurred="1"] {
+  transform: scale(1.06);
+}
+
+.veil {
+  --z-start-veil: 1;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-start-veil);
+  background: #000;
+  pointer-events: none;
+  transition: opacity .12s linear;
+}
+
+/* 内容层压到壁纸与遮罩之上 */
+html.has-wall .sheet {
+  --z-start-sheet: 2;
+  z-index: var(--z-start-sheet);
+}
+
+/* 文字配色由壁纸亮度决定（判定在 wallpaper.js::applyTone）：
+   默认按深色壁纸给浅色字；采样判定背景偏亮时加 .wall-ink-dark 换成深色字。
+   两个变量块只覆盖文字相关项，其余色板仍来自 start.css 的主题。 */
+html.has-wall {
+  --text: #f7f7f5;
+  --muted: rgba(255, 255, 255, .78);
+  --faint: rgba(255, 255, 255, .55);
+  --line: rgba(255, 255, 255, .18);
+  --panel: rgba(22, 22, 24, .32);
+  --shadow: 0 10px 34px rgba(0, 0, 0, .28);
+  --search-glass-top: rgba(255, 255, 255, .16);
+  --search-glass-bottom: rgba(255, 255, 255, .045);
+  --search-glass-border: rgba(255, 255, 255, .24);
+  --search-glass-shadow:
+    0 12px 32px rgba(0, 0, 0, .24),
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 -1px 0 rgba(0, 0, 0, .16);
+}
+
+html.has-wall.wall-ink-dark {
+  --text: #1b1d22;
+  --muted: rgba(24, 26, 30, .74);
+  --faint: rgba(24, 26, 30, .52);
+  --line: rgba(20, 22, 26, .16);
+  --panel: rgba(255, 255, 255, .52);
+  --shadow: 0 10px 32px rgba(30, 32, 40, .18);
+  --search-glass-top: rgba(255, 255, 255, .5);
+  --search-glass-bottom: rgba(255, 255, 255, .24);
+  --search-glass-border: rgba(255, 255, 255, .72);
+  --search-glass-shadow:
+    0 10px 28px rgba(30, 32, 40, .16),
+    inset 0 1px 0 rgba(255, 255, 255, .86),
+    inset 0 -1px 0 rgba(30, 32, 40, .08);
+}
+
+html.has-wall .clock,
+html.has-wall .date {
+  text-shadow: 0 1px 22px rgba(0, 0, 0, .35);
+}
+
+html.has-wall.wall-ink-dark .clock,
+html.has-wall.wall-ink-dark .date {
+  text-shadow: 0 1px 16px rgba(255, 255, 255, .65);
+}
+
+html.has-wall form.search {
+  border-color: var(--search-glass-border);
+}
+
+/* ---------------- 右下角入口 ---------------- */
+.wall-btn {
+  --z-start-wall-btn: 5;
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: var(--z-start-wall-btn);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  opacity: .5;
+  transition: opacity .15s ease, color .15s ease;
+}
+
+.wall-btn:hover,
+.wall-btn:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+}
+
+html.has-wall .wall-btn {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ---------------- 设置面板 ---------------- */
+.wall-pop {
+  --z-start-wall-pop: 6;
+  position: fixed;
+  right: 18px;
+  bottom: 62px;
+  z-index: var(--z-start-wall-pop);
+  width: 246px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  font-size: 13px;
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.wall-pop h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--muted);
+}
+
+.wall-pick {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.wall-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wall-pick span {
+  display: block;
+  padding: 9px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+
+.wall-pick span:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.wall-range {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.wall-range input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.wall-ink-row {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 8px;
+  color: var(--muted);
+}
+
+.wall-ink {
+  display: flex;
+  gap: 6px;
+}
+
+.wall-ink button {
+  flex: 1 1 0;
+  padding: 5px 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-ink button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.wall-pop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.wall-pop-foot button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wall-pop-foot button:hover {
+  color: #e06c6c;
+  border-color: #e06c6c;
+}
+
+#wall-hint {
+  flex: 1 1 auto;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+/* ---------------- 搜索框那一节 ----------------
+   面板里第二组设置（聚焦沉浸的参数），与上面的壁纸区共用 .wall-range 滑杆样式。
+   数值本身不显示：与暗度 / 模糊两个滑杆保持一致，改了就当场在背景上看到。 */
+.pop-sec {
+  margin: 16px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.shot-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.shot-on input {
+  margin: 0;
+  accent-color: var(--accent);
+}

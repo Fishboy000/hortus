@@ -1,0 +1,168 @@
+/* 设计变量：数值一律照抄 `重构demo/demo.html` 的 :root / [data-theme="dark"]，不得自创。
+   下方第二段是旧变量名到新变量名的别名，只为兼容尚未改名的组件，禁止在新代码里使用。 */
+
+:root {
+  --bg: #f6f6f4;
+  --panel: #ffffff;
+  --line: #e8e7e3;
+  --text: #1f1f1f;
+  --muted: #787774;
+  --faint: #a5a39c;
+  --accent: #6c5ce7;
+  --accent-soft: #ece9fb;
+  --hover: #eeedeb;
+  --scrollbar: #d8d6d0;
+  /* 危险色：照抄旧软件的错误文本色（浅色 #e74c3c / 深色 #ff5252），不自创。
+     目前只给回收站的「彻底删除 / 清空」用——这是全应用唯一不可撤销的操作。 */
+  --danger: #e74c3c;
+
+  /* 色调预览：主题面板里的色点始终显示各自颜色，不随当前色调变化 */
+  --accent-purple: #6c5ce7;
+  --accent-cyan: #0a6f7a;
+  --accent-gold: #8a5a00;
+
+  --font-sans: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+  /* 正文字号：设置里的「正文字号」写到根节点，正文与编辑器共用；
+     JS 未接管时按 15px 渲染（旧版正文的默认值）。 */
+  --doc-font: 15px;
+}
+
+[data-theme="dark"] {
+  --bg: #17191f;
+  --panel: #1e2129;
+  --line: #2c303b;
+  --text: #e6e6e3;
+  --muted: #9a9a94;
+  --faint: #6d6d68;
+  --accent: #8f83f8;
+  --accent-soft: #2b2842;
+  --hover: #252933;
+  --scrollbar: #3a3f4b;
+  --danger: #ff5252;
+
+  --accent-purple: #8f83f8;
+  --accent-cyan: #4fd1c5;
+  --accent-gold: #f0c860;
+}
+
+/* ---- 色调：只换强调色，明暗仍由 data-theme 决定 ---- */
+html[data-accent="cyan"] {
+  --accent: #0a6f7a;
+  --accent-soft: #e1f3f5;
+}
+
+html[data-accent="gold"] {
+  --accent: #8a5a00;
+  --accent-soft: #f7eed8;
+}
+
+html[data-theme="dark"][data-accent="cyan"] {
+  --accent: #4fd1c5;
+  --accent-soft: #173a3c;
+}
+
+html[data-theme="dark"][data-accent="gold"] {
+  --accent: #f0c860;
+  --accent-soft: #3a2f18;
+}
+
+/* ---- 旧名别名（迁移期用，勿在新代码引用） ---- */
+:root {
+  --bg-elevated: var(--panel);
+  --bg-hover: var(--hover);
+  --bg-active: var(--accent-soft);
+  --bg-input: var(--panel);
+  --border: var(--line);
+  --border-strong: var(--scrollbar);
+  --text-muted: var(--muted);
+  --text-faint: var(--faint);
+  --accent-text: var(--accent);
+  --shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --dur: 150ms;
+}
+
+/* ---- 动效口径（新代码统一入口）----
+   这一段不是配色 / 字体，不受文件开头「照抄 demo」那条约束。
+   数值与 JS 侧一一对齐，由 tools/_motion_tokens.js 静态锁住防漂移：
+     --dur-base / --ease-inline ↔ web/js/components/inlineanim.js 的 MS / EASE
+     --dur-slow / --ease-std   ↔ web/js/app-rail.js 的 SLIDE_MS / SLIDE_EASE
+   旧代码里散着的 .15s / .18s / .19s / .22s ... 一律不动，逐步收编到这三档。 */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --ease-inline: cubic-bezier(.3,.7,.3,1);
+  --ease-std: cubic-bezier(.4,0,.2,1);
+  --focus-ring: 2px solid var(--accent);
+}
+
+/* ---- 布局尺度：两条整栏抽屉的展开宽度 ----
+   改前 280px / 152px 在 CSS 里共 6 处硬编码（栏宽 + min-width + 动画期冻结宽），
+   调一次宽度要同步好几处。JS 侧本来就不硬编码：web/js/app-rail.js 的 mainW、
+   web/js/components/rpcollapse.js 的 panelW 都是运行时读 body.offsetWidth 记住的，
+   所以只改这两个变量，两条抽屉的行程会自己跟着变。
+   由 tools/_layout_tokens.js 静态锁住：CSS 的 width/min-width 声明里不许再出现裸值。 */
+:root {
+  --sidebar-w: 280px;
+  --rp-w: 152px;
+}
+
+/* ---- 层级阶梯：跨组件浮层的全局入口 ----
+   改前 15 档数字散在 15 个 CSS 里（60/70/80/81/90/92/95/96/97 ...），
+   login.css 开头甚至要专门写一段注释解释「300 比谁高」，加一层得回头翻全部文件。
+   **数值一个都没改**：改数值会动真实层叠顺序，需要逐个浮层人工验，不在这轮授权内；
+   这里只把魔法数字换成有名字的档位，并把相对次序一次写清。
+   组件内部 / 起始页独立文档的局部层级不塞进全局档位，改在声明所在规则内定义
+   同名空间的 --z-* 局部变量；tools/_layout_tokens.js 会校验其作用域与改前数值。
+   CSS 的 z-index 声明不许再出现裸数字、calc、fallback 或未定义变量。 */
+:root {
+  --z-inner: 2;        /* 组件内部小层（右键弹层里的 pick 列表） */
+  --z-rail: 60;        /* 右栏 / 标题栏底层 */
+  --z-panel: 70;       /* 下拉面板 / 面包屑 / 底部动作条 */
+  --z-gd-scrim: 80;    /* 园丁抽屉的压暗层 */
+  --z-gd: 81;          /* 园丁抽屉本体，必须紧贴在压暗层之上 */
+  /* 桌宠：必须高过抽屉遮罩(80)。遮罩是 inset:0 + pointer-events:auto，
+     低于它时桌宠点不到、双击收不起来（2026-11-21 搬入时定的层级，见 css/pet.css）。
+     2026-11-21 21:xx 改：原刻意低于设置遮罩(90)让位，但用户反馈「调设置时看不到她」，
+     提到 93 —— 高于设置遮罩(90)与拖拽层(92)、低于右键菜单(95)，设置开着她仍在场可点。 */
+  --z-scope: 90;       /* 设置遮罩 / 园丁范围选择 */
+  --z-drag: 92;        /* 拖拽跟随层：高于面板、低于右键菜单 */
+  --z-pet: 93;         /* 桌宠：高于设置遮罩，调设置时仍可见可点 */
+  --z-menu: 95;        /* 右键菜单本体 */
+  --z-dialog: 96;      /* 从菜单里再开的对话框 */
+  --z-audit: 97;       /* 附件对账面板，压在对话框之上 */
+  --z-toast: 100;
+  --z-lightbox: 110;
+  --z-ghost: 200;      /* 拖拽幽灵 */
+  --z-login: 300;      /* 登录门禁：盖住除粒子特效外的一切 */
+  --z-fx: 400;         /* 星标粒子，永远最上 */
+}
+
+/* ---- 减少动态效果：全局兜底 ----
+   50 个 CSS 里只有 10 个自己写了 prefers-reduced-motion 块，另外 14 个带
+   transition / animation 的文件（content / ctxmenu / lightbox / gardener /
+   featurelist / settings-widgets / sidebar ...）在系统开启「减少动态效果」时照播。
+   这里一刀切补齐，组件里已有的 localized 块继续优先（它们写的是
+   transition/animation: none，即 -property: none，本规则只改 duration，不冲突）。
+
+   用 .01ms 而不是 0s / none：让 transitionend / animationend 仍会派发、终态仍会落定，
+   免得有脚本在等事件时悬挂。共用动画层（web/js/components/inlineanim.js 的
+   motionOK）本来就在第一步走即时落定，不依赖这条兜底。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

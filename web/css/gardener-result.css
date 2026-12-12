@@ -1,0 +1,118 @@
+﻿/* 园丁抽屉（AI 助手）— 结果卡与撤销
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* ---------------- 按钮 ---------------- */
+.gd-btn {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gd-btn:hover {
+  background: var(--hover);
+}
+
+.gd-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.gd-btn.primary:hover {
+  filter: brightness(.96);
+}
+
+.gd-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.gd-btn.ghost {
+  background: none;
+  color: var(--muted);
+}
+
+/* ---------------- 结果卡 ---------------- */
+.gd-result {
+  margin-top: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.gd-result-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+
+.gd-result-head .ok {
+  color: #2e9f68;
+}
+
+.gd-result-head .warn {
+  color: var(--danger);
+}
+
+.gd-result-body {
+  padding: 9px 11px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.gd-skip-note {
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: var(--faint);
+  line-height: 1.55;
+}
+
+.gd-result-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px 10px;
+  flex-wrap: wrap;
+}
+
+.gd-info {
+  margin: 8px 11px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.65;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.gd-info summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 11px;
+  outline: none;
+}
+
+.gd-info[open] summary {
+  margin-bottom: 5px;
+}
+
+.gd-info b {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  margin: 6px 0 3px;
+}
+

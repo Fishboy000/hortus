@@ -1,0 +1,97 @@
+/* 设置 → 登录：密码表单与背景预览。只作用于本页类名，不动其它分页。 */
+
+.settings .set-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.settings .set-login-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings .set-login-key {
+  flex: none;
+  width: 76px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settings .set-login-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.settings .set-login-input:focus {
+  border-color: var(--accent);
+}
+
+.settings .set-login-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settings .set-login-actions .btn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.settings .set-login-actions .set-hint {
+  margin-top: 0;
+}
+
+/* 预览回答的是「这张图长什么样」，不是「登录页怎么裁它」。
+   曾经是固定 108px 高 + object-fit:cover，等于把 3:2 的壁纸上下各切掉一条，
+   根本看不出原图全貌（用户反馈的就是这个）。
+   现在：宽高都 auto，只给 max-width/max-height 兜住，图片按原比例缩到框里，
+   一像素不裁；横图自然铺满宽度，竖图被压到 260px 高居中。
+   框子高度随图走（min-height 只用于「未设置」那行文字的定高）。
+   登录页那层仍是 cover 铺满窗口（login.css 的 .lg-photo），两者刻意不同。 */
+.settings .set-login-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 108px;
+  padding: 0;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.settings .set-login-thumb {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+
+.settings .set-login-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settings .set-login-thumb[hidden],
+.settings .set-login-empty[hidden] {
+  display: none;
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-accent="cyan">
+<head>
+<meta charset="utf-8">
+<title>知识图谱 · 真实代码底板</title>
+<link rel="stylesheet" href="web/css/tokens.css">
+<link rel="stylesheet" href="web/css/base.css">
+<link rel="stylesheet" href="web/css/layout.css">
+<link rel="stylesheet" href="web/css/graph.css">
+<link rel="stylesheet" href="web/css/ctxmenu.css">
+<link rel="stylesheet" href="web/css/ctxmenu-dialogs.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <div id="view-edit" hidden>
+    <div class="demo-back">
+      <p>底板不含笔记编辑区，只搬了图谱。</p>
+      <button id="demoReopen">回到图谱</button>
+    </div>
+  </div>
+  <div class="view" id="view-graph" style="display:none" hidden>
+    <div class="gv-bar">
+      <input id="gvSearch" placeholder="搜索节点名…" autocomplete="off" spellcheck="false">
+      <button id="gvFit" data-gv="fit" title="解除固定、重新分布，收敛后自动固定并适配">重置视图</button>
+      <button id="gvLegend" data-gv="legend">图例</button>
+      <button id="gvStar" data-gv="star" title="只看星标节点">只看星标</button>
+      <button id="gvClose" data-gv="close">返回笔记</button>
+      <span class="gv-grow"></span>
+      <span class="gv-count" id="gvCount"></span>
+    </div>
+    <div class="gv-notice" id="gvNotice" hidden></div>
+    <div id="graphCanvas"></div>
+    <aside id="graphDetail" hidden></aside>
+  </div>
+  <div id="hovercard"></div>
+  <div id="toast"></div>
+
+  <script src="vendor/d3.v7.min.js"></script>
+  <script src="web/js/ui.js"></script>
+  <script src="web/js/icons.js"></script>
+  <script src="data.js"></script>
+  <script src="stubs.js"></script>
+  <script src="web/js/components/graphdraw.js"></script>
+  <script src="web/js/components/graphrender.js"></script>
+  <script src="web/js/components/graphexpand.js"></script>
+  <script src="web/js/components/graphpanel.js"></script>
+  <script src="web/js/components/ctxmenu.js"></script>
+  <script src="web/js/components/ctxmenu-dialog.js"></script>
+  <script src="web/js/components/ctxmenu-graph.js"></script>
+  <script src="web/js/views/graph.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

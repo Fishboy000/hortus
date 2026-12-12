@@ -1,0 +1,107 @@
+/* 桌宠 · 快速跳转弹层（pet-quick.js）：花朵菜单「快速跳转」瓣弹出的节点列表。
+   外壳复用 ctxmenu-dialogs.css 的 .ctxdlg —— 定高只写根类、body 自带 flex:1 滚动，
+   配色全走主题变量（--panel/--line/--accent），青紫金切换自动跟随，不写死色值。
+   拖拽的 ghost / 让位口径与 featurelist.css 对齐，只把类名前缀换成 qn-。 */
+
+.ctxdlg.qn-dlg { width: 320px; }
+
+/* 列表：主体可滚轮滑动，ctxdlg-body 已经是滚动区，这里只管行 */
+.qn-list { display: flex; flex-direction: column; gap: 5px; }
+
+.qn-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--text);
+  cursor: grab;
+  user-select: none;
+}
+.qn-row:active { cursor: grabbing; }
+.qn-row:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+.qn-idx {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+}
+.qn-grip {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: -2px;
+  color: var(--faint);
+}
+.qn-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qn-name.qn-dead { color: var(--faint); font-style: italic; }
+
+.qn-del {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid transparent;          /* 预留 1px，hover 上描边不撑大 */
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: background .15s, color .15s, border-color .15s;
+}
+/* 悬停高亮成淡红玻璃小方块：底色从 --danger 派生半透明（深浅主题自动跟随），
+   红色描边 + × 变红；backdrop-filter 借一层背景模糊做玻璃质感，不支持时也有半透明红兜底。 */
+.qn-del:hover {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 42%, transparent);
+  color: var(--danger);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* 添加按钮：纯 + 号小方块（文字已去掉），主题主色由 .btn.primary 给出 */
+.qn-dlg [data-add] {
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* ---------- 拖拽（对齐 featurelist.css 的 ft-* 口径） ---------- */
+body.qn-dragging { user-select: none; cursor: grabbing; }
+body.qn-dragging .qn-row { pointer-events: none; }
+.qn-row.qn-lift { visibility: hidden; }
+.qn-sorting .qn-row { transition: transform .18s cubic-bezier(.25, 1.35, .45, 1); }
+
+.qn-ghost {
+  position: fixed;
+  z-index: var(--z-ghost);
+  margin: 0;
+  pointer-events: none;
+  background: var(--panel);
+  outline: 1px solid var(--accent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  transform: scale(1.02);
+  cursor: grabbing;
+}
+.qn-ghost.qn-settle {
+  transition: top .19s cubic-bezier(.2, .8, .2, 1), left .19s cubic-bezier(.2, .8, .2, 1),
+              transform .19s cubic-bezier(.2, .8, .2, 1), box-shadow .19s;
+  transform: scale(1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}

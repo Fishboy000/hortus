@@ -1,0 +1,183 @@
+/* 左树拖拽的视觉层：源行淡出、幽灵行、插入线、落点提示。
+   元素都是在拖动开始时动态插进 .td-layer 的，不拖的时候这套样式一条都不命中。 */
+
+/* ---------------- 拖动中的全局态 ---------------- */
+body.td-dragging,
+body.td-dragging .node,
+body.td-dragging .att-item,
+body.td-dragging .crumb {
+  cursor: grabbing;
+}
+
+body.td-dragging {
+  user-select: none;
+}
+
+/* 落在非法目标上：比 grabbing 优先，指针直接说「不许放」 */
+body.td-no-drop,
+body.td-no-drop .node,
+body.td-no-drop .crumb {
+  cursor: not-allowed;
+}
+
+/* 被拖的那一行留在原位当锚点，淡下去 */
+.node.td-src {
+  opacity: .45;
+}
+
+/* 成为子项的目标：整行高亮 + 一圈细描边 */
+.node.td-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.node.td-into:hover {
+  background: var(--accent-soft);
+}
+
+/* 面包屑当落点：附件组只画当前层，往上一层在树里没有行，路径条是它唯一的出口。
+   高亮比节点行轻一档：它本来就窄，描边再重会糊成一团 */
+.crumb.td-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+/* 当前层也能当落点：正文附件区里归属在更深一层的卡片，往上传就是「升到本层」。
+   .crumb.current 自带 cursor:default 与 hover 无背景，优先级比上面这条高，得单独压回来 */
+.crumb.current.td-into,
+.crumb.current.td-into:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+  cursor: grabbing;
+}
+
+/* ---------------- 跟随指针的那一层 ---------------- */
+.td-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drag);                 /* --z-drag：高于 --z-panel(70)，低于 --z-menu(95) */
+  pointer-events: none;
+}
+
+/* 幽灵行：克隆出来的节点行，跟着指针走。宽度由 JS 按源行量出来 */
+.td-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+  opacity: .92;
+}
+
+/* 从正文附件区拖出来的卡片：幽灵行已经脱离 .md-attach，卡片内部排版要自带一份
+   （.md-attach .att-item 那套选择器在 .td-layer 里一条都不命中） */
+.td-ghost.att-item {
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.td-ghost.att-item img,
+.td-ghost.att-item video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+/* 克隆出来的卡片里角标也在，脱离 .md-attach 后同样要自带定位 */
+.td-ghost.att-item .att-play {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.td-ghost.att-item .att-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--bg);
+}
+
+.td-ghost.att-item .att-name {
+  padding: 5px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 整组拖拽时贴在幽灵行右端的小徽标：「3 项」 */
+.td-count {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* 插入线：两端对齐目标行那一级的缩进，右端带一个小圆点 */
+.td-line {
+  position: absolute;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  opacity: 0;
+}
+
+.td-line.on {
+  opacity: 1;
+}
+
+.td-line::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* 落点提示：空字符串时不占视觉，有字才浮出来 */
+.td-hint {
+  position: absolute;
+  max-width: 240px;
+  padding: 3px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #fff;                 /* 压在 accent 底色上，浅色/深色主题都是白字 */
+  background: var(--accent);
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+}
+
+.td-hint:not(:empty) {
+  opacity: .96;
+}
+
+/* 「移到上一级」这类要说明去向的提示，允许宽一点 */
+.td-hint.wide {
+  max-width: 300px;
+}

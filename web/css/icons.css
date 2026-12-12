@@ -1,0 +1,45 @@
+/* 统一线条图标（方案 A）
+   规格：24×24 网格、纯描边无填充、1.5 线宽、圆头圆角。
+   颜色一律跟随 currentColor —— 灰 / 主题色 / 危险色都由外层决定，
+   图标本身不写死颜色，因此线间空隙就是页面背景，天然镂空。
+   尺寸由生成时写进 <svg> 的 width / height 决定（不在这里写死），
+   调用方给多少就渲染多少，避免出现「写了 ic-19 却没有这条规则」的回落。 */
+.ic {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.16em;
+  overflow: visible;
+}
+
+/* 静态占位：撑住图标尺寸但不多占行高，和汉字基线对齐 */
+[data-icon] {
+  display: inline-block;
+  line-height: 0;
+  vertical-align: -0.18em;
+}
+
+/* 动作条按钮：图标和汉字按中心线对齐（.sact-btn 已改 flex 居中，见 sidebar-foot.css）。
+   通用占位靠 line-height:0 + vertical-align:-0.18em 撑盒，里面 .ic 又叠一层
+   -0.2em；两次偏移把笔画推到文字中心下方约 4px，且 plus / trash 的笔画占格不同
+   会让两个图标看起来一大一小。这里让占位自身成为 flex 容器、svg 变 block，
+   彻底消掉基线偏移；其它位置的图标仍走上面的通用规则。 */
+.sact-btn > [data-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.sact-btn .ic {
+  display: block;
+  vertical-align: baseline;
+}
+
+.tb-icon .ic {
+  vertical-align: -0.2em;
+}

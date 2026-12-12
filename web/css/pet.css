@@ -1,0 +1,284 @@
+/* 桌宠「深深」— 从 pet-demo/fish-demo 样机搬入正式界面（2026-11-21）
+   素材：web/assets/pet/（15 段 webm + knock24.png 帧序列 + click.wav）
+   行为手册：docs/04-模块手册/桌宠.md
+
+   ★ 盒子的口径（与样机不同的唯一一处结构改动）
+   样机是 150x84 一个盒子，「角色」只占其中 51.6x65.6（26.9%），另外 73% 是空白却照样
+   吃鼠标事件 —— 放进正文区右下方就是一块点不到字、选不中文字的死区（实测见
+   _pet_bbox_probe）。所以正式版把盒子收到 52x66，<video> 仍按 150x84 定位、用负偏移
+   把角色对齐进盒子。
+   注意：不能只改盒子，`object-fit:contain` 的缩放比是按盒子算的 —— 盒子收到 52 宽时
+   角色会从 63.6px 缩到 29px。video 保持 150x84 就是为了让缩放比不变。
+   同理 transform-origin 也变了：样机是「50% 100%」，这里必须是角色自己的
+   「水平中心 74.9px / 脚底 78.4px」（相对 video 左上角），否则镜像和 Q 弹都会绕着
+   盒子中心转，角色会横跳。 */
+
+.pet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 66px;
+  z-index: var(--z-pet);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: none;          /* 位移全部由 JS 逐帧写 left/top，CSS 过渡会和 rAF 抢 */
+  transform-origin: 0 0;     /* 「桌宠尺寸」用容器 scale 等比缩放：锚在左上角，
+                                left/top 仍是视觉左上角，pet-mount 的落点/拖拽坐标不用改 */
+}
+
+.pet.dragging {
+  cursor: grabbing;
+}
+
+/* video 比盒子大：多出来的部分是透明像素，只为了保住 object-fit 的缩放比。
+   非 100% 宽高 + 负偏移 = 把「角色」而不是「整帧」对齐到盒子里。 */
+.pet video,
+.pet canvas {
+  position: absolute;
+  left: -49.6px;
+  top: -12.4px;
+  width: 150px;
+  height: 84px;
+  object-fit: contain;
+  transform-origin: 74.9px 78.4px;   /* 角色水平中心 / 脚底（1440 宽下实测 bbox 49.6~100.2 / 13.8~78.4） */
+  will-change: transform;            /* 镜像与单击 Q 弹共用这一条 transform，见 pet-motion.js::applyXform */
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(40, 60, 45, .2));
+}
+
+/* 设置 → 桌宠的「显示桌宠」开关：关掉整个隐藏（display:none 连点击都收不到，
+   拖拽/双击一并失效 —— 想找回就去设置页开）。is-off 由 pet-prefs.apply() 切。 */
+.pet.is-off {
+  display: none;
+}
+
+/* 帧序列播放器（敲击收窗那 19 帧不连续，只能按 rAF 换格，不能 seek）：
+   与 video 同位置同尺寸同 transform，播完立刻藏起来交还 video。 */
+.pet canvas {
+  display: none;
+}
+
+/* 悬停提示已删（用户 17:41）：鼠标停在桌宠上不再跳出任何文字，
+   原来 .hint 的定位/呼吸样式一并去掉，别留一条没人用的规则。 */
+
+/* ---- 气泡：青雾毛玻璃（用户 2026-11-21 23:38 定稿「青雾玻璃」）----
+   ★ 不要尾巴。归属改由「水平居中在她正上方 + 从下往上浮起」建立：
+     尖角一做描边，在模糊的边缘上会显得硬，反而破坏玻璃质感。
+   ★ 配色全部从 --accent 派生，不再写死蓝色：换主题 / 换色调（青紫金）
+     气泡自己跟着走。深浅两档只改玻璃的明度与高光强度。
+   ★ 深色不能用深色填充（会和 #1e2129 融成一片、看着像没画），
+     要用半透明「亮灰」把那一块提亮，才浮得起来。 */
+.pet {
+  --accent-rgb: 143, 131, 248;      /* 默认紫（深色档），下面按主题/色调覆盖 */
+  --gla-bg: 92, 102, 118;           /* 玻璃基色（深色：亮灰） */
+  --gla-a: .18;                     /* 基色不透明度 */
+  --gla-brd: .28;                   /* accent 描边透明度 */
+  --gla-glow: .16;                  /* accent 外发光 */
+  --gla-hi: .18;                    /* 顶部内高光 */
+  --gla-sh: .34;                    /* 投影 */
+  --gla-blur: 16px;
+  --gla-sat: 150%;
+  --gla-mine-brd: 255, 255, 255;    /* 我的气泡：中性描边，不掺 accent */
+  --gla-mine-brd-a: .16;
+}
+html[data-theme="light"] .pet {
+  --accent-rgb: 108, 92, 231;
+  --gla-bg: 255, 255, 255;          /* 浅色：白雾 */
+  --gla-a: .62;
+  --gla-brd: .24;
+  --gla-glow: .10;
+  --gla-hi: .9;
+  --gla-sh: .12;
+  --gla-mine-brd: 40, 40, 40;
+  --gla-mine-brd-a: .12;
+}
+/* 色调覆盖：必须排在 light / dark 之后，同优先级靠后者胜出 */
+html[data-accent="cyan"] .pet { --accent-rgb: 10, 111, 122; }
+html[data-accent="gold"] .pet { --accent-rgb: 138, 90, 0; }
+html[data-theme="dark"] .pet { --accent-rgb: 143, 131, 248; }
+html[data-theme="dark"][data-accent="cyan"] .pet { --accent-rgb: 79, 209, 197; }
+html[data-theme="dark"][data-accent="gold"] .pet { --accent-rgb: 240, 200, 96; }
+
+/* 玻璃层：三条气泡共用（她的短句 / 我的输入 / 她的回执） */
+.pet .bubble,
+.pet .mine-bubble,
+.pet .her-bubble {
+  background:
+    linear-gradient(rgba(var(--accent-rgb), .10), rgba(var(--accent-rgb), .10)),
+    rgba(var(--gla-bg), var(--gla-a));
+  border: 1px solid rgba(var(--accent-rgb), var(--gla-brd));
+  border-radius: 13px;
+  color: var(--text);
+  -webkit-backdrop-filter: blur(var(--gla-blur)) saturate(var(--gla-sat));
+  backdrop-filter: blur(var(--gla-blur)) saturate(var(--gla-sat));
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, var(--gla-sh)),
+    0 0 14px rgba(var(--accent-rgb), var(--gla-glow)),
+    inset 0 1px 0 rgba(255, 255, 255, var(--gla-hi));
+}
+
+/* 她的短句气泡：贴在头顶，多行时向上长（bottom 锚定），4 行封顶。
+   pointer-events:none，不能挡住背后的正文。
+   `width: max-content` 是必须的：绝对定位元素的 shrink-to-fit 上限是「包含块宽度 −
+   left」，而 .pet 只有 52px、left:50% 又占掉一半 → 可用宽度只剩 26px，每个字各占一行
+   （用户 23:41 报的「竖排」就是这个，不是字体或宽度写错了）。加 max-content 让它先按
+   一句话的自然宽度排，再由 max-width 夹住换行。 */
+.pet .bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  width: max-content;
+  max-width: 168px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: var(--z-inner);
+}
+
+.pet .bubble.show {
+  animation: bubble-in .3s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+
+/* 追鼠标途中说的话（`say(text, ms, 'run')`）：她在全速跑，气泡跟着一起飞，
+   10.5px 那几个字根本读不出来（用户 11-23 报「字又小看不清」）。
+   只放大字号与宽度、加一点字距，位置/配色/动效都不动 —— 还是同一颗气泡。 */
+.pet .bubble.run {
+  font-size: 12.5px;
+  max-width: 210px;
+  padding: 4px 9px;
+  letter-spacing: .2px;
+}
+
+/* 从下往上浮起 + 轻微过冲，替代原来的「啵」弹入（玻璃不适合大幅缩放） */
+@keyframes bubble-in {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(5px) scale(.93); }
+  65%  { opacity: 1; transform: translateX(-50%) translateY(-1px) scale(1.015); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* ---- 吩咐框：点花瓣弹出的头顶小框（不是 AI 助手那种长对话）----
+   拆成「我的气泡（中性玻璃）」在上 +「她的回执（accent 玻璃）」在下，
+   两条都不带尾巴，靠颜色与圆角方向区分归属。
+   .order-box 只是透明定位容器，place() 量它的 rect 做夹取 / 上下翻转。 */
+.pet .order-box {
+  --z-pet-order: calc(var(--z-inner) + 2);
+  position: absolute;
+  left: 50%;
+  top: -84px;
+  transform: translateX(-50%);
+  width: 184px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: var(--z-pet-order);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s;
+}
+.pet .order-box.show { opacity: 1; pointer-events: auto; }
+
+/* 我的气泡：一行输入框；提交后输入行隐去，换成那句已说的话。
+   中性玻璃（描边不掺 accent），和她的明显分开。
+   不带发送按钮也不带用法提示：回车即发，少两样东西更像「小声嘀咕一句」。 */
+.pet .mine-bubble {
+  position: relative;
+  box-sizing: border-box;
+  padding: 6px 8px 5px;
+  background:
+    linear-gradient(rgba(255, 255, 255, .04), rgba(255, 255, 255, .04)),
+    rgba(var(--gla-bg), calc(var(--gla-a) + .06));
+  border-color: rgba(var(--gla-mine-brd), var(--gla-mine-brd-a));
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, var(--gla-sh)),
+    inset 0 1px 0 rgba(255, 255, 255, var(--gla-hi));
+  transform-origin: 50% 100%;
+  animation: bubble-in-flat .28s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+
+/* 她的回执：accent 玻璃，默认藏，有回执才冒出来；4 行封顶。
+   display 从 none 切到 -webkit-box，line-clamp 才能生效。 */
+.pet .her-bubble {
+  display: none;
+  position: relative;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  word-break: break-word;
+  transform-origin: 50% 100%;
+}
+.pet .her-bubble.show {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  animation: bubble-in-flat .3s cubic-bezier(.34, 1.4, .64, 1) both;
+}
+@keyframes bubble-in-flat {
+  0%   { opacity: 0; transform: translateY(4px) scale(.95); }
+  100% { opacity: 1; transform: none; }
+}
+/* 失败回执：降低不透明度，和正常回执区分（不换色，玻璃里红色会脏） */
+.pet .her-bubble.bad { opacity: .72; }
+
+.pet .order-row { display: flex; align-items: center; gap: 6px; }
+.pet .order-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 11px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.pet .order-input::placeholder { opacity: .5; }
+/* 提交后「我的气泡」从输入框切成一句话：隐去输入行，露出这句（4 行封顶） */
+.pet .order-said {
+  display: none;
+  font-size: 10.5px;
+  line-height: 1.45;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.pet .mine-bubble.said .order-row { display: none; }
+.pet .mine-bubble.said .order-said { display: -webkit-box; }
+/* 转发时「想想…」：尾部三个点依次跳，区别于普通回执 */
+.pet .her-bubble.thinking::after { content: "…"; animation: order-dots 1.2s steps(4, end) infinite; }
+@keyframes order-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+
+/* ---- 只在「笔记编辑 / 知识图谱」两个标签页显示 ----
+   「浏览器」标签页里那块网页是 Tk 里的原生 WebView2 子控件，永远铺在应用页 HTML 之上
+   （见 app/platform/browser_tabs.py::_place_all），HTML 写的桌宠一定被它盖住；
+   AI 抽屉打开时它也只是收窄到左侧（set_dock），不会压到应用页下面。
+   所以直接隐藏，别留一个「看不见但还在动」的幽灵。
+
+   挂「状态」而不是挂 switchTab：切换标签页有四条路径（app-tab.switchTab、app.js::syncTabs、
+   views/browser.js::claimView、views/graph.js::close），挂事件必漏 —— 与 .tab-pill 同口径。 */
+body:has(.tab[data-tab="browser"].active) .pet {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 内核不支持 :has() 时（WebView2 运行时过旧）不做隐藏：最坏结果只是桌宠被网页盖住，
+   比「靠 JS 监听漏了某条路径、桌宠在某个 tab 鬼影一样浮着」安全。 */

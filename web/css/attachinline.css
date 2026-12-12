@@ -1,0 +1,159 @@
+/* 树内当前层附件组（跟 currentId，子节点在前、组在后；
+   收起只露 5 行，铺开后组内滚动；过滤词在场时收起也全露，保证搜得到） */
+.att-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.att-group.collapsed .att-rows {
+  display: none;
+}
+
+/* 内部滚动：层里附件再多也不把树撑长，↑↓ 会自动把行滚进视野 */
+.att-rows {
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 收起：第 6 行起不显示（过滤时让位，匹配项才看得见） */
+.att-rows.folded:not(.has-q) > :nth-child(n+6) {
+  display: none;
+}
+
+/* 展开/收起动画期（inlineanim 挂的 .tree-anim）让内部滚动让位给高度裁切：
+   否则 overflow-y:auto 会先冒出一条滚动条，动画看着像在抖。两处都是 0,2,0，压得住上面的 .att-rows */
+.att-rows.tree-anim {
+  overflow: hidden;
+}
+
+.att-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.att-group-head:hover {
+  background: var(--hover);
+}
+
+.att-group-head .chev {
+  width: 14px;
+  flex: none;
+  font-size: 10px;
+  color: var(--faint);
+  text-align: center;
+}
+
+.att-group-head .gcount {
+  font-weight: 500;
+  color: var(--faint);
+}
+
+/* 「显示全部 / 收起」：小胶囊，跟组头一行 */
+.att-group-head .att-showall {
+  margin-left: 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.att-group-head .att-showall:hover {
+  background: var(--accent-soft);
+}
+
+.att-group.collapsed .att-showall {
+  display: none;
+}
+
+/* 行沿用 .node（↑↓ / 过滤都用它），只覆盖内边距与间距 */
+.node.att-inline-row {
+  gap: 8px;
+  padding: 5px 6px;
+}
+
+.node.att-inline-row.dead {
+  opacity: .55;
+}
+
+.att-more-row {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.att-more-row:hover {
+  background: var(--accent-soft);
+}
+
+/* ---------------- 当前层「引用」组 ----------------
+   与附件组同构（组头复用 .att-group-head），只列 referenced_node_ids——
+   右键「添加到其他列表（引用）」挂进来的节点；正文 [[双链]] 不在这里成行。
+   行内不换图标、只多一个行尾小签，与同层文章拉齐观感。 */
+.ref-group {
+  margin-top: 4px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.ref-group.collapsed .ref-rows {
+  display: none;
+}
+
+.ref-rows {
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* 收起：第 6 行起不显示（过滤时让位，匹配项才看得见） */
+.ref-rows.folded:not(.has-q) > :nth-child(n+6) {
+  display: none;
+}
+
+/* 与附件组同一条：动画期收起内部滚动，只让高度过渡说话 */
+.ref-rows.tree-anim {
+  overflow: hidden;
+}
+
+/* 组头只做一条轻分隔：字号与字重都降下来，不抢上面子项的注意力 */
+.ref-group-head {
+  padding: 3px 8px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+
+.ref-group-head .gcount {
+  font-weight: 500;
+}
+
+/* 引用行不覆盖 .node 的间距与内边距：和树行同高、同缩进、同悬停 */
+.node.ref-inline-row .ref-tag {
+  margin-left: 4px;
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.5;
+}

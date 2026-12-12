@@ -1,0 +1,99 @@
+﻿/* 园丁抽屉（AI 助手）— 能力面板
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* ---------------- 能力面板（默认收起） ---------------- */
+.gd-cap-wrap {
+  position: relative;
+  flex: none;
+}
+
+.gd-cap-btn {
+  font-size: 15px;
+}
+
+.gd-cap-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 352px;
+  max-width: calc(100vw - 32px);
+  max-height: min(70vh, 520px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+  z-index: var(--z-menu);
+  display: none;
+  text-align: left;
+}
+
+.gd-cap-pop.show {
+  display: block;
+}
+
+.gd-cap-head {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gd-cap-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gd-cap-sec {
+  padding: 8px 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.gd-cap-head + .gd-cap-sec {
+  border-top: none;
+}
+
+.gd-cap-sec h4 {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gd-cap-sec h4 .pill {
+  font-size: 9px;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 0 5px;
+  line-height: 14px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.gd-cap-sec h4 .pill.read {
+  color: #2e9f68;
+  border-color: rgba(46, 159, 104, .35);
+}
+
+.gd-cap-sec h4 .pill.write {
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.gd-cap-row {
+  display: flex;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text);
+  line-height: 1.55;
+  padding: 2px 0;
+}
+
+.gd-cap-row .ico {
+  width: 14px;
+  flex: none;
+}
+

@@ -1,0 +1,149 @@
+/* 起始页背景抽屉 · 列表行、缩略图、拖拽幽灵（自 start-backgrounds.css 按职责拆出）。 */
+/* 视频封面抽帧成功后塞进来的 <img>：grid 会把它当居中 item，显式铺满整槽 */
+.wall-thumb.is-video img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.wall-thumb.is-video::after {
+  --z-start-wall-thumb-badge: 1;
+  content: "▶";
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  z-index: var(--z-start-wall-thumb-badge);
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .34);
+  font-size: 9px;
+}
+
+.wall-row-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wall-row-copy b {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-row-copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--drawer-muted);
+  font-size: 11px;
+}
+
+.wall-current-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--drawer-accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 400;
+  vertical-align: 1px;
+}
+
+/* 序号 + 拖拽手柄（照「设置 → 功能区」的 .ft-lead）：序号就是轮换顺序，
+   悬停时换成 ⠿ 告诉用户这行能拖。行尾那三个按钮已经撤掉，全进右键菜单。 */
+.wall-lead {
+  position: relative;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 18px;
+  cursor: grab;
+}
+
+.wall-lead:active {
+  cursor: grabbing;
+}
+
+.wall-idx,
+.wall-grip {
+  position: absolute;
+  inset: 0;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--drawer-muted);
+}
+
+.wall-grip {
+  display: none;
+  font-size: 13px;
+  letter-spacing: -1px;
+}
+
+.wall-row:hover .wall-idx {
+  display: none;
+}
+
+.wall-row:hover .wall-grip {
+  display: block;
+}
+
+.wall-list-tip {
+  padding: 0 2px 7px;
+  color: var(--drawer-muted);
+  font-size: 11px;
+}
+
+/* 拖拽中：源行原位占坑但隐身，幽灵行抽出跟随指针（与 .ft-lift / .ft-ghost 同口径） */
+body.wall-dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+
+body.wall-dragging .wall-row {
+  pointer-events: none;
+}
+
+.wall-row.is-lift {
+  visibility: hidden;
+}
+
+/* 让位动画：带一点回弹，行被「挤」开而不是瞬移 */
+.wall-list.is-sorting .wall-row {
+  transition: transform .18s cubic-bezier(.25, 1.35, .45, 1);
+}
+
+/* 幽灵行浮在页面（壁纸）之上，所以要用毛玻璃底而不是抽屉里那种半透明面板色，
+   否则透出壁纸会糊成一团、看不出拖的是哪一行。
+   起始页是独立文档、没有 tokens.css；--z-start-wall-ghost 只在本规则内取值 9，
+   刚好压过抽屉（8）、低于右键菜单（10），不新增无语义的全局档位。 */
+.wall-ghost {
+  --z-start-wall-ghost: 9;
+  position: fixed;
+  z-index: var(--z-start-wall-ghost);
+  margin: 0;
+  border-radius: 10px;
+  background: var(--drawer-bg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  transform: scale(1.02);
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.wall-ghost.is-settle {
+  transition: top .19s cubic-bezier(.2, .8, .2, 1), left .19s cubic-bezier(.2, .8, .2, 1),
+    transform .19s cubic-bezier(.2, .8, .2, 1), box-shadow .19s;
+  transform: scale(1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-list.is-sorting .wall-row,
+  .wall-ghost.is-settle {
+    transition: none;
+  }
+}

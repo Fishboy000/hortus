@@ -1,0 +1,64 @@
+/* 欢迎页矮窗口适配：固定一屏的配套规则，按窗口高度逐档收紧。
+   最近打开现在最多渲染 10 条、在列表内部滚动；这里只改可视窗口高度，
+   不再用 nth-child 把后面几条藏掉——条目上限变了，藏掉就真的看不到了。 */
+
+/* 一档：窗口回到 800px 上下，收紧上下留白和行间距。 */
+@media (max-height: 800px) {
+  .content-body.welcome-body {
+    padding-top: 18px;
+    padding-bottom: 24px;
+  }
+
+  .welcome-workbench {
+    padding: 28px 0 16px;
+  }
+
+  .welcome-actions {
+    margin-top: 18px;
+  }
+
+  .welcome-switch {
+    margin-top: 24px;
+  }
+
+  .welcome-recent {
+    --welcome-row-height: 64px;        /* padding 9 + 图标 30 + 文字行高 45 */
+  }
+
+  .welcome-recent-row {
+    padding: 9px 4px;
+  }
+
+  .welcome-stats {
+    margin-top: 16px;
+  }
+}
+
+/* 二档：720px 以下只露 4 条。 */
+@media (max-height: 720px) {
+  .welcome-recent {
+    max-height: calc(4 * var(--welcome-row-height));
+  }
+}
+
+/* 三档：660px 以下只露 3 条，并压小标题。 */
+@media (max-height: 660px) {
+  .welcome-recent {
+    max-height: calc(3 * var(--welcome-row-height));
+  }
+
+  .welcome-title {
+    font-size: 24px;
+  }
+
+  .welcome-subtitle {
+    line-height: 1.6;
+  }
+}
+
+/* 四档：600px 以下只露 2 条，避免统计行被裁掉。 */
+@media (max-height: 600px) {
+  .welcome-recent {
+    max-height: calc(2 * var(--welcome-row-height));
+  }
+}

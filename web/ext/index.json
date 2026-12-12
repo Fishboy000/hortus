@@ -1,0 +1,32 @@
+{
+  "tools": [
+    {
+      "id": "abracadabra",
+      "name": "魔曰加密",
+      "desc": "文本加密 / 解密，纯离线（第三方工具，需自取）",
+      "icon": "lock",
+      "entry": "/ext/abracadabra-guide/"
+    },
+    {
+      "id": "stats",
+      "name": "知识库统计",
+      "desc": "字数、节奏、结构、待处理",
+      "icon": "chart",
+      "entry": "/ext/stats/"
+    },
+    {
+      "id": "compress",
+      "name": "附件压缩",
+      "desc": "图片 / 视频瘦身，生成副本不动原件",
+      "icon": "toolbox",
+      "entry": "/ext/compress/"
+    },
+    {
+      "id": "music",
+      "name": "音乐管理",
+      "desc": "扫描本地音乐建曲库、整理歌单",
+      "icon": "mic",
+      "entry": "/ext/music/"
+    }
+  ]
+}

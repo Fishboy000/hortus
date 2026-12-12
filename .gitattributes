@@ -1,0 +1,28 @@
+# 换行口径：仓库一律存 LF，工作区按下面的规则检出。
+# 起因：core.autocrlf=true 只能管"新写的文件"，管不了已检出的存量——
+# 实测工作区有 197 个已跟踪文件是 CRLF，而索引里 0 个，说明口径已经漂了。
+# 规则写在仓库里比依赖每台机器的 git config 可靠：属性优先级高于 autocrlf。
+
+* text=auto eol=lf
+
+# Windows 原生脚本必须是 CRLF：cmd.exe 解析 .bat 的标签与续行时会因纯 LF 出错，
+# wscript 读 .vbs 同理（launch.vbs 的口径是 ASCII + CRLF）。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制：显式标出来，免得 text=auto 误判后试图转换。
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.webm binary
+*.mp4 binary
+*.mp3 binary
+*.wav binary
+*.zip binary
+*.db binary
+*.lnk binary

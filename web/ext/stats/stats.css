@@ -1,0 +1,197 @@
+/* 知识库统计页。颜色一律走 /css/tokens.css 的变量，深浅与色调跟随主界面。 */
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;
+     line-height:1.6;-webkit-font-smoothing:antialiased}
+/* 整页做成一根竖列：标题、标签条固定，待处理页拿走剩下的高度，
+   三块板就都能拉满并对齐。其余标签页内容多时照旧整页滚动（min-height 不封顶）。 */
+.page{max-width:1080px;margin:0 auto;padding:32px 32px 40px;
+      display:flex;flex-direction:column;min-height:100vh}
+/* 待处理页：高度必须定死，否则 .page 被三列内容撑高，flex:1 就没有「剩余空间」可分，
+   列内滚动条永远不出现（实测列高被撑到 1391px、页面整页滚 800px）。 */
+body.td-on .page{height:100vh;min-height:0}
+.hd,.tabbar,.pane{flex:none}
+
+/* ---------- 头部 ---------- */
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+.hd h1{font-size:20px;font-weight:500}
+.hd .sub{margin-top:4px;font-size:12px;color:var(--muted)}
+.hd-side{display:flex;align-items:center;gap:8px;flex:none;margin-top:4px}
+.stamp{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:8px;
+       padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ghost{padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+       color:var(--muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
+       min-width:64px;text-align:center;transition:color .16s,border-color .16s,background .16s}
+.ghost:hover{color:var(--text);background:var(--hover)}
+.ghost:disabled{opacity:.5;cursor:default}
+
+/* ---------- 标签条 ----------
+   ⛔ padding 与 .pill 的 left/top 必须保持 3px：stats.js 用 btn.offsetLeft-3 定位滑块，
+   改这里不改 JS 会让 pill 错位。只调整视觉属性。 */
+.tabbar{display:inline-grid;grid-auto-flow:column;grid-auto-columns:auto;gap:2px;
+        padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+        position:relative;margin-bottom:24px;align-self:flex-start}
+.tabbar .pill{position:absolute;left:3px;top:3px;height:calc(100% - 6px);border-radius:6px;
+              background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06);pointer-events:none;
+              transition:translate .16s,width .16s}
+.tab{position:relative;padding:8px 16px;border:none;background:transparent;border-radius:6px;
+     font-family:inherit;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;
+     transition:color .16s}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);font-weight:500}
+
+.pane{display:none}
+.pane.on{display:block;animation:fade .16s ease-out}
+@keyframes fade{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+
+/* ---------- 卡片 / 面板 ---------- */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-family:var(--font-mono);font-size:24px;font-weight:500;margin-top:8px;
+         font-variant-numeric:tabular-nums}
+.card .v small{font-size:12px;color:var(--muted);font-family:var(--font-sans);margin-left:4px}
+.card .u{font-size:12px;color:var(--muted);margin-top:4px}
+
+.sec{margin-top:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cap{font-size:12px;color:var(--muted);margin-bottom:12px}
+.cap span{color:var(--faint);margin-left:8px}
+.cap-sw{display:flex;align-items:center;gap:16px}
+.cap-sw>span:first-child{flex:1}
+
+/* 结论块靠表面抬升区分，不再用 accent 左边框抢亮处 */
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+         padding:16px 20px;font-size:13px;color:var(--muted);line-height:1.8}
+.verdict b{color:var(--text);font-weight:500}
+.verdict.sm{font-size:12px;margin:16px 0 0;line-height:1.75}
+.facts{display:flex;flex-direction:column;gap:0}
+.fact{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.fact:first-child{padding-top:0}
+.fact:last-child{border-bottom:none;padding-bottom:0}
+.fact .i{font-family:var(--font-mono);font-size:12px;color:var(--faint);flex:none;padding-top:1px;
+         font-variant-numeric:tabular-nums}
+.fact .b{color:var(--text)}
+.fact .m{color:var(--muted);font-size:12px;margin-top:2px}
+
+/* ---------- 横条 ----------
+   数据图表是这一页唯一的亮处：填充走 accent、轨道走中性；数值不再用 opacity 弱化。 */
+.bars{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:104px 1fr 96px;align-items:center;gap:12px;font-size:13px}
+.row .nm{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .track{display:block;height:16px;background:var(--hover);border-radius:4px;overflow:hidden}
+.row .fill{display:block;height:100%;background:var(--accent);border-radius:4px;
+           transition:width .16s}
+.row .v{font-family:var(--font-mono);font-size:12px;color:var(--muted);text-align:right;
+        white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .v i{color:var(--faint);font-style:normal;margin-left:8px}
+
+/* ---------- 开关 ---------- */
+.sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+    cursor:pointer;user-select:none;font-weight:400}
+.sw input{appearance:none;width:28px;height:16px;border-radius:999px;background:var(--scrollbar);
+          position:relative;transition:background .16s;cursor:pointer;flex:none;
+          border:1px solid transparent}
+.sw input:checked{background:var(--accent);border-color:var(--accent)}
+.sw input::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;
+                 border-radius:50%;background:var(--panel);transition:left .16s}
+.sw input:checked::after{left:13px;background:#fff}
+
+/* ---------- 深度堆叠条 ---------- */
+.stack{display:flex;gap:2px;height:24px;border-radius:4px;overflow:hidden}
+.stack span{display:block;background:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);
+          margin-right:8px;vertical-align:1px}
+.legend em{font-style:normal;font-family:var(--font-mono);color:var(--faint);margin-left:4px}
+
+/* ---------- 清单 ---------- */
+.item{padding:8px;margin:0 -8px;border-radius:8px;cursor:pointer;min-width:0}
+.item:hover{background:var(--hover)}
+.item .h{display:flex;align-items:baseline;gap:8px}
+.item .t{flex:1;min-width:0;font-size:13px;line-height:1.5;overflow:hidden;
+         text-overflow:ellipsis;white-space:nowrap}
+.item .m{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .badge{flex:none;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.item.dim .t{color:var(--muted)}
+
+.more{margin-top:16px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;
+      background:var(--panel);color:var(--muted);font:inherit;font-size:12px;cursor:pointer;
+      transition:color .16s,background .16s}
+.more:hover{background:var(--hover);color:var(--text)}
+/* 展开后的清单要有容器边界：否则看不出它是可滚动的，会以为整页就这几条 */
+.qlist{margin-top:12px;max-height:300px;overflow-y:auto;padding:8px 16px 20px;
+       border:1px solid var(--line);border-radius:8px;background:var(--bg);
+       -webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.qlist .item{border-bottom:1px solid var(--line)}
+.qlist .item:last-child{border-bottom:none}
+.qlist::-webkit-scrollbar{width:8px}
+.qlist::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:4px}
+
+/* ---------- 待处理：三块等高等宽，超出往列内滚 ----------
+   高度由 `.page` 的竖列分配：标签条以下的空间全给这里，三列再平分。
+   `.col` 自己 overflow:hidden、标题与说明 flex:none，滚的只有 `.col-body`——
+   否则标题会跟着滚走，三块板的头也不再对齐。 */
+#pane-td.on{display:flex;flex-direction:column;flex:1;min-height:0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+      flex:1;min-height:240px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;
+     min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.col h3{font-size:13px;font-weight:500;display:flex;align-items:baseline;gap:8px;flex:none}
+.col h3 em{font-family:var(--font-mono);font-style:normal;font-size:12px;color:var(--muted);
+           font-weight:400}
+.col .note{font-size:12px;color:var(--muted);margin:4px 0 12px;line-height:1.6;flex:none}
+
+/* 条目区。左右各让 8px 再把负 margin 收回：.item 自己是 `margin:0 -8px`（悬停块要出血），
+   直接放进滚动盒会撑出横向滚动条。 */
+.col-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+          margin:0 -8px;padding:0 8px 4px}
+.split{font-size:12px;color:var(--muted);margin:16px 0 8px;padding-top:12px;
+       border-top:1px solid var(--line);line-height:1.6}
+
+/* 滚动条跟着主题走。这一页没引 base.css，拿不到那边的 `*` 兜底，得自己上色；
+   只写 ::-webkit-scrollbar，不写 scrollbar-width——写了 Chromium 会整体切系统渲染，
+   深色下照样露白条（口径见 css/base.css）。 */
+.col-body::-webkit-scrollbar{width:8px;height:8px}
+.col-body::-webkit-scrollbar-track{background:transparent}
+.col-body::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:4px}
+.col-body::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+.col-body::-webkit-scrollbar-corner{background:transparent}
+
+/* 空态：只有一句说明，不留一块空白框 */
+.empty{padding:12px 0;font-size:12px;color:var(--muted);line-height:1.7}
+
+/* ---------- 加载 / 错误 ---------- */
+.boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;gap:16px;background:var(--bg);color:var(--muted);font-size:13px;
+      z-index:20;transition:opacity .16s}
+.boot.gone{opacity:0;pointer-events:none}
+.boot-flower{display:grid;place-items:center}
+.boot-flower .flower,.boot-flower img{width:58px;height:auto}
+.boot-err{color:var(--text);font-size:13px}
+.boot-sub{color:var(--faint);font-size:12px;max-width:340px;text-align:center;line-height:1.7}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);
+       background:var(--panel);border:1px solid var(--line);color:var(--text);
+       font-size:12px;padding:8px 16px;border-radius:8px;opacity:0;transition:.16s;
+       pointer-events:none;max-width:80vw;overflow:hidden;text-overflow:ellipsis;
+       white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:900px){
+  .page{padding:24px 20px 32px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two,.cols{grid-template-columns:1fr}
+  /* 三列堆成一根时不能再锁一屏高：那样每块只剩三分之一屏，还得各自滚。
+     放开高度，退回整页滚动与「内容多高就多高」。 */
+  body.td-on .page{height:auto;min-height:100vh}
+  .cols{min-height:0}
+  .col{overflow:visible}
+  .col-body{overflow:visible;margin:0;padding:0}
+}
+@media (max-width:560px){
+  .cards{grid-template-columns:1fr}
+  .row{grid-template-columns:84px 1fr 76px;gap:8px}
+  .hd{flex-direction:column;gap:8px}
+}

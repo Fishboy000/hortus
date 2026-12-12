@@ -1,0 +1,215 @@
+/* 附件压缩页。颜色一律走 /css/tokens.css 变量，跟随主界面主题。 */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;
+     line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* 滚动条：本页只引 tokens.css，没引 css/base.css，缺那边的全局兜底 —— 深色主题下
+   列表会露出系统白条（stats.css 的 .qlist 是各自补过一份的）。
+   照 base.css 同一套值写：8px、透明轨道、--scrollbar 拇指、悬停 --faint。
+   ⛔ 别加 scrollbar-width / scrollbar-color：Chromium 121+ 一识别标准属性就切回
+   系统渲染，下面 ::-webkit-scrollbar 整组失效，白条照旧（见 base.css 的注释）。 */
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:4px}
+*::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+*::-webkit-scrollbar-corner{background:transparent}
+.page{max-width:1080px;margin:0 auto;padding:32px 32px 40px}
+
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.hd h1{font-size:20px;font-weight:500}
+.hd .sub{margin-top:4px;font-size:12px;color:var(--muted)}
+.hd-side{display:flex;align-items:center;gap:8px;flex:none;margin-top:4px}
+.stamp{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:8px;
+       padding:4px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ghost{padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+       color:var(--muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
+       transition:color .16s,border-color .16s,background .16s}
+.hd-side .ghost{min-width:82px}   /* 「重新扫描」↔「扫描中…」字数不同，锁宽免得按钮弹跳 */
+.ghost:hover{color:var(--text);background:var(--hover)}
+.ghost:disabled{opacity:.5;cursor:default}
+
+/* 说明块：中性表面抬升区分，不再用 accent 左边框；警示靠文字色而非 opacity 弱化 */
+.notice{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;
+        font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.8}
+.notice b{color:var(--text);font-weight:500}
+.notice code{font-family:var(--font-mono);font-size:12px;background:var(--bg);
+             padding:2px 6px;border-radius:4px}
+.notice .warn{display:block;margin-top:8px;color:var(--muted)}
+
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-family:var(--font-mono);font-size:24px;font-weight:500;margin-top:8px;
+         font-variant-numeric:tabular-nums}
+.card .v small{font-size:12px;color:var(--muted);font-family:var(--font-sans);margin-left:4px}
+.card .u{font-size:12px;color:var(--muted);margin-top:4px}
+/* 「待替换」卡片是清单入口：做成按钮才点得动，外观仍与其它卡一致 */
+.card.link{display:block;width:100%;text-align:left;font:inherit;color:inherit;
+           cursor:pointer;transition:border-color .16s}
+.card.link:hover{border-color:var(--accent)}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 16px}
+.filters{display:inline-flex;gap:4px;padding:3px;background:var(--bg);
+         border:1px solid var(--line);border-radius:8px}
+.chip{padding:8px 16px;border:none;background:transparent;border-radius:6px;font:inherit;
+      font-size:12px;color:var(--muted);cursor:pointer;transition:color .16s,background .16s}
+.chip:hover{color:var(--text)}
+.chip.on{background:var(--panel);color:var(--text);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.q{flex:0 1 280px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;
+   background:var(--panel);color:var(--text);font:inherit;font-size:12px;outline:none}
+.q:focus{border-color:var(--accent)}
+
+/* 压缩队列状态：连点多个条目后，得能确认「后面几条确实排上了」、现在压到哪一步。
+   队列空时整行隐藏（[hidden] 要显式写，display:flex 会盖掉 UA 的 [hidden]）。 */
+.qrun{display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+      margin:-8px 0 12px;font-size:12px;color:var(--muted);line-height:1.6}
+.qrun[hidden]{display:none}
+.qrun b{color:var(--text);font-weight:500}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.cap{font-size:12px;color:var(--muted);margin-bottom:12px}
+.cap span{color:var(--faint);margin-left:8px}
+.list{display:flex;flex-direction:column;gap:4px;max-height:520px;overflow:auto}
+.row{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:12px;
+     padding:10px 8px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .nm{min-width:0}
+.row .nm .t{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm .m{font-size:12px;color:var(--muted);margin-top:2px;
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sz{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap;
+         font-variant-numeric:tabular-nums}
+.row .sz b{color:var(--text);font-weight:500}
+.row .sv{font-family:var(--font-mono);font-size:12px;color:var(--accent);white-space:nowrap;
+         min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.row .go{padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+         color:var(--muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
+         min-width:88px;transition:color .16s,border-color .16s}   /* 「压缩」↔「排队 12」↔「编码视频」(带转圈) 字数不同，锁宽免得整列左右跳 */
+.row .go:hover:not(:disabled){color:var(--text);background:var(--hover)}
+.row .go:disabled{opacity:.5;cursor:default}
+/* 压缩中的按钮是唯一的进度显示处，不能沿用 disabled 的降透明度 */
+.row .go[data-state="running"]:disabled{opacity:1;border-color:var(--accent);color:var(--accent)}
+/* 排队中：虚线边，和「还没开始」区分开；仍然可点（点一下取消排队） */
+.row .go[data-state="queued"]{border-style:dashed;border-color:var(--accent-soft);color:var(--muted)}
+.row .go[data-state="error"]{border-color:var(--danger);color:var(--danger)}
+.badge{display:inline-block;font-size:12px;padding:2px 6px;border-radius:4px;
+       background:var(--bg);color:var(--muted);margin-left:6px;vertical-align:1px}
+/* 「已压」标记：和候选行的灰底 badge 区分开，一眼看出这条不用再动 */
+.badge.ok{background:var(--accent-soft);color:var(--accent)}
+
+.skipped{margin-top:12px}
+.skipped summary,.donebox .sub summary{font-size:12px;color:var(--muted);cursor:pointer;
+  list-style:none;padding:4px 0}
+.skipped summary::-webkit-details-marker,.donebox .sub summary::-webkit-details-marker{display:none}
+/* 折叠箭头用 border 画，去掉 '▸/▾' 字符图标 */
+.skipped summary::before,.donebox .sub summary::before{content:'';display:inline-block;
+  width:0;height:0;border-left:4px solid var(--muted);border-top:3px solid transparent;
+  border-bottom:3px solid transparent;margin-right:8px;vertical-align:2px;transition:transform .16s}
+.skipped[open] summary::before,.donebox .sub[open] summary::before{transform:rotate(90deg)}
+.skipped .list,.donebox .list{margin-top:12px;max-height:260px}
+/* 待替换是这一页的主待办，行比「跳过」矮不了多少：5 条时刚好卡在 260 会半截露出
+   下一行，看着像排版坏了。给它 6 行的高度，再多才出滚动条。 */
+.donebox .list{max-height:336px}
+.skipped .row,.donebox .row{grid-template-columns:1fr auto}
+.why{font-size:12px;color:var(--muted);white-space:nowrap}
+.why b{color:var(--text);font-weight:500}
+.why i{font-style:normal;font-family:var(--font-mono);margin-left:8px}
+/* 已压过比「跳过」多一列动作：定位副本 / 用副本替换原件。放 .skipped 之后才能覆盖
+   它那套两列网格（同特异度，靠顺序取胜）。 */
+.donebox{margin-top:12px;transition:border-color .16s,box-shadow .16s}
+.donebox.hit{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.donebox .row{grid-template-columns:1fr auto auto}
+.donebox .sub{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.donebox .sub .list{max-height:200px}
+/* 动作列固定占位：已替换那些行没有按钮，列宽塌成 0 会让「体积 → 体积」在行间左右错开。
+   min-width 兜住空 div，两行的这一列就一样宽了。 */
+.act{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:144px}
+.mini{padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+      color:var(--muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;
+      transition:color .16s,border-color .16s}
+.mini:hover:not(:disabled){color:var(--text);background:var(--hover)}
+.mini.accent{color:var(--accent);border-color:var(--accent-soft)}
+.mini:disabled{opacity:.5;cursor:default}
+/* 替换中这里也是唯一进度显示处，不能沿用 disabled 的降透明度（同行内压缩按钮） */
+.mini[data-busy="1"]:disabled{opacity:1;color:var(--accent)}
+
+.empty{padding:24px 8px;text-align:center;font-size:12px;color:var(--muted)}
+.more{padding:12px 8px 2px;text-align:center;font-size:12px;color:var(--muted)}
+.foot{margin-top:24px;font-size:12px;color:var(--muted);line-height:1.7}
+.foot code{font-family:var(--font-mono);font-size:12px}
+
+/* 替换开关 */
+.switch{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--text);cursor:pointer}
+.switch input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+/* 圆圈进度：stroke-dashoffset 由 --p 驱动；indet 为不确定态。
+   注意选择器不要写成 .dial.indet——行内的 .mini-dial 没有 .dial 类，
+   那样不确定态在按钮里根本不生效（只会剩一个空环）。 */
+.dial{--p:0;width:52px;height:52px;position:relative;display:grid;place-items:center}
+.dial-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.dial-track{fill:none;stroke:var(--line);stroke-width:4}
+.dial-bar{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;
+          stroke-dasharray:125.66;stroke-dashoffset:calc(125.66 * (1 - var(--p)));
+          transition:stroke-dashoffset .16s ease}
+.indet .dial-bar{stroke-dasharray:32 94}
+.indet .dial-svg{animation:dial-spin 1s linear infinite;transform-origin:50% 50%}
+.dial-num{font-family:var(--font-mono);font-size:12px;color:var(--text);
+          font-variant-numeric:tabular-nums}
+@keyframes dial-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.mini-dial{--p:0;width:14px;height:14px;position:relative;display:inline-grid;
+           place-items:center;vertical-align:-3px;margin-right:5px}
+.mini-dial .dial-num{display:none}
+.mini-dial .dial-track,.mini-dial .dial-bar{stroke-width:5}
+
+/* 条形进度：结构照 ext/stats/stats.css 的横条（.track 套 .fill），同一套语汇
+   ——轨道 --hover、填充 --accent。扫描是「一段流程跑完」，条形比圆圈更能读出
+   起止；圆圈留给行内按钮那种方寸之地（.mini-dial）。
+   ⛔ 用 width 过渡，别用 transform:scaleX：从 0 起跑时圆角会被压成尖角。
+   百分比绝对定位挂在轨道右侧：#boot 是 align-items:center 的竖排，若把数字排进
+   流里，不确定态把数字清空后整条轨道会被 42px 的空白顶偏，看得出歪。 */
+.pbar{--p:0;position:relative;width:min(240px,62vw);height:5px}
+.pbar .track{display:block;height:100%;background:var(--hover);border-radius:999px;overflow:hidden}
+.pbar .fill{display:block;height:100%;width:calc(var(--p) * 100%);
+            background:var(--accent);border-radius:999px;transition:width .16s}
+.pbar .pct{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;
+           font-family:var(--font-mono);font-size:12px;color:var(--muted);
+           white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 不确定态：一小段色块从左扫到右。width 由动画接管，得关掉过渡，否则每帧都被拉回 */
+.pbar.indet .fill{transition:none;width:30%;animation:pbar-run 1.15s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes pbar-run{from{transform:translateX(-105%)}to{transform:translateX(340%)}}
+/* tokens.css 的全局兜底会把动画压到 .01ms、只跑一次：色块会停在轨道外，看着像
+   「一点进度都没有」。减少动态效果下换成整条淡填充的静态占位，画面仍有「在忙」。 */
+@media (prefers-reduced-motion: reduce){
+  .pbar.indet .fill{animation:none;width:100%;opacity:.26}
+}
+
+.boot{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:16px;z-index:20;
+      transition:opacity .16s ease}
+.boot[hidden]{display:none}
+.boot.gone{opacity:0;pointer-events:none}
+/* 花 58px：内置浏览器加载页 2026-12-03 起改成 46px 与图谱加载态对齐，这里不跟着缩——
+   下面还挂着 240px 进度条，构图比例不同；保持「文字 → 进度条 → 说明」自上而下读。 */
+.boot-flower{display:grid;place-items:center}
+.boot-flower .flower{width:58px}
+.boot p{font-size:12px;color:var(--muted)}
+.boot #bootText{font-size:13px;color:var(--text)}
+.boot-err{font-size:13px;color:var(--text)}
+.boot-sub{font-size:12px;color:var(--muted);max-width:460px;text-align:center;
+          font-variant-numeric:tabular-nums}
+.row .go .go-text{font-size:12px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);
+       background:var(--panel);border:1px solid var(--line);border-radius:8px;
+       padding:12px 16px;font-size:12px;color:var(--text);opacity:0;pointer-events:none;
+       transition:opacity .16s,transform .16s;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:720px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row{grid-template-columns:1fr auto}
+  .row .sz{display:none}
+  /* 动作单独占一行：窄屏挤三列会把文件名压没 */
+  .donebox .row{grid-template-columns:1fr auto;row-gap:8px}
+  .donebox .act{grid-column:1 / -1;min-width:0;justify-content:flex-start}
+}

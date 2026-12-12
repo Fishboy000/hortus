@@ -1,0 +1,104 @@
+/* 园丁抽屉（AI 助手）— 待执行计划清单
+   拆出来只为单文件体量；层次与配色全走既有 tokens，不新造色。 */
+
+.gd-pending {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 计划全丢完后盒子会被清空：空盒子别再占一行、也别在 flex 里留出 gap */
+.gd-pending:empty {
+  display: none;
+}
+
+.gd-pending-list {
+  display: none;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.gd-pending.open .gd-pending-list {
+  display: block;
+}
+
+.gd-pending-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.gd-pending-row:first-child {
+  border-top: 0;
+}
+
+.gd-pending-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gd-pending-open:hover .n {
+  color: var(--accent);
+}
+
+.gd-pending-open .t,
+.gd-pending-open .c {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.gd-pending-open .n {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gd-pending-drop {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.gd-pending-drop:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* 两步确认的第二态：只有这一小会儿是红的，点下去就真丢了 */
+.gd-pending-drop.armed,
+.gd-btn.gd-discard.armed {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+/* 计划卡上已消失的说明行（丢弃后原地留一行，不整块抽走） */
+.gd-dropped {
+  margin-top: 6px;
+  font-size: 11px;
+}

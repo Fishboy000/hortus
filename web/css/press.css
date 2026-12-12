@@ -1,0 +1,162 @@
+/* ==========================================================================
+   press.css —— 按压回弹反馈层
+   --------------------------------------------------------------------------
+   独立文件，不改动任何现有样式表：按压反馈只给白名单控件补 transform /
+   box-shadow 过渡，不覆盖既有颜色、尺寸、间距；指定按钮另有从下向上的填充层。
+
+   两档曲线（同一套物理模型，阻尼比不同）：
+   · 主操作档  .sact-btn
+       按下 .96（80ms 直线下压）→ 松手弹簧，峰值 1.015 → 回落 1.000（420ms）
+   · 状态切换档 .rail-items .rbtn
+       按下 .96 → 松手峰值仅 1.006（300ms），几乎不觉弹，只留「按到位」的实感。
+       理由：这类按钮松手后要落在新的选中态，过冲会削弱「我已经切过去了」的确认感。
+
+   刻意不做的：
+   · #railToggle  它现在有三横线 ⇄ 叉号的变形动画（见 microfx.css）。
+     按钮若同时缩放，线条旋转和整体收缩会挤在一起，看起来既像线条在抖，
+     也像没落定。动的是图标、不是按钮，反馈才干净。
+   · .tb-icon  位移仅 1.1px，缩放会让 13px 字形发虚 → 改为填充式按压反馈
+   · .node / .tab / .mode-toggle / .crumb / .rp-toggle / .tagbtn / 各类列表行
+     位移不足 1.2px，且是选择类交互，连续点击会累积成「抖」
+   · .wbtn（窗口三键）、.trash-btn.danger（不可撤销）
+     系统 chrome 与危险操作不该有欢快弹性
+
+   实现要点：
+   · 弹簧用 CSS linear() 表达，靠进度值 >1 制造过冲，不用 keyframes。
+     快速连点时 transition 会从当前计算值继续，不跳帧；keyframes 做不到。
+   · 按下和松手必须是两条曲线：基础态放弹簧（松手用），:active 里覆盖成 80ms 直线。
+     只写一条 transition 的话，按下要么黏手要么松手没弹性。
+   · 不加 will-change: transform —— 会强制提升合成层，让 13px 中文从
+     子像素抗锯齿降级为灰度，静止时反而更糊。
+   ========================================================================== */
+
+:root {
+  --press-scale: .96;
+  --press-in-duration: 80ms;
+
+  /* 主操作档：zeta ≈ 0.298，峰值 1.015 */
+  --press-out-main: 420ms;
+  --press-spring-main: linear(
+    0, 0.1527 3.8%, 0.5041 7.7%, 0.8937 11.5%, 1.1979 15.4%, 1.3543 19.2%,
+    1.3620 23.1%, 1.2631 26.9%, 1.1178 30.8%, 0.9819 34.6%, 0.8917 38.5%,
+    0.8596 42.3%, 0.8775 46.2%, 0.9254 50.0%, 0.9805 53.8%, 1.0248 57.7%,
+    1.0488 61.5%, 1.0515 65.4%, 1.0386 69.2%, 1.0184 73.1%, 0.9989 76.9%,
+    0.9856 80.8%, 0.9803 84.6%, 0.9823 88.5%, 0.9888 92.3%, 0.9966 96.2%, 1
+  );
+
+  /* 状态切换档：zeta ≈ 0.517，峰值 1.006 */
+  --press-out-state: 300ms;
+  --press-spring-state: linear(
+    0, 0.0517 3.8%, 0.1807 7.7%, 0.3513 11.5%, 0.5344 15.4%, 0.7084 19.2%,
+    0.8591 23.1%, 0.9786 26.9%, 1.0646 30.8%, 1.1187 34.6%, 1.1450 38.5%,
+    1.1493 42.3%, 1.1378 46.2%, 1.1162 50.0%, 1.0897 53.8%, 1.0624 57.7%,
+    1.0371 61.5%, 1.0157 65.4%, 0.9991 69.2%, 0.9876 73.1%, 0.9807 76.9%,
+    0.9778 80.8%, 0.9779 84.6%, 0.9801 88.5%, 0.9836 92.3%, 0.9877 96.2%, 1
+  );
+}
+
+/* 指定按钮的底色从下向上填充，内容保持在填充层上方。 */
+.fill-up-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color var(--dur-base) var(--ease-std);
+}
+
+.fill-up-btn > * {
+  position: relative;
+  z-index: var(--z-inner);
+}
+
+.fill-up-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: translateY(100%);
+  transition: transform var(--dur-base) var(--ease-std);
+}
+
+.fill-up-btn:hover:not(:disabled) {
+  color: var(--panel);
+}
+
+.fill-up-btn:hover:not(:disabled)::before {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   主操作档 —— 一次性动作、低频、尺寸够大（81×35 / 36×36）
+   -------------------------------------------------------------------------- */
+
+.sact-btn {
+  transition-property: transform;
+  transition-duration: var(--press-out-main);
+  transition-timing-function: var(--press-spring-main);
+}
+
+.sact-btn.fill-up-btn {
+  transition-property: transform, color;
+}
+
+.sact-btn:active {
+  transform: scale(var(--press-scale));
+  transition-duration: var(--press-in-duration);
+  transition-timing-function: cubic-bezier(.3, 0, .5, 1);
+}
+
+/* --------------------------------------------------------------------------
+   状态切换档 —— 视图切换，带 .active，松手要落在新的稳定态
+   注：用 .rail-items 作用域限定，天然排除 #railToggle（它在 .rail 下）。
+   -------------------------------------------------------------------------- */
+
+.rail-items .rbtn {
+  transition-property: transform;
+  transition-duration: var(--press-out-state);
+  transition-timing-function: var(--press-spring-state);
+}
+
+.rail-items .rbtn:active {
+  transform: scale(var(--press-scale));
+  transition-duration: var(--press-in-duration);
+  transition-timing-function: cubic-bezier(.3, 0, .5, 1);
+}
+
+/* --------------------------------------------------------------------------
+   顶栏图标 —— 不缩放，改填充 + 内阴影凹陷
+   28×28 按 96% 只有 1.1px 位移，肉眼抓不到，只会让字形发虚。
+   注意：:hover 已经是 background: var(--hover)，所以 :active 必须再加一层
+   内阴影才看得出「按下去了」，否则按住和悬停长得一模一样。
+   -------------------------------------------------------------------------- */
+
+.tb-icon {
+  transition-property: background-color, box-shadow;
+  transition-duration: 120ms;
+  transition-timing-function: ease;
+}
+
+.tb-icon:active {
+  background: var(--hover);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .22);
+  transition-duration: 30ms;
+}
+
+/* --------------------------------------------------------------------------
+   动效偏好：与项目现有 6 个文件保持一致
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sact-btn,
+  .rail-items .rbtn,
+  .tb-icon {
+    transition: none !important;
+  }
+  .sact-btn:active,
+  .rail-items .rbtn:active {
+    transform: none !important;
+  }
+  .tb-icon:active {
+    background: none;
+    box-shadow: none;
+  }
+}

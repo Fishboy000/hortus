@@ -1,0 +1,368 @@
+/* 知识图谱视图：全屏画布 + 顶部工具条 + 右侧详情/图例面板。
+   颜色一律走 tokens.css 的变量，深浅随 <html data-theme> 自动翻转；⛔ 不许写死色值。 */
+
+/* 图谱要的语义色 tokens 里没有（--accent 是紫，引用线要能和它分开），这里按两档定义。
+   2026-10-29 新增节点态三色：文件夹填充、星标金边、选中紫填充/邻居浅紫边。 */
+:root {
+  --gv-note-fill: #7250e8;              /* 笔记：紫。和青色的「有正文 folder」分开，不再同色 */
+  --gv-ref: #6d7c93; --gv-ref-dim: #cfd6e2;   /* 引用线：中性灰蓝，把彩度留给节点 */
+  --gv-folder-fill: rgba(31, 31, 31, .10);
+  --gv-folder-stroke: rgba(31, 31, 31, .32);
+  --gv-struct: rgba(31, 31, 31, .28);
+  --gv-star: #b8860b;
+  --gv-hit-fill: rgba(108, 92, 231, .28);
+  --gv-near: #0e93b0;                    /* 一跳邻居：青色，和紫色的选中/内容节点分得开 */
+  /* 展开徽标：一处墨、没有面。压到「读得出来但不会先被看到」——
+     浅色 3.3:1 / 暗色 3.8:1，是正文之下的第三档（正文 12:1、--muted 约 6:1）。 */
+  --gv-badge-text: #8b8780;
+}
+[data-theme="dark"] {
+  --gv-note-fill: #a78bfa;
+  --gv-ref: #8496ad; --gv-ref-dim: #3b4557;
+  --gv-folder-fill: rgba(255, 255, 255, .55);
+  --gv-folder-stroke: rgba(255, 255, 255, .85);
+  --gv-struct: rgba(255, 255, 255, .30);
+  --gv-star: #e8c46a;
+  --gv-hit-fill: rgba(176, 166, 255, .55);
+  --gv-near: #5ed3e8;
+  --gv-badge-text: #76766f;
+}
+
+/* 色调切换：命中填充跟随强调色；青色主题下「一跳邻居」改用蓝色，避免和选中态撞色 */
+html[data-accent="cyan"] { --gv-hit-fill: rgba(10, 111, 122, .28); --gv-near: #2f6fd0; }
+html[data-accent="gold"] { --gv-hit-fill: rgba(138, 90, 0, .28); }
+html[data-theme="dark"][data-accent="cyan"] { --gv-hit-fill: rgba(79, 209, 197, .5); --gv-near: #6aa8ff; }
+html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, .5); }
+
+/* ---------------- 布局 ---------------- */
+#view-graph { display: flex; flex-direction: column; position: relative;
+  width: 100%; height: 100%; background: var(--bg); overflow: hidden; }
+#view-graph[hidden] { display: none !important; }   /* inline style.display 可能残留 ''，hidden 必须赢 */
+#graphCanvas { flex: 1 1 auto; position: relative; min-height: 0;
+  overflow: hidden; background: var(--bg); }
+#graphCanvas svg { display: block; width: 100%; height: 100%; cursor: grab; }
+/* 换图衔接：旧图压在新图上面淡出、新图从三成一起淡入（web/js/components/graphswap.js::fade），中间不露一帧底色 */
+#graphCanvas svg.gv-swap-out { position: absolute; top: 0; left: 0; z-index: 0;
+  pointer-events: none; opacity: 1; transition: opacity .22s ease-out; }
+#graphCanvas svg.gv-swap-out.gv-swap-fade { opacity: 0; }
+#graphCanvas svg.gv-swap-in { opacity: .3; transition: opacity .24s ease-out; }
+#graphCanvas svg.gv-swap-in.gv-swap-on { opacity: 1; }
+
+/* 顶栏取消（2026-12-02）：常驻只剩搜索浮层与左下计数，画布直接顶到窗口边。
+   四个动作按钮收在 .gv-legacy 里只当「点击宿主」——display:none 也照样能 .click()， 
+   graphzoom.js 借它们的既有监听走原逻辑，删了就再没有入口。 */
+.gv-legacy { display: none !important; }
+/* 搜索浮层：点侧边图标才开，贴在竖条左侧。
+   .gv-search 这个类留着，是因为下拉 `.gs-dd` 的定位规则挂在它上面（panels.css）。 */
+.gv-search { position: relative; }
+.gv-search-float { position: absolute; top: 12px; right: 66px; z-index: 6; width: 300px;
+  padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--panel); box-shadow: var(--shadow); }
+.gv-search-float[hidden] { display: none !important; }
+.gv-search-float input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 13px;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--bg-input); color: var(--text); outline: none; }
+.gv-search-float input:focus { border-color: var(--accent); }
+.gv-search-float .gs-dd { left: 4px; right: auto; width: 292px; max-height: 340px; overflow-y: auto; }
+/* 计数挪左下：安静一行字，不占任何高度；也不接事件，别挡住下面的节点 */
+.gv-count { position: absolute; left: 14px; bottom: 10px; z-index: 3;
+  font-size: 12.5px; color: var(--muted); opacity: .85; font-variant-numeric: tabular-nums;
+  pointer-events: none; }
+/* 「只看这一圈」的回程浮标（2026-12-03）：只在真进了聚焦时出现。
+   放顶部正中——搜索浮层在右、详情面板从左滑出、计数在左下，这里三样都不撞。
+   长得跟搜索浮层同一套材质，用户不用二次辨认。 */
+.gv-back { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
+  padding: 6px 14px; font-size: 12.5px; color: var(--text); cursor: pointer;
+  border: 1px solid var(--line); border-radius: 99px; background: var(--panel);
+  box-shadow: var(--shadow); }
+.gv-back[hidden] { display: none !important; }
+.gv-back:hover { color: var(--accent-text); border-color: var(--accent); }
+.gv-back:focus-visible { outline: var(--focus-ring); }
+/* 右侧图标条（2026-12-02 全图标化第二版）：搜索 + 缩放三件 ｜ 视图四件。
+   尺寸抬到 34px 方块、图标 18px —— 顶栏取消后它是唯一的控件带，太小就不好点。
+   面板已经挪到左边，条子不用让位。 */
+/* 两个列表 = 两块独立的小卡片（2026-12-02 用户定）：
+   容器只做排布，自己不要底板；每块各带边框/圆角/底色，中间隔「半个图标」（17px）。
+   这样一眼就是两伙人，不用靠短线去暗示。 */
+.gv-zoom { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 4;
+  display: flex; flex-direction: column; gap: 17px; }
+.gv-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 5px 4px; list-style: none;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--panel); box-shadow: var(--shadow); opacity: .92; transition: opacity .15s; }
+.gv-list:hover { opacity: 1; }
+.gv-zoom button { width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer;
+  display: grid; place-items: center; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted);
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease; }
+.gv-zoom button:hover { background: var(--hover); color: var(--text); }
+/* 动效照主窗口文本区的图标按钮（css/press.css 的 .tb-icon）：
+   hover 底色渐入 + 图标微放大（只缩 <span>，按钮框不抖），按下改内阴影不位移 ——
+   那边明确写过「位移/缩放会让字形发虚」，线条图标也是一样，只有 span 里那一层适合缩。 */
+.gv-zoom button > span { transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
+.gv-zoom button:hover > span { transform: scale(1.06); }
+.gv-zoom button:active { background: var(--hover); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .22); }
+.gv-zoom button:active > span { transform: scale(.94); transition-duration: 60ms; }
+/* 切开的开关（当前只有「只看星标」）：强调色 + 星星落地时弹一下 */
+.gv-zoom button.on { background: var(--accent-soft); color: var(--accent-text); }
+.gv-zoom button.on > span { animation: gvIconPop .24s ease-out; }
+@keyframes gvIconPop { 0% { transform: scale(.86); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .gv-zoom button > span, .gv-zoom button.on > span { transition: none !important; animation: none !important; }
+}
+/* 悬停提示：贴在图标左侧，520ms 后才出（JS 控节奏），pointer-events 关掉免得起闪烁循环 */
+.gv-tip { position: absolute; z-index: 8; transform: translateY(-50%);
+  padding: 4px 9px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); font-size: 12px; white-space: nowrap;
+  box-shadow: var(--shadow); pointer-events: none; opacity: 0; transition: opacity .12s ease; }
+.gv-tip.show { opacity: 1; }
+/* 节点悬停卡片（graphhover.js）：和图标 tip 同一套配色；坐标由 JS 的 fixed 决定 */
+.gv-hover { position: fixed; z-index: 12; max-width: 260px; padding: 7px 10px;
+  border-radius: var(--radius-md); border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow);
+  pointer-events: none; font-size: 12.5px; line-height: 1.45; }
+.gv-hover[hidden] { display: none !important; }
+.gv-hover-name { font-size: 13px; font-weight: 600; margin-bottom: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gv-hover-meta { color: var(--muted); font-size: 12px; }
+.gv-zoom svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.4; stroke-linecap: round; }
+/* 加载态：像素花呼吸 + 一行小字。延迟 80ms 才露面，快命中缓存时不闪一下白 */
+.gv-bloom { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 5;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none; animation: gvBloomIn .26s ease-out .08s both; }
+.gv-bloom[hidden] { display: none !important; }
+.gv-bloom .flower { width: 46px; }
+.gv-bloom-tip { font-size: 12.5px; color: var(--muted); letter-spacing: .05em; }
+@keyframes gvBloomIn { from { opacity: 0; } to { opacity: 1; } }
+/* 降级提示：节点太多只画一部分，必须让用户看得见 */
+.gv-notice { flex: 0 0 auto; padding: 6px var(--space-3); font-size: 12px;
+  border-bottom: 1px solid var(--line); background: var(--accent-soft); color: var(--accent-text); }
+
+/* ---------------- 节点 ----------------
+   层级（后面的覆盖前面的）：文件夹/笔记底色 → 星标金边 → 一级紫环 → dim；
+   单击三态（near/hit）在下面单独提权，避免被 folder 的语义配色盖掉。 */
+.gv-node { cursor: pointer; stroke: var(--line); stroke-width: 2; }
+.gv-node.note { fill: var(--gv-note-fill); }
+.gv-node.folder { fill: var(--gv-folder-fill); stroke: var(--gv-folder-stroke); }
+/* 语义分层：有正文的 folder 是内容节点（浅紫），空壳 folder 只当骨架（透明细边），
+   空壳且无子节点的只留一个虚线小点。半径见 graphrender.js::radius。 */
+.gv-node.folder.hastext { fill: var(--accent-soft); stroke: var(--accent); }
+.gv-node.folder.struct { fill: transparent; stroke: var(--gv-struct); }
+.gv-node.folder.struct.void { stroke-dasharray: 2 2; opacity: .45; }
+.gv-node.folder.struct.lv1 { stroke: var(--accent); opacity: 1; }
+.gv-node.starred { stroke: var(--gv-star); stroke-width: 2.2; }          /* 星标：只换边框，填充不动 */
+/* 金边要真画出来：.folder.hastext / .folder.struct 是 3 个类，裸 .gv-node.starred 被它们盖死，
+   而星标节点全是 folder ⇒ 一条金边都看不到（2026-10-30 用户反馈）。这里提权把它抬回
+   「底色 → 金边 → 一级紫环」的原顺序：.lv1 仍留紫环，选中态（hit/near）与右键标记（ctx-on）照旧优先。 */
+#graphCanvas .gv-node.starred:not(.lv1):not(.hit):not(.near):not(.ctx-on) { stroke: var(--gv-star); }
+/* 一级节点描边：原来固定 5px，但一级 folder 的半径只有 8.4~10.8（radius() 见 graphdraw.js），
+   stroke 居中 ⇒ 环壁吃到半径的 46%~60%，「资料素材」那种小枢纽就成了一个粗光圈。
+   改成 3px：壁厚/半径落到 28%~36%，仍是普通节点（2px）之上的一档，靠色相和发光维持识别。 */
+.gv-node.lv1 { stroke: var(--accent); stroke-width: 3;
+  filter: drop-shadow(0 0 8px var(--accent-soft)); }
+.gv-node.dangling { fill: var(--panel); stroke: var(--faint); opacity: .55; }
+/* 白板是「附件」不是「内容」：中性虚线小圆 + 归属虚线，一眼看出它不是一篇笔记 */
+.gv-node.board { fill: var(--panel); stroke: var(--gv-ref); stroke-dasharray: 3 2; stroke-width: 1.6; }
+/* 单击后的三态必须压过上面 folder 的语义配色：`.folder.hastext` 自己就是紫边，
+   同权重会把 near/hit 盖掉（2026-10-29 用户反馈"选中和未选中的附近节点区别不大"）。
+   所以这里挂 #graphCanvas 提权，并按色相分工：选中=对比色亮环+紫光，邻居=青色环，其余压暗。 */
+#graphCanvas .gv-node.hit { stroke: var(--text); stroke-width: 3; opacity: 1;
+  filter: drop-shadow(0 0 7px var(--accent)); }
+#graphCanvas .gv-node.hit:not(.note) { fill: var(--gv-hit-fill); }
+#graphCanvas .gv-node.near { stroke: var(--gv-near); stroke-width: 2.4; }
+#graphCanvas .gv-node.dim { opacity: .30; }
+/* 右键命中的节点：只加描边，不动填充，跟单击高亮的 hit 区分开 */
+.gv-node.ctx-on { stroke: var(--accent); stroke-width: 3.5; }
+
+/* 标签描一圈底色，压在连线上也读得清；2026-10-29 两轮调整：
+   ① 字号 11→10、位置下沉到圆外；② 颜色从正文色退到 --faint、常态 0.55 透明度。
+   原则：标签是"备注"，必须比节点暗一档 —— 之前用 --text 时比紫色节点还亮，主次颠倒。 */
+/* 标签是节点的一部分：要能接单击/双击/右键，所以不能再 pointer-events:none（2026-10-29 修） */
+.gv-label { font-size: 10.5px; font-weight: 400; text-anchor: middle; pointer-events: auto;
+  cursor: pointer; fill: var(--faint); opacity: .6; paint-order: stroke;
+  stroke: var(--bg); stroke-width: 2.5px; stroke-linejoin: round; }
+.gv-label.lv1 { fill: var(--muted); opacity: .9; font-size: 11.5px; font-weight: 500; }
+.gv-label.big { fill: var(--muted); opacity: .85; }
+.gv-label.note { fill: var(--muted); opacity: .85; font-weight: 500; }
+.gv-label.content { fill: var(--muted); opacity: .8; }
+.gv-label.struct { fill: var(--faint); opacity: .42; }
+.gv-label.key { font-weight: 500; opacity: .9; }
+.gv-label.board { fill: var(--muted); opacity: .72; font-size: 10px; font-style: italic; }
+.gv-label.dim { opacity: .18; }
+/* 缩得很小的时候只留一级节点与枢纽节点的标签，否则整屏文字糊成一片（JS 在 zoom 里切这个类） */
+.lbl-off .gv-label { display: none; }
+.lbl-off .gv-label.lv1,
+.lbl-off .gv-label.big,
+.lbl-off .gv-label.key,
+.lbl-off .gv-label.near { display: inline; }
+/* 只有被点中/搜到的才回到正文色——"谁是主角"由用户的操作决定 */
+.gv-label.hit { display: inline !important; fill: var(--text); opacity: 1; font-size: 11px; }
+/* 标签按层放（2026-12-01 用户定）：缩得小只留浅层名字，放大一档多出一层，
+   层数 = 节点深度（根 0）。上面的类型分级管"该不该出"，这里管"层到了没有"，两道闸叠加。
+   hit / near 豁免：选中的节点与一跳邻居永远要读得出名字，哪怕它埋在第 7 层。
+   ⛔ 别想用属性选择器做数值比较（CSS 不支持），分层由 graphrender.js::applyDepth 打成 .deep。 */
+#graphCanvas .gv-label.deep:not(.hit):not(.near) { display: none; }
+
+/* 亮色主题（2026-12-02 实测）：--faint 叠一圈白描边，在白底上等于双重漂白，名字快看不见；
+   沿用 tokens 的 --muted / --text 抬一档，不在图谱里另立色值。连线同理：父子骨架是结构信息，
+   白底上要深一档才读得出层次。 */
+html[data-theme="light"] .gv-label { fill: var(--muted); opacity: .92; stroke-width: 1.2px; }
+html[data-theme="light"] .gv-label.struct { opacity: .6; }
+html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
+
+/* 常态（非密集）也做分级：首屏只放 key（一级 / 枢纽 / 可见连接数 ≥12），
+   放大后依次放出笔记、正文 folder、结构 folder。dense 有自己的 z-* 规则，用 :not 隔离。
+   这样 264 个节点不再一次摊开 330 个名字。 */
+#graphCanvas svg:not(.dense) .gv-label { display: none; }
+#graphCanvas svg:not(.dense) .gv-label.key,
+#graphCanvas svg:not(.dense) .gv-label.near { display: inline; }
+#graphCanvas svg:not(.dense).z-mid .gv-label.note { display: inline; }
+#graphCanvas svg:not(.dense).z-near .gv-label.note,
+#graphCanvas svg:not(.dense).z-near .gv-label.content { display: inline; }
+#graphCanvas svg:not(.dense).z-close .gv-label { display: inline; }
+/* 避让结果：与更高优先级的标签压在一起的名字整条收起（命中项不会被标） */
+#graphCanvas .gv-label.cull { display: none !important; }
+/* 缩到最远只剩地标：字号抬一档，让这几十个名字在 0.5x 下也读得出来 */
+#graphCanvas svg.lbl-off .gv-label.key,
+#graphCanvas svg.lbl-off .gv-label.near { font-size: 13px; }
+
+/* ---------------- 展开徽标（+N / −N） ----------------
+   只有一行淡数字，没有底板（2026-11-16 用户定）。
+   挂在「还有隐藏子项」的节点右上：展开/收起是独立手势，不跟单击（高亮 + 面板）混用。
+   收起（+N）是淡灰墨；展开（−N）才换成强调色 —— 状态靠「符号 + 有没有强调色」区分，
+   符号必须保留，因为「还有 N 个」和「已点开 N 个」是两件事，不能只靠数字表达。
+   ⛔ 不要加胶囊 / 圆底 / 描边抠底：徽标是路标，不是画布上的第二种「面」。
+     几十个色块铺开就是一片片补丁，和节点抢视觉；描边抠底还会把笔画啃掉一圈。 */
+.gv-badge { cursor: pointer; }
+/* 热区是一块透明 rect：10px 的小字当点击目标太小，但它是空心的，肉眼看不出来 */
+.gv-badge-hit { fill: transparent; stroke: none; }
+.gv-badge-txt { font-size: 10px; font-weight: 500; text-anchor: middle;
+  fill: var(--gv-badge-text); pointer-events: none; }
+/* 展开态（−N）：只有用户自己点开的那几个，才配拿强调色 */
+.gv-badge.open .gv-badge-txt { fill: var(--accent); }
+/* 悬停：字提亮到正文色，回一句「这是个能点的东西」 */
+.gv-badge:hover .gv-badge-txt { fill: var(--text); }
+.gv-badge.dim { opacity: .30; }
+/* 缩到最远整屏只剩节点和地标时，徽标跟着退场 —— 否则 10px 字缩成 5px，糊成一颗脏点 */
+#graphCanvas svg.lbl-off .gv-badge { display: none; }
+
+/* 密集模式（可见节点 > graphrender.js::DENSE）：标签按缩放逐级放出，别让几百个名字同时铺满。
+   0.7–1.1 只留一级/枢纽/命中/邻居；1.1–1.6 放出内容节点；1.6+ 再放结构型 folder。 */
+.dense.z-mid .gv-label { display: none; }
+.dense.z-mid .gv-label.lv1,
+.dense.z-mid .gv-label.big,
+.dense.z-mid .gv-label.near,
+.dense.z-mid .gv-label.board,
+.dense.z-mid .gv-label.hit { display: inline; }
+
+.dense.z-near .gv-label { display: none; }
+.dense.z-near .gv-label.lv1,
+.dense.z-near .gv-label.big,
+.dense.z-near .gv-label.near,
+.dense.z-near .gv-label.board,
+.dense.z-near .gv-label.hit,
+.dense.z-near .gv-label.note,
+.dense.z-near .gv-label.content { display: inline; }
+
+.dense.z-close .gv-label { display: inline; }
+.dense.z-close .gv-label.void { display: none; }
+
+/* ---------------- 侧面板（详情 / 图例共用） ---------------- */
+/* 详情 / 图例改从左侧滑出（2026-12-02）：顶栏取消后右侧让给图标条，
+   面板从左边推入，跟"打开笔记"的阅读方向一致；只做入场动画，收起直接消失（点关闭本来就要快）。 */
+#graphDetail { position: absolute; top: 8px; left: 8px; bottom: 8px; width: 300px;
+  max-width: 60vw; overflow-y: auto; padding: var(--space-3); font-size: 13px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+#graphDetail:not([hidden]) { animation: gvPanelIn .22s ease-out; }
+@keyframes gvPanelIn { from { opacity: 0; transform: translateX(-18px); } }
+#graphDetail[hidden] { display: none !important; }
+.gv-d-head { display: flex; align-items: center; gap: var(--space-2);
+  margin-bottom: var(--space-2); }
+.gv-d-title { flex: 1 1 auto; font-size: 15px; font-weight: 600; word-break: break-all; }
+/* 面板自己的 ×：只收面板、不清画布高亮（2026-12-09 与右键「节点详情」配套） */
+.gv-d-close { flex: 0 0 auto; width: 24px; height: 24px; margin-left: auto; padding: 0;
+  font-size: 16px; line-height: 1; cursor: pointer; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); }
+.gv-d-close:hover { background: var(--hover); color: var(--text); }
+.gv-d-row { display: flex; gap: var(--space-2); padding: 3px 0;
+  border-bottom: 1px dashed var(--line); }
+.gv-d-k { flex: 0 0 62px; color: var(--muted); }
+.gv-d-v { flex: 1 1 auto; word-break: break-all; }
+.gv-d-sec { margin-top: var(--space-3); padding-top: var(--space-2);
+  border-top: 1px solid var(--line); font-weight: 600; }
+.gv-tag { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 6px;
+  font-size: 11px; border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--accent-text); }
+.gv-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.gv-actions button { padding: 5px 10px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--bg-input); color: var(--text); }
+.gv-actions button:hover { background: var(--hover); }
+.gv-actions button:disabled { opacity: .5; cursor: default; }
+
+/* ---------------- 顶栏「返回图谱」（从图谱跳进笔记后出现） ----------------
+   .tb-icon 是 display:flex，会盖掉 [hidden] 的 UA 规则，所以这里显式补一条。 */
+.tb-icon[hidden] { display: none; }
+#backGraph { width: auto; padding: 0 10px; gap: 5px; font-size: 12.5px;
+  border-color: var(--accent); color: var(--accent); }
+
+/* ---------------- 图例 ---------------- */
+.gv-legend-item { display: flex; align-items: center; gap: var(--space-2);
+  padding: 3px 0; font-size: 12px; }
+/* 图例色块：与 .gv-node 五态一一对应，全部引用 --gv-* / --accent 变量，
+   改配色时图例自动跟，不用改两处。 */
+.gv-swatch { width: 14px; height: 14px; flex: 0 0 auto; border-radius: 50%;
+  border: 2px solid var(--line); background: var(--accent); }
+.gv-swatch.note { background: var(--gv-note-fill); border-color: var(--gv-note-fill); }
+.gv-swatch.folder { background: var(--accent-soft); border-color: var(--accent); }
+.gv-swatch.struct { background: transparent; border-color: var(--gv-struct); }
+.gv-swatch.hollow { background: transparent; border-color: var(--gv-struct); border-style: dashed; }
+.gv-swatch.board { background: var(--panel); border-color: var(--gv-ref); border-style: dashed; }
+.gv-swatch.starred { background: var(--gv-folder-fill); border-color: var(--gv-star); }
+.gv-swatch.hit { background: var(--gv-hit-fill); border-color: var(--text); border-width: 3px;
+  box-shadow: 0 0 6px var(--accent); }
+.gv-swatch.near { background: transparent; border-color: var(--gv-near); border-width: 2.5px; }
+.gv-swatch.dim { background: var(--gv-folder-fill); border-color: var(--gv-folder-stroke); opacity: .3; }
+/* 线型色块：压扁成一条横线 */
+.gv-swatch.line { width: 22px; height: 0; border: 0; border-radius: 0;
+  border-top: 2px solid var(--line); }
+.gv-swatch.line.reference { border-top: 2px dashed var(--gv-ref); }
+.gv-swatch.line.canvas { border-top: 2px dotted var(--gv-ref); }
+.gv-swatch.line.dangling { border-top: 2px dashed var(--faint); }
+.gv-switch { display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-2); padding: 4px 0; font-size: 12px; cursor: pointer; }
+.gv-switch input { accent-color: var(--accent); }
+
+/* 展开层级：分段控件（1/2/3/4/全部）。面板内容区只有 268px 宽，5 段等分 ≈ 48px/段，
+   24px 高一行放得下，比下拉少一次展开收起。 */
+.gv-seg-wrap { margin-top: var(--space-2); }
+.gv-seg-title { font-size: 12px; color: var(--muted); }
+.gv-seg { display: flex; gap: 4px; margin-top: 6px; }
+.gv-seg-btn { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 1; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: transparent; color: var(--muted); }
+.gv-seg-btn:hover { border-color: var(--accent); color: var(--text); }
+.gv-seg-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+
+/* ---------------- 附件（P3） ---------------- */
+.gv-sec-body { max-height: 30vh; overflow-y: auto; margin-top: var(--space-2); }
+.gv-form-msg { margin-top: var(--space-2); font-size: 12px; color: var(--muted); }
+.gv-att { display: block; width: 100%; margin: 2px 0; padding: 4px 6px; overflow: hidden;
+  text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+  font-size: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text); }
+.gv-att:hover { background: var(--hover); }
+.gv-att.miss { color: var(--muted); text-decoration: line-through; }
+
+/* ---------------- 右键菜单的轻量输入弹窗（复用 ctxdlg 外壳） ---------------- */
+.ctxdlg-body .gv-input { width: 100%; box-sizing: border-box; padding: 8px 10px;
+  font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text); outline: none; }
+.ctxdlg-body .gv-input:focus { border-color: var(--accent); }
+
+/* ---------------- 手势减负 ----------------
+   平移/缩放每帧都要重绘整棵 SVG：标签的双遍描边和节点的模糊滤镜是最贵的两类。
+   手势期间挂 .panning 先收起来，停手 160ms 由 graphrender.js::markPan 摘掉。 */
+.panning .gv-label { display: none !important; }
+.panning .gv-node { filter: none !important; }

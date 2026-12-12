@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>展开箭头交互 demo · 数字花园</title>
+
+<style>
+/* fallback：逐项照抄 tokens.css / base.css / sidebar.css 的真实值。
+   下面三个 link 加载成功时会覆盖这一段；加载不到时 demo 仍可独立打开。 */
+:root {
+  --bg: #17191f; --panel: #1e2129; --line: #2c303b; --text: #e6e6e3;
+  --muted: #9a9a94; --faint: #6d6d68; --accent: #8f83f8;
+  --accent-soft: #2b2842; --hover: #252933;
+  --font-sans: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+  --dur-fast: 120ms;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: var(--font-sans); color: var(--text); background: var(--bg); font-size: 14px; }
+button, input { font: inherit; color: inherit; }
+.tree { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+.node {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+  border-radius: 6px; cursor: pointer; user-select: none; color: var(--text);
+}
+.node:hover { background: var(--hover); }
+.node.active { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.node:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.node .chev {
+  width: 14px; height: 14px; flex: none; display: flex; align-items: center;
+  justify-content: center; color: var(--muted); font-size: 10px;
+  cursor: pointer; border-radius: 4px;
+}
+.node .chev:hover { background: var(--line); }
+.node .ico { width: 14px; height: 14px; flex: none; display: flex; align-items: center; justify-content: center; }
+.node .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node .star { margin-left: 6px; font-size: 11px; color: #d0a24c; flex: none; }
+.node .count { margin-left: 6px; font-size: 11px; color: var(--faint); flex: none; }
+</style>
+
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sidebar.css">
+
+<style>
+/* ---------------- demo 外壳 ---------------- */
+body { padding: 20px 22px 32px; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 18px; font-weight: 500; letter-spacing: .2px; }
+.sub { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 6px; max-width: 720px; }
+.tag {
+  display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); margin-left: 8px; vertical-align: 2px;
+}
+.hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.gbtn {
+  border: 1px solid var(--line); background: transparent; border-radius: 8px;
+  padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--muted);
+}
+.gbtn:hover { background: var(--hover); color: var(--text); }
+.gbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.demo { display: grid; grid-template-columns: 246px minmax(0, 1fr); gap: 16px; align-items: start; }
+.controls {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px; position: sticky; top: 16px;
+}
+.ctl-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+.ctl-note { font-size: 11px; color: var(--faint); line-height: 1.6; margin-bottom: 14px; }
+.ctl { padding: 10px 0; border-top: 1px solid var(--line); }
+.ctl:first-of-type { border-top: none; }
+.ctl > label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; cursor: pointer; }
+.ctl .val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.ctl input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--accent); }
+.ctl input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.ctl .hint { font-size: 11px; color: var(--faint); line-height: 1.55; margin-top: 6px; }
+.ctl-row { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; padding: 5px 0; }
+.ctl-row + .ctl-row { margin-top: 2px; }
+.ctl-sect { font-size: 11px; color: var(--faint); margin: 14px 0 4px; }
+
+.stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.demo[data-compare="0"] .stage { grid-template-columns: minmax(0, 1fr); }
+.demo[data-compare="0"] .pane.now { display: none; }
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.pane-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; border-bottom: 1px solid var(--line);
+}
+.pane-head b { font-size: 13px; font-weight: 500; }
+.pane-head span { font-size: 11px; color: var(--faint); }
+.pane.now .pane-head b { color: var(--muted); }
+.pane.new .pane-head b { color: var(--accent); }
+.tree-box { height: 336px; overflow-y: auto; background: var(--bg); }
+.tree-box::-webkit-scrollbar { width: 8px; }
+.tree-box::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.pane .node.ghost-row .chev { visibility: hidden; }
+.pane .node .ico svg { display: block; }
+
+/* 两栏共用的热区承载层。现状栏的 .chev 也必须 relative：漏了的话
+   .chev-hit 会相对到 .tree-box 左上角，十几个热区全叠在一起。 */
+.pane .chev { position: relative; }
+.pane .chev-hit {
+  position: absolute; z-index: 2; top: 50%; left: 50%;
+  width: 14px; height: 14px; transform: translate(-50%, -50%);
+  border-radius: 4px;
+}
+
+/* ---------------- 候选方案 B ---------------- */
+.pane.new .chev { background: none; font-size: 0; }
+.pane.new .chev:hover { background: none; }
+.pane.new .chev-svg {
+  width: 10px; height: 10px; display: block; position: relative; z-index: 1;
+  color: var(--muted); transition: transform var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.pane.new .chev.open .chev-svg { transform: rotate(90deg); }
+.demo[data-rotate="0"] .pane.new .chev-svg { transition: none; }
+.pane.new .chev-plate {
+  position: absolute; z-index: 0; left: 50%; top: 50%;
+  width: 24px; height: 24px; border-radius: 6px; background: var(--hover);
+  transform: translate(-50%, -50%) scale(.82); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+.demo[data-plate="1"] .pane.new .node:hover .chev-plate { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.demo[data-plate="1"] .pane.new .chev:hover .chev-plate { background: var(--line); }
+.demo[data-plate="1"] .pane.new .node:hover .chev-svg { color: var(--text); }
+.pane.new .chev:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pane.new .chev-hit { width: var(--hit-w); height: var(--hit-h); border-radius: 6px; }
+.demo[data-avoid="1"] .pane.new .chev-hit { left: auto; right: 0; transform: translateY(-50%); }
+.demo[data-showhit="1"] .pane.new .chev-hit { box-shadow: inset 0 0 0 1px #5DCAA5; }
+.demo[data-showhit="1"] .pane.now .chev-hit { box-shadow: inset 0 0 0 1px #E0934A; }
+
+/* ---------------- 实测 / 计数 ---------------- */
+.meter { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.meter h2 { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.meter .lead { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+.mgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.mcard { background: var(--bg); border-radius: 8px; padding: 12px 14px; }
+.mcard h3 { font-size: 12px; font-weight: 500; margin-bottom: 10px; }
+.mcard.new h3 { color: var(--accent); }
+.mrow { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 3px 0; color: var(--muted); }
+.mrow b { font-family: var(--font-mono); font-weight: 400; color: var(--text); }
+.mrow .warn { color: #ff8f73; }
+.mrow .good { color: #5DCAA5; }
+.sep { height: 1px; background: var(--line); margin: 8px 0; }
+.log { margin-top: 12px; font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+#selftest { margin-top: 12px; font-family: var(--font-mono); font-size: 11px; line-height: 1.75; color: var(--muted); white-space: pre-wrap; }
+.foot { font-size: 11px; color: var(--faint); line-height: 1.7; margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .demo { grid-template-columns: minmax(0, 1fr); }
+  .controls { position: static; }
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .mgrid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>节点展开箭头 · 交互 demo<span class="tag" id="cssTag">隔离页 / 未改主程序</span></h1>
+      <p class="sub">
+        行结构、尺寸与配色取自主程序 <code>web/css/sidebar.css</code> + <code>web/js/components/sidebar.js</code> 的真实值。
+        左栏「现状」= 14×14 字符箭头；右栏「推荐」= 箭头尺寸不变、命中区隐形扩大、悬停才给反馈。
+        右栏箭头改成了与文件夹同款的线性 chevron（仍 10px），造型是否沿用字符可单独拍板。
+        两棵树数据独立，可直接点、双击、用键盘操作。
+      </p>
+    </div>
+    <div class="hdr-btns">
+      <button class="gbtn" id="themeBtn">切换明/暗</button>
+      <button class="gbtn" id="resetBtn">重置参数</button>
+      <button class="gbtn" id="clearBtn">清零命中计数</button>
+    </div>
+  </header>
+
+  <div class="demo" id="demo" data-showhit="1" data-plate="1" data-rotate="1" data-avoid="1" data-compare="1" style="--hit-w:30px; --hit-h:30px;">
+    <aside class="controls">
+      <div class="ctl-title">参数</div>
+      <div class="ctl-note">拖动滑块后，下方几何数字全部由 getBoundingClientRect() 实时重算，不是写死的说明文字。</div>
+
+      <div class="ctl">
+        <label for="hitW">热区宽度 <span class="val" id="hitWVal">30 px</span></label>
+        <input type="range" id="hitW" min="14" max="40" step="2" value="30">
+        <div class="hint">WCAG 2.2 AA 的命中下限是 24×24；建议 28–30。</div>
+      </div>
+      <div class="ctl">
+        <label for="hitH">热区高度 <span class="val" id="hitHVal">30 px</span></label>
+        <input type="range" id="hitH" min="14" max="40" step="2" value="30">
+        <div class="hint">热区高度超过行高就会与相邻行重叠；真实行高见下方实测。</div>
+      </div>
+
+      <div class="ctl-sect">开关</div>
+      <label class="ctl-row"><input type="checkbox" id="showHit" checked> 显示命中区域（虚线）</label>
+      <label class="ctl-row"><input type="checkbox" id="plate" checked> 悬停时浮出底板</label>
+      <label class="ctl-row"><input type="checkbox" id="rotate" checked> 箭头旋转过渡</label>
+      <label class="ctl-row"><input type="checkbox" id="avoid" checked> 只向左扩，避让拖拽起点</label>
+      <label class="ctl-row"><input type="checkbox" id="keys" checked> 键盘 → 展开 / ← 收起</label>
+      <label class="ctl-row"><input type="checkbox" id="compare" checked> 并排显示现状</label>
+
+      <div class="ctl-sect">键盘（右栏）</div>
+      <div class="hint">↑ ↓ 移动焦点 · → 展开 · ← 收起 · Enter 进入。左栏只有 ↑ ↓ 和 Enter，与主程序现状一致。</div>
+    </aside>
+
+    <main class="stage">
+      <section class="pane now" id="paneNow">
+        <div class="pane-head"><b>现状 A</b><span>14 × 14 · 字符 ▸ / ▾</span></div>
+        <div class="tree-box"><div class="tree" id="treeNow"></div></div>
+      </section>
+      <section class="pane new" id="paneNew">
+        <div class="pane-head"><b>推荐 B</b><span>视觉 10px · 隐形热区 · hover 反馈</span></div>
+        <div class="tree-box"><div class="tree" id="treeNew"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <section class="meter">
+    <h2>实测几何 · 命中测试</h2>
+    <p class="lead">请只尝试「点小箭头把某一行展开或收起」。每次在树内点击都算一次展开尝试：命中热区 = 展开，落到行上 = 变成选中（落空）。这个比值就是两栏最直观的手感差。<br>橙 / 绿虚线只是热区调试可视化，不代表按钮被画大了 —— 关掉「显示命中区域」后，两栏静态外观几乎一致，差别只在悬停那一刻才出现。</p>
+    <div class="mgrid">
+      <div class="mcard now">
+        <h3>现状 A</h3>
+        <div class="mrow"><span>箭头视觉盒</span><b id="mNowVisual">—</b></div>
+        <div class="mrow"><span>实际命中区</span><b id="mNowHit">—</b></div>
+        <div class="mrow"><span>命中面积</span><b id="mNowArea">—</b></div>
+        <div class="mrow"><span>行高</span><b id="mNowRow">—</b></div>
+        <div class="mrow"><span>相邻行热区重叠</span><b id="mNowOverlap">—</b></div>
+        <div class="sep"></div>
+        <div class="mrow"><span>展开尝试 / 命中 / 落空</span><b id="mNowCount">0 / 0 / 0</b></div>
+        <div class="mrow"><span>命中率</span><b id="mNowRate">—</b></div>
+      </div>
+      <div class="mcard new">
+        <h3>推荐 B</h3>
+        <div class="mrow"><span>箭头视觉盒</span><b id="mNewVisual">—</b></div>
+        <div class="mrow"><span>实际命中区</span><b id="mNewHit">—</b></div>
+        <div class="mrow"><span>命中面积</span><b id="mNewArea">—</b></div>
+        <div class="mrow"><span>行高</span><b id="mNewRow">—</b></div>
+        <div class="mrow"><span>相邻行热区重叠</span><b id="mNewOverlap">—</b></div>
+        <div class="mrow"><span>面积倍数</span><b id="mNewTimes">—</b></div>
+        <div class="mrow"><span>覆盖文件夹图标</span><b id="mNewIco">—</b></div>
+        <div class="sep"></div>
+        <div class="mrow"><span>展开尝试 / 命中 / 落空</span><b id="mNewCount">0 / 0 / 0</b></div>
+        <div class="mrow"><span>命中率</span><b id="mNewRate">—</b></div>
+      </div>
+    </div>
+    <div class="log" id="log">最后一次操作：—</div>
+    <pre id="selftest" hidden></pre>
+    <p class="foot">
+      落地口径备忘：demo 用一个真实 span 承载热区，仅为可测量；正式实现可换成 <code>.chev::after</code>，几何相同、事件仍冒泡到 <code>.chev</code>，
+      因此 <code>treedrag.js:31</code> 的 <code>closest('.chev')</code> 守卫天然兼容。无子节点的占位箭头需保留 ghost 处理，别让隐藏项变成幽灵热区。
+    </p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ROOTS = [
+    { name: '开发日志', n: 6, star: true },
+    { name: '自我探索', n: 5 },
+    { name: '生活记录', n: 8 },
+    { name: '资料素材', n: 6 },
+    { name: '示例归档', n: 3 },
+    { name: '草稿箱', n: 4 },
+    { name: '人格库', n: 6 }
+  ];
+  var POOL = ['晨间随手记', '读完的一本书', '一次长谈', '周末散步', '旧照片整理',
+    '想法碎片', '待验证的念头', '摘录', '复盘', '随手拍', '对话存档', '待办', '灵感', '补记'];
+
+  var FOLDER = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e8b24c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 8.6a1.6 1.6 0 0 1 1.6-1.6h3.3l2 2.5h8.3a1.6 1.6 0 0 1 1.6 1.6v7.7a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6z"/></svg>';
+  var CHEVRON = '<svg class="chev-svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg>';
+
+  function makeData() {
+    return ROOTS.map(function (r, ri) {
+      return {
+        id: 'r' + ri, name: r.name, star: !!r.star, open: false,
+        kids: Array.from({ length: r.n }, function (_, i) {
+          return { id: 'r' + ri + 'c' + i, name: POOL[(ri * 3 + i) % POOL.length], kids: [] };
+        })
+      };
+    });
+  }
+
+  function el(tag, cls, html) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  var demo = document.getElementById('demo');
+  var logEl = document.getElementById('log');
+  var panes = {
+    now: { el: document.getElementById('paneNow'), tree: document.getElementById('treeNow'), data: makeData(), mode: 'now', stat: { a: 0, h: 0, m: 0 } },
+    new: { el: document.getElementById('paneNew'), tree: document.getElementById('treeNew'), data: makeData(), mode: 'new', stat: { a: 0, h: 0, m: 0 } }
+  };
+
+  function log(text) { logEl.textContent = '最后一次操作：' + text; }
+
+  function buildChev(node, mode) {
+    var hasKids = node.kids.length > 0;
+    var chev = el('span', 'chev' + (node.open ? ' open' : ''));
+    if (mode === 'new') {
+      chev.appendChild(el('span', 'chev-plate'));
+      chev.insertAdjacentHTML('beforeend', CHEVRON);
+      chev.appendChild(el('span', 'chev-hit'));
+    } else {
+      chev.textContent = node.open ? '▾' : '▸';
+      chev.appendChild(el('span', 'chev-hit'));
+    }
+    if (!hasKids) chev.classList.add('ghost');
+    return chev;
+  }
+
+  function buildRow(node, depth, mode) {
+    var hasKids = node.kids.length > 0;
+    var row = el('div', 'node' + (hasKids ? '' : ' ghost-row'));
+    row.style.paddingLeft = (8 + depth * 14) + 'px';
+    row.dataset.name = node.name;
+    row.tabIndex = 0;
+    row.appendChild(buildChev(node, mode));
+    row.insertAdjacentHTML('beforeend', '<span class="ico">' + FOLDER + '</span>');
+    row.appendChild(el('span', 'name', node.name));
+    if (node.star) row.appendChild(el('span', 'star', '★'));
+    if (hasKids) row.appendChild(el('span', 'count', String(node.kids.length)));
+    row._node = node;
+    return row;
+  }
+
+  function renderTree(pane) {
+    pane.tree.innerHTML = '';
+    pane.data.forEach(function (node) {
+      var wrap = el('div', 'node-wrap');
+      wrap.appendChild(buildRow(node, 0, pane.mode));
+      if (node.open && node.kids.length) {
+        var kids = el('div', 'inline-children');
+        node.kids.forEach(function (child) {
+          var cw = el('div', 'node-wrap');
+          cw.appendChild(buildRow(child, 1, pane.mode));
+          kids.appendChild(cw);
+        });
+        wrap.appendChild(kids);
+      }
+      pane.tree.appendChild(wrap);
+    });
+  }
+
+  function toggle(pane, row) {
+    var node = row._node;
+    if (!node.kids.length) return;
+    node.open = !node.open;
+    renderTree(pane);
+    var fresh = findRow(pane, node.id);
+    if (fresh) fresh.focus({ preventScroll: true });
+    log((node.open ? '展开' : '收起') + '「' + node.name + '」· ' + (pane.mode === 'new' ? '推荐 B' : '现状 A'));
+    measure();
+  }
+
+  function findRow(pane, id) {
+    var rows = pane.tree.querySelectorAll('.node');
+    for (var i = 0; i < rows.length; i++) if (rows[i]._node && rows[i]._node.id === id) return rows[i];
+    return null;
+  }
+
+  Object.keys(panes).forEach(function (key) {
+    var pane = panes[key];
+
+    pane.el.addEventListener('click', function (event) {
+      pane.stat.a++;
+      if (event.target.closest('.chev')) pane.stat.h++;
+      else pane.stat.m++;
+      measure();
+    }, true);
+
+    pane.tree.addEventListener('click', function (event) {
+      var chev = event.target.closest('.chev');
+      var row = event.target.closest('.node');
+      if (!row) return;
+      if (chev && row._node.kids.length) {
+        event.stopPropagation();
+        toggle(pane, row);
+        return;
+      }
+      pane.tree.querySelectorAll('.node.active').forEach(function (r) { r.classList.remove('active'); });
+      row.classList.add('active');
+      log('选中「' + row._node.name + '」· ' + (pane.mode === 'new' ? '推荐 B' : '现状 A'));
+    });
+
+    pane.tree.addEventListener('dblclick', function (event) {
+      var row = event.target.closest('.node');
+      /* 推荐 B：连点箭头归箭头，与正式实现的口径一致；现状 A 保留原始行为作对照 */
+      if (pane.mode === 'new' && event.target.closest('.chev')) return;
+      if (row) log('进入「' + row._node.name + '」· ' + (pane.mode === 'new' ? '推荐 B' : '现状 A'));
+    });
+
+    pane.tree.addEventListener('keydown', function (event) {
+      var row = event.target.closest('.node');
+      if (!row) return;
+      var rows = Array.prototype.slice.call(pane.tree.querySelectorAll('.node'));
+      var idx = rows.indexOf(row);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        var next = rows[idx + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (next) next.focus({ preventScroll: false });
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        log('进入「' + row._node.name + '」· ' + (pane.mode === 'new' ? '推荐 B' : '现状 A'));
+        return;
+      }
+      if (pane.mode !== 'new' || demo.dataset.keys !== '1') return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (!row._node.open) toggle(pane, row);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (row._node.open) toggle(pane, row);
+      }
+    });
+  });
+
+  function rectOf(pane, sel) {
+    var e = pane.el.querySelector(sel);
+    return e ? e.getBoundingClientRect() : null;
+  }
+
+  function measure() {
+    var out = {};
+    ['now', 'new'].forEach(function (key) {
+      var pane = panes[key];
+      var chev = rectOf(pane, '.node .chev');
+      var hit = rectOf(pane, '.node .chev-hit');
+      var row = rectOf(pane, '.node');
+      var ico = rectOf(pane, '.node .ico');
+      var hits = pane.el.querySelectorAll('.node .chev-hit');
+      var second = hits.length > 1 ? hits[1].getBoundingClientRect() : null;
+      if (!chev || !hit || !row) return;
+      out[key] = {
+        visual: Math.round(chev.width) + '×' + Math.round(chev.height),
+        hit: Math.round(hit.width) + '×' + Math.round(hit.height),
+        area: Math.round(hit.width * hit.height),
+        rowH: Math.round(row.height),
+        overlap: second ? Math.max(0, Math.round(hit.bottom - second.top)) : 0,
+        coversIco: ico ? hit.right > ico.left + 0.5 : false,
+        stat: pane.stat
+      };
+    });
+
+    ['now', 'new'].forEach(function (key) {
+      var d = out[key];
+      if (!d) return;
+      var s = key === 'now' ? 'Now' : 'New';
+      document.getElementById('m' + s + 'Visual').textContent = d.visual;
+      document.getElementById('m' + s + 'Hit').textContent = d.hit;
+      document.getElementById('m' + s + 'Area').textContent = d.area + ' px²';
+      document.getElementById('m' + s + 'Row').textContent = d.rowH + ' px';
+      var ov = document.getElementById('m' + s + 'Overlap');
+      ov.textContent = d.overlap ? d.overlap + ' px · 会误触相邻行' : '0 px · 无';
+      ov.className = d.overlap ? 'warn' : '';
+      document.getElementById('m' + s + 'Count').textContent = d.stat.a + ' / ' + d.stat.h + ' / ' + d.stat.m;
+      var rate = document.getElementById('m' + s + 'Rate');
+      rate.textContent = d.stat.a ? Math.round(d.stat.h / d.stat.a * 100) + '%' : '—';
+    });
+
+    if (out.now && out.new) {
+      var times = document.getElementById('mNewTimes');
+      times.textContent = (out.new.area / out.now.area).toFixed(1) + ' × 现状';
+      times.className = 'good';
+      var ico = document.getElementById('mNewIco');
+      ico.textContent = out.new.coversIco ? '是 · 会挡住图标起手拖拽' : '否 · 已避让';
+      ico.className = out.new.coversIco ? 'warn' : 'good';
+    }
+  }
+
+  function bindRange(id, valId, cssVar) {
+    var input = document.getElementById(id);
+    var label = document.getElementById(valId);
+    input.addEventListener('input', function () {
+      demo.style.setProperty(cssVar, input.value + 'px');
+      label.textContent = input.value + ' px';
+      measure();
+    });
+  }
+  bindRange('hitW', 'hitWVal', '--hit-w');
+  bindRange('hitH', 'hitHVal', '--hit-h');
+
+  var toggles = [
+    ['showHit', 'showhit'], ['plate', 'plate'], ['rotate', 'rotate'],
+    ['avoid', 'avoid'], ['keys', 'keys'], ['compare', 'compare']
+  ];
+  toggles.forEach(function (pair) {
+    var input = document.getElementById(pair[0]);
+    input.addEventListener('change', function () {
+      demo.setAttribute('data-' + pair[1], input.checked ? '1' : '0');
+      measure();
+    });
+    demo.setAttribute('data-' + pair[1], input.checked ? '1' : '0');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    ['now', 'new'].forEach(function (k) { panes[k].stat = { a: 0, h: 0, m: 0 }; });
+    measure();
+    log('命中计数已清零');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    [['hitW', 30, 'hitWVal', '--hit-w'], ['hitH', 30, 'hitHVal', '--hit-h']].forEach(function (a) {
+      document.getElementById(a[0]).value = a[1];
+      document.getElementById(a[2]).textContent = a[1] + ' px';
+      demo.style.setProperty(a[3], a[1] + 'px');
+    });
+    toggles.forEach(function (p) {
+      if (p[0] === 'rotate' || p[0] === 'plate' || p[0] === 'avoid' || p[0] === 'keys' || p[0] === 'compare' || p[0] === 'showHit') {
+        document.getElementById(p[0]).checked = true;
+        demo.setAttribute('data-' + p[1], '1');
+      }
+    });
+    ['now', 'new'].forEach(function (k) {
+      panes[k].data.forEach(function (n) { n.open = false; });
+      renderTree(panes[k]);
+      panes[k].stat = { a: 0, h: 0, m: 0 };
+    });
+    measure();
+    log('参数已重置');
+  });
+
+  var themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', function () {
+    var root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    measure();
+  });
+
+  var cssOK = Array.prototype.slice.call(document.querySelectorAll('link[rel=stylesheet]'))
+    .every(function (l) { return !!l.sheet; });
+  if (!cssOK) {
+    document.getElementById('cssTag').textContent = '离线副本模式';
+    themeBtn.disabled = true;
+    themeBtn.textContent = '明暗切换不可用';
+  }
+
+  Object.keys(panes).forEach(function (k) { renderTree(panes[k]); });
+  measure();
+  window.addEventListener('resize', measure);
+
+  /* ?selftest=1 跑一遍交互链路，结果直接写进页面，便于无头浏览器复核。 */
+  function runSelfTest() {
+    var out = [];
+    function chk(label, ok, detail) {
+      out.push((ok ? 'PASS' : 'FAIL') + '  ' + label + (detail ? '  [' + detail + ']' : ''));
+    }
+    var pane = panes.new;
+    var click = function (e) { e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };
+    var key = function (e, k) { e.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); };
+    var rows = function () { return pane.tree.querySelectorAll('.node').length; };
+
+    click(pane.tree.querySelector('.node .chev'));
+    chk('点箭头展开', pane.data[0].open === true && rows() === 13, '行数=' + rows());
+    click(pane.tree.querySelector('.node .chev'));
+    chk('再点收起', pane.data[0].open === false && rows() === 7, '行数=' + rows());
+
+    key(pane.tree.querySelector('.node'), 'ArrowRight');
+    chk('键盘 → 展开', pane.data[0].open === true);
+    key(pane.tree.querySelector('.node'), 'ArrowLeft');
+    chk('键盘 ← 收起', pane.data[0].open === false);
+
+    click(pane.tree.querySelector('.node .name'));
+    chk('点行文字计为落空', pane.stat.m === 1, 'miss=' + pane.stat.m);
+
+    var avoid = document.getElementById('avoid');
+    avoid.checked = false;
+    avoid.dispatchEvent(new Event('change'));
+    var icoTxt = document.getElementById('mNewIco').textContent;
+    chk('关闭避让后检出覆盖图标', icoTxt.indexOf('是') === 0, icoTxt);
+    avoid.checked = true;
+    avoid.dispatchEvent(new Event('change'));
+
+    var hitH = document.getElementById('hitH');
+    hitH.value = 40;
+    hitH.dispatchEvent(new Event('input'));
+    var ovTxt = document.getElementById('mNewOverlap').textContent;
+    chk('热区高 40px 检出相邻行重叠', /[1-9]/.test(ovTxt), ovTxt);
+    hitH.value = 30;
+    hitH.dispatchEvent(new Event('input'));
+
+    var pre = document.getElementById('selftest');
+    pre.hidden = false;
+    pre.textContent = '自检 ?selftest=1\n' + out.join('\n')
+      + '\n几何：现状 ' + document.getElementById('mNowHit').textContent
+      + ' / 推荐 ' + document.getElementById('mNewHit').textContent
+      + ' / 倍数 ' + document.getElementById('mNewTimes').textContent;
+  }
+
+  if (location.search.indexOf('selftest=1') >= 0) runSelfTest();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+/* 面包屑：家 / …ⁿ / 尾窗三级。层级再深也不把家图标滚出视口，
+   结构见 web/js/components/breadcrumbs.js（中段收进 …，尾窗常驻祖父 / 父 / 当前）。 */
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* 标签筛选态仍可能横向滚（胶囊长短不一），普通层级不再出现滚动条 */
+.crumbs::-webkit-scrollbar {
+  height: 4px;
+}
+
+.crumbs::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 4px;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 5px;
+  font-size: 13px;
+  flex: 0 1 auto;
+}
+
+/* 文字单独一层：外层被 flex 压缩时，省略号落在这里，不会把家图标和 … 挤走 */
+.crumb .tx {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 两位祖先平分剩下的宽度（不再按名字长短抢），但最多长到自己的自然宽：
+   名字短就停在自然宽、右侧留白，不会为了铺满把「层6」拉成一整块 */
+.crumbs:not(.tags) .crumb:not(.home):not(.more):not(.current) {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+
+.crumb.home,
+.crumb.more {
+  flex: none;
+}
+
+.crumb.home {
+  color: var(--text);
+}
+
+.crumb.current {
+  color: var(--text);
+  font-weight: 600;
+  cursor: default;
+  flex-shrink: 0;         /* 先保当前层，再让两位祖先分剩下的宽度 */
+  max-width: 6.5em;
+}
+
+.crumb.current:hover {
+  background: none;
+}
+
+/* 标签胶囊保原宽，不走尾巴省略；放不下让整条横向滚 */
+.crumbs.tags .crumb {
+  flex: none;
+  overflow: visible;
+}
+
+.sep {
+  color: var(--faint);
+  font-size: 12px;
+  flex: none;
+  padding: 0 1px;
+}
+
+/* … 后面那枚小号层数：…⁵ */
+.crumb.more {
+  gap: 1px;
+  padding: 3px 3px;
+}
+
+.cm-dot {
+  line-height: 1;
+}
+
+.cm-n {
+  align-self: flex-start;
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.crumb.more:hover .cm-n {
+  color: var(--muted);
+}
+
+/* ---------------- 全链浮层（… 悬停 / 点击 / 拖拽时展开） ---------------- */
+
+.crumb-path {
+  position: fixed;
+  z-index: var(--z-panel);
+  min-width: 210px;
+  max-width: 272px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+
+.cp-head {
+  padding: 4px 8px 5px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px calc(8px + min(var(--d, 0), 6) * 10px);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cp-row:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 当前层：左侧一道强调线，和普通行区分开，点了也不再跳（它本来就是这儿） */
+.cp-row.on {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--text);
+  cursor: default;
+}
+
+.cp-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.cp-n {
+  flex: none;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.cp-row.on .cp-n {
+  color: var(--muted);
+}
+
+/* 拖拽落在浮层某一行：和路径条上的 .crumb.td-into 同一档高亮 */
+.cp-row.td-into,
+.cp-row.on.td-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+  cursor: grabbing;
+}

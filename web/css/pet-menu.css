@@ -1,0 +1,213 @@
+/* 桌宠「深深」· 花朵径向菜单（右键打开）
+   形态取自 CodeFronts · Petal Fan（MIT）：花瓣不用图片或 SVG 轮廓，只用非对称
+   border-radius（50% 50% 50% 5px）把方块切成花瓣，再靠 slot 的 rotate + translate 放射。
+   行为与时序：docs/04-模块手册/桌宠.md §十
+
+   ★ 和样机唯一的结构差异：锚点基准
+   样机的 .pet 盒子 = <video> 盒子（150×84），所以「框顶」就是花盘基准线，--pf-gap 一个
+   数字就够。正式版把盒子收到 52×66、video 用 -49.6/-12.4 负偏移（见 css/pet.css 开头），
+   角色头顶不再落在盒顶线上：
+     · 待机（idle 帧内 top 55px）→ 盒坐标 0.4px（几乎贴盒顶）
+     · 跃动最高点（click_hop f119 top 16px）→ 盒坐标 -8.7px（跑到盒顶上方）
+   所以基准线拆成两个值，由 js/components/pet-menu.js 的 PF_UP / PF_DOWN 给，
+   写成 transform 里的 translate。不要在这里写死，动画每帧都会覆盖它。 */
+
+.pet .pf {
+  --z-pet-menu-behind: -1;
+  position: absolute;
+  left: 25.3px;              /* 角色水平中心（盒子 52 宽，角色 bbox 0~50.6），不是盒子中心 26 */
+  top: 0;
+  width: 0;
+  height: 0;
+  /* 尺寸解耦：.pet 会被「桌宠尺寸」scale(s)（origin 0 0），菜单挂在它里面本来会跟着变大。
+     这里叠一层 scale(1/s) 抵消，花盘恒定 178px；原点 0 0 = .pf 的锚点（她头顶），
+     所以只缩放菜单内容、锚点位置不变，菜单仍跟着桌宠走。s 由 pet-menu.js::open 写入 --pf-inv。 */
+  transform: scale(var(--pf-inv, 1));
+  transform-origin: 0 0;
+  z-index: var(--z-pet-menu-behind); /* 落在 <video> 后面：弹射前半程被她身体挡住，翻过头顶自然露出 */
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pet .pf.on {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* 弹射起点在**她身体里**（被 <video> 挡着），所以看起来是「从身后掏出来」，
+   不需要遮罩，也不用算遮挡多边形。 */
+.pf-bloom {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 178px;
+  height: 178px;
+  transform: translate(-50%, -9px) scale(1);
+  transform-origin: 50% 100%;   /* 以「贴着她头顶的底边中点」为原点缩放，弹射才像从身上长出来 */
+  will-change: transform, opacity;
+}
+
+/* 朝上放不下整朵花（她在窗口上部，.app 的 overflow:hidden 会把花裁掉）→ 改挂到脚下，朝下弹。
+   两个方向只差两件事：贴哪条边（up 贴底边 / down 贴顶边）+ 缩放原点。
+   位移的 Y 一律由 pet-menu.js 的 at() 给，这里只写「没有动画时」的静态值。 */
+.pet .pf.down .pf-bloom {
+  top: 0;
+  bottom: auto;
+  transform: translate(-50%, 70px) scale(1);
+  transform-origin: 50% 0;
+}
+
+.pf-ring {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* 槽位只负责「转到某个角度」。整块 178×178 的空盒子会挡住底下所有花瓣的点击
+   （透明元素照样吃命中，跟有没有背景无关）→ 自身关掉 pointer-events，只让花瓣可点。
+   这条 2026-11-21 在样机上踩过：elementFromPoint 命中的是 LI.pf-slot，花瓣点不动。 */
+.pf-slot {
+  position: absolute;
+  inset: 0;
+  rotate: calc((360deg / var(--n)) * var(--i));
+  pointer-events: none;
+}
+
+.pf-petal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 66px;
+  height: 66px;
+  margin: -33px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: #fff;
+  pointer-events: auto;
+  border-radius: 50% 50% 50% 5px;
+  background: linear-gradient(145deg, #eda8c8, #c9649e);
+  box-shadow: 0 8px 20px -10px rgba(120, 40, 90, .6), inset 0 1px 0 rgba(255, 255, 255, .5);
+  rotate: 45deg;
+  translate: 0 0;
+  scale: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: translate .38s cubic-bezier(.35, 1.3, .4, 1),
+    scale .38s cubic-bezier(.35, 1.3, .4, 1),
+    opacity .26s linear, visibility 0s .4s;
+  transition-delay: calc(var(--i) * 42ms);
+}
+
+.pf-ring.open .pf-petal {
+  translate: 0 calc(-1 * var(--pf-r));
+  scale: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: translate .38s cubic-bezier(.35, 1.3, .4, 1),
+    scale .38s cubic-bezier(.35, 1.3, .4, 1),
+    opacity .22s .06s linear, visibility 0s;
+  transition-delay: calc(var(--i) * 42ms);
+}
+
+.pf-petal:hover {
+  filter: brightness(1.08);
+}
+
+.pf-petal:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .9);
+  outline-offset: 2px;
+}
+
+/* 花瓣被 slot 转过角度，内部文字必须反向转回来才可读（turn 45 也一并抵消） */
+.pf-petal span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  rotate: calc(-45deg - (360deg / var(--n)) * var(--i));
+  text-shadow: 0 1px 2px rgba(90, 30, 70, .45);
+}
+
+.pf-petal svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pf-bud {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px;
+  z-index: var(--z-inner);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #7fc79e, #3f8f6a);
+  color: #fff;
+  box-shadow: 0 10px 22px -8px rgba(35, 80, 55, .7), inset 0 1px 0 rgba(255, 255, 255, .4);
+  transition: rotate .55s cubic-bezier(.35, 1.3, .4, 1), scale .2s;
+}
+
+/* ★ 花心的可见性必须跟花瓣同口径（2026-11-25 用户再报「花心偶发丢失」）。
+   花瓣在 `.pf-ring.open .pf-petal` 里显式写了 visibility:visible —— 祖先 .pf/.app
+   一旦变成 hidden，花瓣照样画；花心原来只靠继承，于是被单独藏掉：像素探针复现出
+   与用户截图完全一致的现场（on=false / ring=true / 中心绿像素=0）。
+   补上显式 visible + 命中后，只要菜单还开着，花心就不可能单独消失或点不到。 */
+.pet .pf.on .pf-bud,
+.pet .pf-ring.open + .pf-bud {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.pf-bud:hover {
+  scale: 1.06;
+}
+
+.pf-bud.open {
+  rotate: 180deg;
+}
+
+.pf-bud svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+/* 别让气泡压住花（悬停提示已在 17:41 删掉，这里只剩气泡） */
+.pet.menu-open .bubble {
+  opacity: 0;
+}
+
+/* 深色主题：粉色在深底上会发暗，花瓣提亮一档、阴影加重（只动观感，不动几何） */
+html[data-theme="dark"] .pf-petal {
+  background: linear-gradient(145deg, #f2b6d2, #d1719f);
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+
+html[data-theme="dark"] .pf-bud {
+  background: radial-gradient(circle at 34% 28%, #8ed3ac, #3d8362);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .3);
+}

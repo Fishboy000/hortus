@@ -1,0 +1,54 @@
+/* 反馈与动效：toast / 页面切换动画（树与左栏视图共用同一套 keyframes）。 */
+
+/* ---------------- toast ---------------- */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+  z-index: var(--z-toast);
+}
+
+#toast.show {
+  opacity: 1;
+}
+
+/* ---------------- 过渡动画 ---------------- */
+@keyframes slideFwd {
+  from { transform: translateX(26px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes slideBack {
+  from { transform: translateX(-26px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tree.anim-forward {
+  animation: slideFwd .18s ease;
+}
+
+.tree.anim-back {
+  animation: slideBack .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree.anim-forward,
+  .tree.anim-back,
+  .content-body.anim {
+    animation: none;
+  }
+}

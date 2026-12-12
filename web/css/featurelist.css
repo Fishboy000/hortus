@@ -1,0 +1,313 @@
+/* 设置面板 → 功能区：完整功能列表、右键菜单入口、拖拽调序、恢复默认。 */
+
+/* 功能列表 */
+/* 行距按「能一眼扫完、也能稳稳点中」定：一屏放不下就在列表内部滚，
+   页脚的「恢复默认」留在视野里，不跟着内容滚走。 */
+.feature-list {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.feature-list[hidden] {
+  display: none;
+}
+
+/* 行内不再放按钮：序号 / 图标 / 名称三列吃满，操作走右键菜单或行尾三点 */
+.ft-row {
+  display: grid;
+  grid-template-columns: 16px 20px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: context-menu;
+}
+
+/* 右键命中那一行 / 那颗轨道按钮：给一点反馈，免得不知道菜单对着谁 */
+.ft-row.ctx-on {
+  outline: 1px solid var(--line);
+}
+
+.rbtn.ctx-on {
+  outline: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.ft-row:hover {
+  background: var(--hover);
+}
+
+.ft-ico {
+  grid-column: 2;
+  width: 20px;
+  text-align: center;
+  font-size: 15px;
+  flex: none;
+}
+
+.ft-name {
+  grid-column: 3;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 行尾三点：平时隐身但占位，悬停 / 键盘聚焦 / 菜单开着时显形。
+   用 opacity 而不是 display —— 显隐一改列宽，鼠标追着按钮跑时整行会抖。
+   既然只有悬停才出现，出现时就给足对比：行一 hover 直接抬到 text 色
+   （faint → muted 只是「勉强看见」，这条路径上没有常驻的噪点要省）。 */
+.ft-dots {
+  grid-column: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 2px 0 0;                    /* 中点落在字身偏上，往下压一点才视觉居中 */
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 1px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s ease, background .12s ease, color .12s ease;
+}
+
+.ft-row:hover .ft-dots,
+.ft-row.ctx-on .ft-dots,
+.ft-dots:focus-visible {
+  opacity: 1;
+  color: var(--text);
+}
+
+.ft-dots:hover,
+.ft-dots:focus-visible {
+  background: var(--line);
+  color: var(--text);
+}
+
+.ft-row.on .ft-name {
+  color: var(--text);
+}
+
+.ft-idx {
+  width: 14px;
+  flex: none;
+  text-align: right;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.ft-empty {
+  padding: 14px 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* 已添加 / 未添加两区 */
+.ft-sec {
+  margin-top: 10px;
+}
+
+.ft-sec + .ft-sec {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ft-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 0 2px;
+}
+
+.ft-sec-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.ft-sec-count {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+/* 文字按钮按内容宽（漫游范围页脚复用） */
+.ft-btn {
+  width: 26px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ft-btn:hover {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--scrollbar);
+}
+
+.ft-take {
+  width: auto;
+  padding: 0 10px;
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.ft-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+/* 功能区页脚只剩「恢复默认」时靠右；漫游页脚仍左提示右按钮组，不受影响 */
+.ft-foot-end {
+  justify-content: flex-end;
+}
+
+.ft-reset {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ft-reset:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* 页脚右侧的按钮组（漫游范围页的「设为范围 / 清空」共用一行） */
+.ft-acts {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+/* 漫游范围里的失效起点提示（笔记被删 / 编号被别的笔记占用）。
+   用左边框而不是整块警告色：这是"已处理完的通知"，不是需要立刻操作的错误。 */
+.wander-warn {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--danger);
+  border-radius: 0 6px 6px 0;
+  background: var(--hover);
+  font-size: 11px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.wander-warn div + div {
+  margin-top: 4px;
+}
+
+/* ---- 拖拽调序：序号列悬停变手柄，抽出幽灵行跟随，其余行让位 ---- */
+.ft-lead {
+  grid-column: 1;
+  position: relative;
+  width: 16px;
+  height: 18px;
+  flex: none;
+}
+
+.ft-lead .ft-idx,
+.ft-lead .ft-grip {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  line-height: 18px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.ft-lead .ft-grip {
+  display: none;
+  font-size: 13px;
+  letter-spacing: -1px;
+}
+
+.ft-row.on {
+  cursor: grab;
+}
+
+.ft-row.on:active {
+  cursor: grabbing;
+}
+
+.ft-row.on:hover .ft-idx {
+  display: none;
+}
+
+.ft-row.on:hover .ft-grip {
+  display: block;
+}
+
+/* 拖拽中：源行原位占坑但隐身，幽灵行抽出跟随指针 */
+body.ft-dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+
+body.ft-dragging .ft-row {
+  pointer-events: none;
+}
+
+.ft-row.ft-lift {
+  visibility: hidden;
+}
+
+/* 让位动画：带一点回弹，行被“挤”开而不是瞬移 */
+.ft-sorting .ft-row {
+  transition: transform .18s cubic-bezier(.25, 1.35, .45, 1);
+}
+
+.ft-ghost {
+  position: fixed;
+  z-index: var(--z-ghost);
+  margin: 0;
+  pointer-events: none;
+  background: var(--panel);
+  outline: 1px solid var(--line);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  transform: scale(1.02);
+  cursor: grabbing;
+}
+
+.ft-ghost.ft-settle {
+  transition: top .19s cubic-bezier(.2, .8, .2, 1), left .19s cubic-bezier(.2, .8, .2, 1), transform .19s cubic-bezier(.2, .8, .2, 1), box-shadow .19s;
+  transform: scale(1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}

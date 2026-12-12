@@ -1,0 +1,44 @@
+/* 回收站顶部「笔记 / 附件」切换。两 tab 常驻（非 Windows 隐藏附件），空侧也可点；
+   选中用下划线和字重，不再用彩色 pill。 */
+
+.trash-tabs {
+  display: flex;
+  gap: 18px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.trash-tab {
+  height: 34px;
+  padding: 0 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trash-tab:hover {
+  color: var(--text);
+}
+
+.trash-tab.active {
+  border-bottom-color: var(--text);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.trash-tab[hidden] {
+  display: none;   /* display:inline-flex 会盖掉 UA 的 [hidden] */
+}
+
+.trash-tab-badge {
+  font-size: 11px;
+  color: var(--faint);
+}

@@ -1,0 +1,11 @@
+/* 底板专用：只补真实 app 外壳提供的宿主样式，图谱本身的样式全在 web/css/graph.css。 */
+html, body { height: 100%; overflow: hidden; }
+#view-edit { height: 100%; display: flex; align-items: center; justify-content: center; }
+#view-edit[hidden] { display: none; }
+#view-graph { height: 100%; }
+.demo-back { text-align: center; color: var(--muted); font-size: 13px; }
+.demo-back p { margin-bottom: 10px; }
+.demo-back button { padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; }
+.demo-back button:hover { background: var(--hover); }

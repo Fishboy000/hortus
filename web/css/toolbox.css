@@ -1,0 +1,80 @@
+/* 拓展工具面板：两列卡片网格。外壳沿用 ctxmenu-dialogs.css 的 ctxdlg
+   （宽 430 / 高度自适应 / body 自己滚），这里只管卡片。 */
+
+.tx .ctxdlg-body {
+  padding: 12px 14px 14px;
+}
+
+.tx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* 卡片底色用 --bg（比 --panel 深一档）：面板本身是 --panel，
+   卡片不往下压一档就只剩边框可辨，十张卡并排会糊成一片。 */
+.tx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.tx-card:hover {
+  border-color: var(--accent);
+  background: var(--hover);
+}
+
+.tx-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.tx-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tx-ico {
+  display: flex;
+  flex: none;
+  color: var(--muted);
+}
+
+.tx-card:hover .tx-ico {
+  color: var(--accent);
+}
+
+.tx-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-desc {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--faint);
+}
+
+/* 空态与读取失败共用：横跨两列 */
+.tx-note {
+  grid-column: 1 / -1;
+  padding: 18px 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--faint);
+  text-align: center;
+}

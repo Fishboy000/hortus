@@ -1,0 +1,58 @@
+/* 内置浏览器的加载页（--native 原生宿主）。
+   宿主在等第一份文档时把网页层压在应用页下面（app/platform/browser_loading.py），
+   这块绝对铺满 .browser-stage 顶上来——盖住 browser.css 里那张「没起原生宿主」的
+   降级占位。花与欢迎页同一份（js/components/flower.js），动效是 brandflower.css
+   的 .bf-load。从 browser.css 拆出来：那边加上这段就过了 400 行红线。
+
+   形制跟图谱加载态（css/graph.css 的 .gv-bloom）对齐：46px 花 + 一行 12.5px 弱化
+   小字、平铺底色、淡入。原来这里是 58px 花 + 两行（14px 标题 / 12px 站点名）+ 一层
+   紫色光晕，比图谱那朵重一档，两个等待页看着像两套设计。站点名不另起一行，直接
+   跟在「正在打开…」后面——它本来就是这句的宾语。
+   底色必须不透明：下面压着降级占位（起始页那张叶子徽标）。 */
+
+.browser-loading {
+  --z-browser-loading: 1;
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-browser-loading);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg);
+  animation: bl-in .26s ease-out .08s both;
+}
+
+/* display:flex 压得过 UA 的 [hidden]，不补这条藏不掉 */
+.browser-loading[hidden] {
+  display: none;
+}
+
+.browser-loading .bl-flower {
+  width: 46px;
+}
+
+.browser-loading .flower {
+  width: 100%;
+}
+
+/* 一行文案：站点名不另起行，同字号、只降一档颜色 */
+.browser-loading .bl-tip {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  letter-spacing: .05em;
+}
+
+.browser-loading .bl-host {
+  color: var(--faint);
+}
+
+@keyframes bl-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -1,0 +1,65 @@
+/* 附件网格视图：图片墙形态。与 attachments.css 分开是两件事——
+   那边管「一行长什么样」，这边管「一屏怎么铺」，而且网格那块带着一段
+   必须写死的行高（见下），混在一起会让人以为可以随手改成 auto。 */
+/* 网格：窄侧栏里 84px 起跳，自动铺列。
+   行高必须写死。auto 行 + 子项 aspect-ratio 会形成「高度等宽度、宽度等列」的
+   循环依赖：Chromium 先按 max-content 量一次（此时宽度是 0，算出 0 高），定宽后
+   不再回头重算行高，于是整行塌成 19px，卡片里只剩上下两条边框（真机实测）。
+   改成固定行高 + 固定缩略图高度，不参与 intrinsic sizing。 */
+#attachList.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  grid-auto-rows: 118px;
+  gap: 8px;
+  align-content: start;
+}
+
+#attachList.grid .att-row {
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+#attachList.grid .att-thumb {
+  width: 100%;
+  height: 88px;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
+
+#attachList.grid .att-body {
+  padding: 4px 6px 5px;
+}
+
+#attachList.grid .att-owner {
+  display: none;
+}
+
+/* 网格行高是写死的，状态角标留在文字区会把卡片撑到 131px（超出 15px）被裁掉——
+   而「离线 / 路径已变 / 待认领」恰恰是图墙上最该看见的信息。改成浮在缩略图右上角：
+   不占正文高度，也不受行高约束。 */
+#attachList.grid .att-row {
+  position: relative;
+}
+
+#attachList.grid .att-state {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 0 4px;
+  line-height: 15px;
+  background: var(--panel);
+}
+
+/* 空态与「仅列出前 N 个」不是卡片，不能被塞进 84px 的列里 */
+#attachList.grid .side-empty {
+  grid-column: 1 / -1;
+}

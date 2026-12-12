@@ -1,0 +1,254 @@
+/* 正文区的「概览 / 写入口 / 子项折叠条」：从 content.css 拆出（原文件 >300 行）。
+   只在正文预览态出现，与正文排版（markdown.css）分开。 */
+
+/* 文件夹概览 */
+.foverview {
+  max-width: 640px;
+}
+
+.foverview .fo-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.foverview .fo-name {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.foverview .fo-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.foverview .fo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chip-more {
+  color: var(--faint);
+  font-size: 13px;
+  align-self: center;
+}
+
+.foverview .fo-hint {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* 概览 / 空态里的「写点什么 →」入口（有子项没正文时的主要动作） */
+.fo-write {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.fo-write:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* 有正文时末尾那条「· N 个子项 ▸」：默认收起，点开才展开概览 */
+.fo-kids {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.fo-kids-head {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.fo-kids-head:hover {
+  color: var(--accent);
+}
+
+.fo-kids-body {
+  margin-top: 10px;
+}
+
+.fo-kids-body .fo-chips {
+  margin-bottom: 0;
+}
+
+
+/* ---------- 附件区（正文末尾）：图内嵌 / 视频可播 / 其它给下载 ---------- */
+.md-attach {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.md-attach .att-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.md-attach .att-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.md-attach .att-more {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.md-attach .att-more:hover {
+  background: var(--accent-soft);
+}
+
+.md-attach .att-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.md-attach .att-item {
+  position: relative;            /* 视频角标、悬浮控件都贴在卡片四角 */
+  width: 148px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel);
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.md-attach .att-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 概览缩略图只做「预览」：contain + 固定 16:10 底板，不裁切原图（方案 §6.3） */
+.md-attach .att-item img,
+.md-attach .att-item video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: var(--bg);
+}
+
+/* 视频卡片的角标：封面是浏览器解出来的首帧，给个 ▶ 才不至于和照片混在一起 */
+.md-attach .att-play {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+  pointer-events: none;
+}
+
+/* 视频封面和照片走同一条取图路（components/attachcover.js）：先占位、图到了再淡入。
+   照片那条分支自己不带 loading 类，所以默认透明度仍是 1，不受这两条影响。 */
+.md-attach .att-item.loading img {
+  opacity: 0;
+}
+
+.md-attach .att-item.ready img {
+  opacity: 1;
+  transition: opacity .12s ease-out;
+}
+
+.md-attach .att-kind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+
+/* 封面兜底：attachcover 统一吐 .att-ext（列表里只是一行小字），在正文卡片里
+   要撑满 16:10 底板，否则卡片会塌成一条 —— 和上面的 .att-kind 同尺寸同观感。 */
+.md-attach .att-item .att-ext {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: var(--bg);
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+
+.md-attach .att-name {
+  padding: 5px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 引用进来的卡片：徽标贴在右上角，缩略图上也能一眼看出不是这一层的原件 */
+.md-attach .att-item .att-ref-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: var(--panel);
+  line-height: 15px;
+  pointer-events: none;
+}
+
+.md-attach .att-item.dead {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 被拖走的那张卡片留在原位当锚点（与树内附件行的 .node.td-src 同一个口径） */
+.md-attach .att-item.td-src {
+  opacity: 0.45;
+}

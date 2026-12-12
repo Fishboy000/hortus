@@ -1,0 +1,160 @@
+/* 起始页搜索引擎切换（web/start.html）。
+   按钮坐在搜索框左侧，菜单挂在表单下方；颜色跟文字配色变量走。 */
+
+form.search {
+  position: relative;
+}
+
+.engine {
+  flex: none;
+  margin-right: 2px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(127, 127, 127, .08);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+
+.engine:hover,
+.engine:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.engine-menu {
+  --z-start-engine-menu: 6;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: var(--z-start-engine-menu);
+  min-width: 128px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+.engine-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.engine-menu button:hover {
+  background: rgba(127, 127, 127, .12);
+}
+
+.engine-menu button[aria-checked="true"] {
+  color: var(--accent);
+}
+
+/* ---------------- 聚焦沉浸 ----------------
+   搜索框拿到焦点时把壁纸与搜索框一起轻微放大，背景同步模糊，视觉重心落到输入上；
+   玻璃材质保持不变。失焦（点外面、窗口切走）再平滑复位。点亮与否由 focusfx.js
+   决定，加的是 `html.focusing`，这里只管数值与过渡。
+
+   分两层变量：`--shot-on-*` 是「亮起来时该到多少」，由 searchlook.js 按用户在
+   面板里的设置写到 html 的内联样式上；`--shot-*` 是实际生效值，默认全中性，
+   只有亮起时才取目标值。分层是必须的——内联样式压过任何选择器，若直接内联
+   `--shot-blur`，非聚焦态也会一直糊着。
+
+   值必须「可插值」：`filter: none` 和 `blur()` 之间插不出过渡，所以中性态也要
+   写成 `blur(0px)`（Chromium 对半径 0 会跳过实际采样）。 */
+
+html {
+  --shot-blur: 0px;
+  --shot-scale: 1;
+  --shot-dim: 1;
+  /* 没跑 searchlook.js（脚本挂了）时的兜底，与面板默认值一致 */
+  --shot-on-blur: 6px;
+  --shot-on-scale: 1.03;
+  --shot-on-dim: .58;
+  --shot-ms: 340ms;
+}
+
+/* `.shot-peek` 是拖滑杆时的预览：调参时焦点在面板上，真实聚焦态已经退出，
+   不给个预览就成了「拖了半天背景没反应」。 */
+html.focusing,
+html.shot-peek {
+  --shot-blur: var(--shot-on-blur);
+  --shot-scale: var(--shot-on-scale);
+  --shot-dim: var(--shot-on-dim);
+}
+
+.wall {
+  filter: blur(var(--shot-blur));
+  transform: scale(var(--shot-scale));
+  transition: filter var(--shot-ms) ease,
+              transform var(--shot-ms) cubic-bezier(.2, .7, .2, 1);
+}
+
+form.search {
+  --z-start-search: 1;
+  z-index: var(--z-start-search);
+  transform: scale(1);
+  transform-origin: center;
+  transition: transform var(--shot-ms) cubic-bezier(.2, .7, .2, 1);
+}
+
+form.search:focus-within {
+  --z-start-search-focus: 2;
+  z-index: var(--z-start-search-focus);
+}
+
+html.focusing form.search:focus-within,
+html.shot-peek form.search {
+  transform: scale(var(--shot-scale));
+}
+
+/* 时钟与日期退半步，别和搜索框抢注意力。
+   图标盘不压：聚焦后按 ↓ 就进去了，压暗再亮回来反而乱。 */
+.clock,
+.date {
+  transition: opacity var(--shot-ms) ease;
+}
+
+html.focusing .clock,
+html.focusing .date,
+html.shot-peek .clock,
+html.shot-peek .date {
+  opacity: var(--shot-dim);
+}
+
+/* 减少动效：不做放大与模糊，只留边框 / 阴影这种静态强调（模糊本身对这部分
+   用户也是不适来源）。放在最后，同特异性下以这里为准——上面的放大是同一条
+   选择器加 `:focus-within` 的 (0,2,2)，少写一个伪类就压不住它。 */
+@media (prefers-reduced-motion: reduce) {
+  html.focusing,
+  html.shot-peek {
+    --shot-blur: 0px;
+    --shot-scale: 1;
+  }
+
+  html.focusing form.search:focus-within,
+  html.shot-peek form.search {
+    transform: none;
+  }
+
+  .wall,
+  form.search,
+  .clock,
+  .date {
+    transition: none;
+  }
+}

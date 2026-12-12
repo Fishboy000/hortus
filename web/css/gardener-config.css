@@ -1,0 +1,119 @@
+﻿/* 园丁抽屉（AI 助手）— 模型配置
+   拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
+
+/* ---------------- 模型配置 ---------------- */
+.gd-config {
+  position: absolute;
+  inset: 0;
+  background: var(--panel);
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  overflow: auto;
+}
+
+.gd-config[hidden] {
+  display: none;
+}
+
+.gd-config-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.gd-config-head .sp {
+  flex: 1;
+}
+
+.gd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 11px;
+}
+
+.gd-field label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.gd-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  padding: 6px 8px;
+  outline: none;
+  font-family: inherit;
+}
+
+.gd-field input:focus {
+  border-color: var(--accent);
+}
+
+.gd-blocked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gd-blocked-n {
+  flex: 1;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.gd-hint {
+  font-size: 10px;
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+.gd-config-note {
+  font-size: 11px;
+  color: var(--faint);
+  line-height: 1.65;
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+.gd-config-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.gd-config-foot .sp {
+  flex: 1;
+}
+
+.gd-config-foot .link {
+  border: none;
+  background: none;
+  color: var(--danger);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.gd-config-foot .link:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd,
+  .gd-scrim {
+    transition: none;
+  }
+}

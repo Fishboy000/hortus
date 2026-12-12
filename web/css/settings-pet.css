@@ -1,0 +1,289 @@
+/* ================================================================
+   设置 → 桌宠：面板专属美化样式
+
+   作用域锁死 .set-pane[data-pane="pet"]，不影响外观 / 数据等其它分页。
+   上一轮清掉的灰色小字注释不回补 —— 层次靠分组、字号和状态表达。
+
+   控件选型：
+   - 开关：两态立即生效  ·  滑块：连续范围  ·  步进：精确整数  ·  分段：互斥短选项
+   - 一行只放一种控件（音量的「试听」是该滑块的配套动作，不是第二种设置项）
+   - 声音不设独立开关：音量拖到 0 即静音，由 settings-pet.js 把 sfx 随 volume 派生
+
+   视觉口径：
+   - 一个亮处：hero 里的小鱼承载「在岗/隐去」，其余表面保持中性
+   - 三档文字：--text / --muted / --faint 只按层级用，不用多种相近色
+   - 4px 栅格，圆角 6 / 8 / 12 的尺度
+   - 同一条 easing，120–200ms；focus-visible 可见
+   ================================================================ */
+
+/* ---- Hero：主开关升格；小鱼是这一屏唯一的亮处 ---- */
+.settings .set-pane[data-pane="pet"] .petset-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  transition: background var(--dur-base) var(--ease-std),
+              border-color var(--dur-base) var(--ease-std);
+}
+
+/* 启用态只做中性表面抬升，不再整块染 accent；颜色让给小鱼 */
+.settings .set-pane[data-pane="pet"] .petset-hero.is-on {
+  background: var(--panel);
+}
+
+.settings .set-pane[data-pane="pet"] .petset-hero-av {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  transition: color var(--dur-base) var(--ease-std),
+              border-color var(--dur-base) var(--ease-std),
+              box-shadow var(--dur-base) var(--ease-std);
+}
+
+/* 小鱼从灰到上色 + 细环：在岗/隐去的唯一色彩载体 */
+.settings .set-pane[data-pane="pet"] .petset-hero.is-on .petset-hero-av {
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.settings .set-pane[data-pane="pet"] .petset-hero-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings .set-pane[data-pane="pet"] .petset-hero-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.settings .set-pane[data-pane="pet"] .petset-hero-state {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  transition: color var(--dur-base) var(--ease-std);
+}
+
+.settings .set-pane[data-pane="pet"] .petset-hero.is-on .petset-hero-state {
+  color: var(--text);
+}
+
+/* Hero 里的开关放大一档，作为主操作的视觉锚点。
+   42px 轨 - 18px 滑块 - 左右各 2px = on 态 left:20px。 */
+.settings .set-pane[data-pane="pet"] .petset-hero .switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+}
+.settings .set-pane[data-pane="pet"] .petset-hero .switch span {
+  width: 18px;
+  height: 18px;
+  top: 2px;
+  left: 2px;
+}
+.settings .set-pane[data-pane="pet"] .petset-hero .switch.on span {
+  left: 20px;
+}
+
+/* ---- 分组卡片 ---- */
+.settings .set-pane[data-pane="pet"] .petset-group {
+  margin-bottom: 12px;
+  padding: 0 16px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+/* 分组标题是结构标签。小刻度放在 16px 内边距的沟槽里，
+   标题文字与下面的行标签从同一列起（不被刻度推开）。 */
+.settings .set-pane[data-pane="pet"] .petset-group-h {
+  position: relative;
+  padding: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.settings .set-pane[data-pane="pet"] .petset-group-h::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--muted);
+}
+
+/* 组内行：沿用 set-look-item 的左右对齐基准，统一 8px 纵向间距 */
+.settings .set-pane[data-pane="pet"] .petset-group .set-look-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.settings .set-pane[data-pane="pet"] .petset-group .set-look-item:last-child {
+  border-bottom: none;
+}
+.settings .set-pane[data-pane="pet"] .petset-group .set-look-info {
+  flex: none;
+  white-space: nowrap;
+}
+.settings .set-pane[data-pane="pet"] .petset-group .set-look-ctl {
+  flex: 1;
+  min-width: 0;
+}
+.settings .set-pane[data-pane="pet"] .petset-group .set-look-item > .set-look-info > .set-label {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* 关闭桌宠后，其余配置轻微弱化 —— 只是视觉提示，不禁用（可先配好再开） */
+.settings .set-pane[data-pane="pet"].is-off .petset-group {
+  opacity: .62;
+  transition: opacity var(--dur-base) var(--ease-std);
+}
+
+/* ---- 控件状态：hover / focus-visible / active ---- */
+.settings .set-pane[data-pane="pet"] .switch:focus-visible,
+.settings .set-pane[data-pane="pet"] .stepper button:focus-visible,
+.settings .set-pane[data-pane="pet"] .seg button:focus-visible,
+.settings .set-pane[data-pane="pet"] .btn:focus-visible,
+.settings .set-pane[data-pane="pet"] .petset-range:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.settings .set-pane[data-pane="pet"] .switch:active {
+  transform: scale(.97);
+}
+.settings .set-pane[data-pane="pet"] .switch span {
+  transition: left var(--dur-fast) var(--ease-std),
+              background var(--dur-fast) var(--ease-std);
+}
+
+/* 步进按钮与数值同一 32px 行高，数字等宽对齐 */
+.settings .set-pane[data-pane="pet"] .stepper button {
+  width: 32px;
+  height: 32px;
+}
+.settings .set-pane[data-pane="pet"] .stepper span {
+  min-width: 44px;
+  height: 32px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.settings .set-pane[data-pane="pet"] .stepper button:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- 滑块：连续范围值（尺寸 / 音量）----
+   --pet-fill 由 JS 按 (val-min)/(max-min) 写入；轨道只画到填充处。
+   填充是「当前值」这一种状态，未填充段是中性 hover 色，不做彩色渐变。 */
+.settings .set-pane[data-pane="pet"] .petset-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  width: auto;
+  min-width: 96px;
+}
+.settings .set-pane[data-pane="pet"] .petset-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0, var(--accent) var(--pet-fill, 50%),
+    var(--hover) var(--pet-fill, 50%), var(--hover) 100%);
+  cursor: pointer;
+}
+.settings .set-pane[data-pane="pet"] .petset-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  cursor: grab;
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+.settings .set-pane[data-pane="pet"] .petset-range::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  cursor: grab;
+}
+.settings .set-pane[data-pane="pet"] .petset-range:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+.settings .set-pane[data-pane="pet"] .petset-range:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+/* 数值是读数，不是状态灯：用正文色，等宽数字 */
+.settings .set-pane[data-pane="pet"] .petset-slider-val {
+  flex: none;
+  min-width: 36px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 分段控件在行内与标签垂直居中（抹掉通用的 margin-top:8px）；
+   选中态靠表面 + 文字色，不再叠一层阴影 */
+.settings .set-pane[data-pane="pet"] .set-look-ctl .seg {
+  margin-top: 0;
+}
+.settings .set-pane[data-pane="pet"] .seg button {
+  transition: background var(--dur-fast) var(--ease-std),
+              color var(--dur-fast) var(--ease-std);
+}
+.settings .set-pane[data-pane="pet"] .seg button.on {
+  box-shadow: none;
+}
+
+/* 试听按钮：比通用 .btn 小一号，音量拖到 0 时置灰（已静音，试听无意义） */
+.settings .set-pane[data-pane="pet"] .btn-mini {
+  height: 28px;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.settings .set-pane[data-pane="pet"] .btn-mini:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* ---- 底部操作 ---- */
+.settings .set-pane[data-pane="pet"] .petset-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

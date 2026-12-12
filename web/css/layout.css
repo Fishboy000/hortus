@@ -1,0 +1,133 @@
+/* 顶栏：品牌 / 三个 tab / 右侧动作区。数值照抄 demo 的 .topbar 区块，
+   唯独底色不照抄：demo 与这里原先都是 --panel（日间纯白），而侧栏 / 欢迎页底色是
+   --bg（米白），整条顶栏比下面亮一截（2026-12-08 用户反馈「很违和」）。
+   顶栏是和侧栏同级的结构条、不是浮层，改用 --bg；--panel 留给卡片 / 弹层 / 输入框
+   这类需要「浮起来」的面。 */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  flex: none;
+}
+
+.tb-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+  flex: none;
+}
+
+/* 品牌图标：透明底花朵，24px 视觉宽度与顶栏文字重量相称。 */
+.tb-brand .logo {
+  width: 24px;
+  height: 24px;
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+.tb-tabs {
+  /* 单格宽：四字标签 13px × 4 + 左右各 12px = 76px。按钮、高亮块、位移步长共用这一个
+     令牌，谁也不会和谁错开；换标签字数时只改这里。 */
+  --tab-w: 76px;
+  --tab-gap: 2px;
+  --pill-dur: 300ms;
+  --pill-ease: cubic-bezier(.34, 1.4, .5, 1);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--tab-w);   /* 每格定宽 → 三格必然等宽，长标签省略号收着 */
+  gap: var(--tab-gap);
+  margin-left: 6px;
+  flex: none;
+  position: relative;                /* 高亮块 .tab-pill 的定位基准 */
+}
+
+/* ---- 顶栏 tab 高亮块 ----
+   选中态的底色是一块会在三格之间滑过去的高亮块，纯 CSS 定位，JS 只翻 .active：
+   · 位置由 .tb-tabs:has(.tab[data-tab=..].active) 决定，位移写死在 CSS 里
+     —— 旧版用 JS 量 offsetLeft/offsetWidth，再靠 MutationObserver + ResizeObserver
+     + fonts.ready 补漏，任何一处没量到就错位，这是「卡」的第一层来源
+   · 只过渡 translate：合成器属性，交给合成线程跑；旧版同时过渡 width，
+     每帧重排一次网格，主线程一被图谱首帧渲染占住就掉帧 —— 这是「卡」的第二层来源
+   · 曲线尾端带一点过冲（p1y=1.4，最大约 5% ≈ 4px）再落定，是 iOS 分段控件的手感；
+     旧版「先缩 → 平移 → 再涨」要两层元素 + 一条 keyframes，收益抵不过复杂度，删了
+   · 新增标签或调换顺序时，下面的序号规则和 --tab-w 一起对一下
+   层叠：.tab 设了 position: relative，与高亮块同为定位元素，靠 DOM 顺序（块在按钮之前）
+   压在下面；不用 z-index —— z 阶梯只收 var(--z-*)，为一个内部小层开新档不值。 */
+.tab-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--tab-w);
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transition: translate var(--pill-dur) var(--pill-ease);
+}
+
+/* 一步 = 一格宽 + 一条缝；translate 的百分比按高亮块自身宽度算，正好等于 --tab-w。 */
+.tb-tabs:has(.tab[data-tab="browser"].active) .tab-pill {
+  translate: calc(100% + var(--tab-gap)) 0;
+}
+
+.tb-tabs:has(.tab[data-tab="graph"].active) .tab-pill {
+  translate: calc((100% + var(--tab-gap)) * 2) 0;
+}
+
+/* 内核不支持 :has() 时（WebView2 运行时过旧）退回「按钮自己涂底色」，
+   宁可没有滑动动画，也不能让高亮块一直赖在第一格上。 */
+@supports not selector(:has(*)) {
+  .tab-pill {
+    display: none;
+  }
+  .tab.active {
+    background: var(--accent-soft);
+  }
+}
+
+.tab {
+  position: relative;        /* 抬到高亮块之上（同为定位元素，DOM 在后） */
+  padding: 5px 12px;
+  min-width: 0;              /* 网格单元里默认 min-width:auto 会把格子撑破 */
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+/* 底色归 .tab-pill，按钮自己不再涂；连带压掉 hover 底色，否则鼠标停在
+   选中项上会盖出一层 --hover，把滑过来的高亮块糊掉 */
+.tab.active,
+.tab.active:hover {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.tb-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
