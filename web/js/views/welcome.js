@@ -132,7 +132,7 @@ function paint(ctx) {
     + '<h2 class="welcome-title" id="welcomeTitle">欢迎回来</h2>'
     + '<p class="welcome-subtitle">接着上次的思路，写点什么吧。</p>'
     + '<div class="welcome-actions">'
-    + `<button type="button" class="welcome-primary sact-btn fill-up-btn" data-act="new">${G.icons.html('plus', 16)}<span>新建笔记</span></button>`
+    + `<button type="button" class="welcome-primary sact-btn fill-up-btn" data-act="new-note">${G.icons.html('plus', 16)}<span>新建笔记</span></button>`
     + `<button type="button" class="welcome-secondary sact-btn fill-up-btn" data-act="wander">${G.icons.html('compass', 16)}<span>随机漫游</span></button>`
     + '</div></div></div>'
     + '<div class="welcome-switch">'

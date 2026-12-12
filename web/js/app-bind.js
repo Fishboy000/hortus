@@ -106,6 +106,7 @@ function bindActions() {
     }
     if (act === 'rpSection') return G.rightpanel.toggleSection(target.dataset.which);
     if (act === 'new') return G.whiteboard ? G.whiteboard.chooser() : G.appnode.createNode();
+    if (act === 'new-note') return G.appnode.createNode();
     if (act === 'trash') return G.trashpanel.toggle();
     if (act === 'quicknote') {
       shell.dom.moreMenu.style.display = 'none';

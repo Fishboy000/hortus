@@ -47,6 +47,8 @@
 
 便携包内置 Python 3.11 与运行依赖；升级时保留原来的 `data/` 即可。默认原生窗口需要 WebView2 Runtime（Windows 11 自带）；没有 WebView2 时会回退到 Edge 应用窗口。未签名的 exe 可能触发 SmartScreen，详情见包内 `使用说明.txt`。
 
+> 全新库首次启动**默认不启用登录门禁**，打开即用；需要本机密码保护时，在「设置 → 登录」中开启。已有库的密码和开关保持不变。
+
 ### 开发者：源码运行
 
 ```bash
@@ -178,7 +180,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.0`，在 `0.1.0` 源码快照基础上增加 Windows 免安装便携包。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.0.md`](docs/发布说明-v0.2.0.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.1`，在 `0.2.0` 的 Windows 免安装便携包基础上修正首次启动登录门禁。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.1.md`](docs/发布说明-v0.2.1.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 

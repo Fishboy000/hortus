@@ -7,7 +7,7 @@
 在仓库根目录执行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_portable.ps1 -Version 0.2.0
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_portable.ps1 -Version 0.2.1
 ```
 
 脚本会：

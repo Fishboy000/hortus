@@ -48,8 +48,8 @@ python -m venv .venv
 powershell -ExecutionPolicy Bypass -File packaging\build_portable.ps1
 
 # 产物
-# packaging\dist\Hortus-0.2.0-win64.zip
-# packaging\dist\Hortus-0.2.0-win64\
+# packaging\dist\Hortus-0.2.1-win64.zip
+# packaging\dist\Hortus-0.2.1-win64\
 ```
 
 复验步骤：
@@ -75,15 +75,15 @@ powershell -ExecutionPolicy Bypass -File packaging\build_portable.ps1
 ## 4. 发布
 
 ```bat
-REM 本地已有 v0.2.0 时跳过 tag；没有则创建
-git tag -a v0.2.0 -m "Hortus 0.2.0"
+REM 本地已有 v0.2.1 时跳过 tag；没有则创建
+git tag -a v0.2.1 -m "Hortus 0.2.1"
 git push -u origin main
-git push origin v0.2.0
+git push origin v0.2.1
 ```
 
-- Release 标题：`Hortus 0.2.0 — Windows 免安装便携版`
-- Release 正文：以 `docs/发布说明-v0.2.0.md` 为基础；发布到 GitHub Release 时，把文中的相对图片链接换成仓库的 raw 地址。
-- **上传便携包** `Hortus-0.2.0-win64.zip` 作为 Release asset；同时保留源码 zip（GitHub 自动生成）。
+- Release 标题：`Hortus 0.2.1 — Windows 免安装便携版`
+- Release 正文：以 `docs/发布说明-v0.2.1.md` 为基础；发布到 GitHub Release 时，把文中的相对图片链接换成仓库的 raw 地址。
+- **上传便携包** `Hortus-0.2.1-win64.zip` 作为 Release asset；同时保留源码 zip（GitHub 自动生成）。
 - **单独上传桌宠可选素材包** `hortus-pet-assets-v0.2.0.zip`（Release asset，不进源码 zip）；包内保留
   `THIRD_PARTY_NOTICES` 的署名与 CC BY-NC-SA 条款，并在 Release 正文注明「素材禁止商用，商业许可不包含」。
   作者本地打包用 `python tools/pet_assets.py pack --out ...`。

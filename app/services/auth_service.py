@@ -34,6 +34,27 @@ WALLPAPER_QUALITY = 85
 WALLPAPER_RAW_BYTES = 6 * 1024 * 1024   # 没有 Pillow 时原样传的上限（本机壁纸 4.3MB）
 WALLPAPER_MAX_CHARS = 8 * 1024 * 1024   # base64 后的上限，超了就退回渐变
 
+
+def disable_login_for_unconfigured_library(store) -> None:
+    """没有口令、也没有改过门禁的库默认免登录。
+
+    早期 0.2.0 的空库也可能没有 password/password_hash，升级后不能被默认口令
+    123456 再挡一次。用户后来在设置里启用门禁会删掉 login_disabled，但保留
+    login_default_migrated，避免下一次启动又被这里自动关掉。
+    """
+    raw = store.raw
+    if raw.get("login_disabled") is True or raw.get("login_default_migrated") is True:
+        return
+    hashed = raw.get("password_hash")
+    saved = raw.get("password")
+    if ((isinstance(hashed, str) and hashed)
+            or (isinstance(saved, str) and saved)):
+        return
+    raw["login_disabled"] = True
+    raw["login_default_migrated"] = True
+    store.persist_nodes()
+
+
 _MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
          ".webp": "image/webp", ".bmp": "image/bmp", ".gif": "image/gif"}
 

@@ -55,7 +55,7 @@ from app.services.ai_client import ChatClient
 from app.services.ai_compact import AiCompactService
 from app.services.ai_balance import AiBalance
 from app.services.ai_service import AIService
-from app.services.auth_service import AuthService
+from app.services.auth_service import AuthService, disable_login_for_unconfigured_library
 from app.services.backup_service import BackupService
 from app.services.encryption_service import EncryptionService
 from app.services.export_service import ExportService
@@ -140,10 +140,10 @@ def _load_store() -> GardenStore:
         backup_keep=CONFIG["backup_keep"],
     )
     store.load()
+    disable_login_for_unconfigured_library(store)
     _snapshot_contents(store, force=False)
-    # 分片模式没有「每次保存整写正文」的快照触发点：启动补一份（超过 6 小时才写），
-    # 关窗再补一份。整库快照点从「每次自动保存」变成「每次开 / 关」，正文逐篇历史
-    # 仍由 node_history 负责，不丢编辑粒度。
+    # 分片模式没有「每次保存整写正文」的触发点：启动与关窗各补一份快照；
+    # 整库快照点随之改变，正文逐篇历史仍由 node_history 负责。
     lifecycle.register("content_snapshot",
                        lambda: _snapshot_contents(store, force=True))
     return store
