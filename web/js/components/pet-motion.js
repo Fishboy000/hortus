@@ -180,6 +180,7 @@ function reveal(key, waitPaint) {
 }
 
 function play(key, opts) {
+  if (!v) return null;
   opts = opts || {};
   const loop = opts.loop !== false;
   const rate = opts.rate || 1;
@@ -202,8 +203,7 @@ function play(key, opts) {
   v.dataset.key = key;
   v.loop = loop;
   v.playbackRate = rate;
-  /* 传送会按帧写 <video> 的 inline opacity（pet-teleport）；任何一次正常换段都意味着
-     画面已经交给别人，把淡出淡到一半的残值清掉，别让她半透明地站着。 */
+  /* 传送会按帧写 <video> 的 inline opacity；正常换段就把淡出残值清掉。 */
   if (v.style.opacity) v.style.opacity = '';
   /* 指定起播帧时必须等 seek 到位再 play：换 src 后 readyState=0，
      立刻 play 会先把第 0 帧（站立）播出来再跳到起播帧 —— 起播帧不是 0 就是一次可见的闪帧。 */
@@ -233,6 +233,7 @@ function play(key, opts) {
 /* 片段循环器：把 [fromFrame, toFrame] 当成一个 loop。
    squat 是长片段，整段 loop 会把弹起也播出来，所以不能用 v.loop。 */
 function playRange(key, fromFrame, toFrame, rate, onEnd, keepPos) {
+  if (!v) return null;
   cancelRange();
   const token = {};
   rangeToken = token;

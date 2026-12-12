@@ -102,16 +102,7 @@ Function FindPython()
         FindPython = "python"
         Exit Function
     End If
-    p = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\Programs\WorkBuddy\resources\app.asar.unpacked\resources\python\python.exe"
-    If fso.FileExists(p) Then
-        FindPython = Q(p)
-        Exit Function
-    End If
-    p = sh.ExpandEnvironmentStrings("%USERPROFILE%") & "\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-    If fso.FileExists(p) Then
-        FindPython = Q(p)
-        Exit Function
-    End If
+    FindPython = ""
 End Function
 
 

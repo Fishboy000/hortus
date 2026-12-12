@@ -48,8 +48,9 @@
 ## data · 存储层
 
 `app/data/repository.py::GardenStore` 是唯一入口；`app/data/json_store.py::atomic_write` 负责原子写与 `.bak`。
-正文真身在 `app/data/content_files.py`（`contents/<id//100>/<id>.md|.enc` + 可重建索引），
-`ContentRepo` 已拆到 `app/data/content_repo.py`；旧 `node_contents.json` 只作迁移 / 备份交换格式。
+正文默认在 `node_contents.json`；若库中已有 `contents/index.json`（旧库或手动迁移），
+`app/data/content_files.py` 走 `contents/<id//100>/<id>.md|.enc` + 可重建索引，
+`ContentRepo` 已拆到 `app/data/content_repo.py`。两种模式都由 `GardenStore` 选择。
 附件索引、统计历史、AI 配置、界面状态各在独立文件里。**绕过 Repository 直接读写 JSON 是禁区。**
 
 ## services · 用例层

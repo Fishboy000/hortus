@@ -8,7 +8,7 @@
 
 - **后端**：Python 3.11+，分层 `core → data → services → api`，无 Web 框架
 - **前端**：原生 JavaScript（IIFE 挂 `window.Garden`），**无构建链**，改完刷新即见
-- **存储**：本地文件（`data/`：`garden.json` 树 + `contents/` 按 id 分片的 Markdown 正文与索引），运行时产生，**不随仓库分发**
+- **存储**：本地文件（`data/`：`garden.json` 树 + `node_contents.json` 正文；若库中已有 `contents/index.json`（旧库或手动迁移），正文改走 `contents/` 按 id 分片），运行时产生，**不随仓库分发**
 - **已验证环境**：Windows 11；免安装便携包（内置 Python 3.11）与源码运行均已验证。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge
 
 ## 平台支持
@@ -20,7 +20,7 @@
 | macOS / Linux | 不支持 | 窗口、快捷方式、回收站等平台层按 Windows 实现 |
 
 - 普通用户：下载 **Windows 免安装便携包**，解压后双击启动，不需要安装 Python、不需要命令行。
-- 开发者：源码运行需要 Python **3.11+**（实测 3.11.8；3.13 未做发布验证）。
+- 开发者：源码运行需要 Python **3.11+**（实测 3.11.9；3.13 未做发布验证）。
 - 分发方式：提供源码与 Windows 免安装便携包；暂不提供安装器 / MSI。
 - 默认首次启动会在程序目录内初始化空库；不会上传笔记内容。
 
@@ -47,7 +47,7 @@
 
 便携包内置 Python 3.11 与运行依赖；升级时保留原来的 `data/` 即可。默认原生窗口需要 WebView2 Runtime（Windows 11 自带）；没有 WebView2 时会回退到 Edge 应用窗口。未签名的 exe 可能触发 SmartScreen，详情见包内 `使用说明.txt`。
 
-> 全新库首次启动**默认不启用登录门禁**，打开即用；需要本机密码保护时，在「设置 → 登录」中开启。已有库的密码和开关保持不变。
+> 全新库首次启动会先显示约 1–2 秒中性启动页「正在打开你的花园…」，随后直接进入欢迎页；默认不启用登录门禁。需要本机密码保护时，在「设置 → 登录」中开启。已有库的密码和开关保持不变。
 
 ### 开发者：源码运行
 
@@ -68,7 +68,7 @@ python -m venv .venv
 .venv\Scripts\python main.py --browser   # 普通浏览器标签，方便 DevTools 调试
 .venv\Scripts\python main.py --window    # 显式写默认路径（--native 同义）
 .venv\Scripts\python main.py --no-open   # 只起本地服务，打印地址
-.venv\Scripts\python main.py --headless  # 只读自检，不开界面
+.venv\Scripts\python main.py --headless  # 加载数据并自检，不开界面（空目录会先初始化空库）
 ```
 
 前端必须通过本地 HTTP 服务加载；`fetch('/api')`、附件和封面都要求同源。**不要直接双击 `web/index.html`**。
@@ -180,7 +180,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.2`，在 `0.2.1` 的基础上把首次启动改成中性启动页：无密码库不再先闪一张登录卡，确认要密码后才显示登录表单。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.2.md`](docs/发布说明-v0.2.2.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.3`，在 `0.2.2` 的基础上修正窄窗口/高 DPI 下顶栏右侧被裁切的问题，并校正新库存储与 `--headless` 的文档口径。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.3.md`](docs/发布说明-v0.2.3.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 

@@ -4,13 +4,18 @@
 /* ---------------- 顶栏：全局搜索 ---------------- */
 .gsearch {
   position: relative;
+  flex: 1 1 180px;
+  min-width: 110px;
+  max-width: 180px;
 }
 
 /* 输入框底色用 --panel（日间白），不是 --bg：顶栏底色本身就是 --bg 的米白
    （见 layout.css 的 .topbar），再让输入框也铺 --bg 就和条身糊成一片，
-   只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。 */
+   只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。
+   输入框跟随 .gsearch 收缩；否则固定 180px 仍会把右侧图标挤出窗口。 */
 .gsearch input {
-  width: 180px;
+  width: 100%;
+  box-sizing: border-box;
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;

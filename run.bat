@@ -11,7 +11,6 @@ rem    1. existing .venv (if its pythonw/python runs) -> use directly
 rem    2. py -3.11 launcher (the version the project targets)
 rem    3. py -3      launcher (any 3.x)
 rem    4. python     on system PATH
-rem    5. WorkBuddy bundled Python (3.13)
 rem  If .venv is missing or broken (pyvenv.cfg home no longer exists),
 rem  rebuild it with the detected Python and install requirements.txt.
 rem =====================================================================
@@ -74,16 +73,7 @@ if not errorlevel 1 (
     )
 )
 
-if exist "%LOCALAPPDATA%\Programs\WorkBuddy\resources\app.asar.unpacked\resources\python\python.exe" (
-    set "PYCMD=%LOCALAPPDATA%\Programs\WorkBuddy\resources\app.asar.unpacked\resources\python\python.exe"
-    goto :rebuild
-)
-if exist "%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe" (
-    set "PYCMD=%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-    goto :rebuild
-)
-
-echo [garden] ERROR: no usable Python found. Install Python 3.9+ first.
+echo [garden] ERROR: no usable Python found. Install Python 3.11+ first.
 echo          https://www.python.org/downloads/
 if not defined GARDEN_SILENT pause
 exit /b 1

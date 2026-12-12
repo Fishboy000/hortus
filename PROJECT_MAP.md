@@ -50,9 +50,9 @@
 | 前端加载方式 | 本地 HTTP 服务（`app/platform/http_server.py::WebServer`），只绑 `127.0.0.1`，端口随机 |
 | 通信 | 三传输按优先级：pywebview `js_api` → 同源 `WebSocket /ws`（主路径，请求-响应 + 推送）→ `POST /api/<扁平方法名>`（回退）；最终都进 `app/api/bridge.py::Api.invoke`。HTTP / WS 入口统一过 Host、Origin、`Sec-Fetch-Site` 闸；`/api` 只收 JSON |
 | 推送 | `app/events.py::emit` → `bridge.attach_hub` → `hub.broadcast`（`/ws`）；仅 pywebview 路径走 `evaluate_js` → `web/js/bus.js` |
-| 数据 | `garden.json` + `contents/`（一篇一个文件 + 可重建索引；旧 `node_contents.json` 仅作迁移 / 备份交换格式），经 `app/data/repository.py::GardenStore` 隔离；`GardenStore.lock`（RLock）与 `Api.invoke` 共用，读写不会互相踩 |
+| 数据 | `garden.json` + 正文：新库默认 `node_contents.json`；若已有 `contents/index.json`（旧库或手动迁移），走 `contents/`（一篇一个文件 + 可重建索引）。两种模式都经 `app/data/repository.py::GardenStore` 隔离；`GardenStore.lock`（RLock）与 `Api.invoke` 共用，读写不会互相踩 |
 | 数据来源 | **首次启动从 `digital_garden/data` 拷副本**，原数据不动（`app/migrations/import_legacy.py::import_if_missing`） |
-| 启动 | `python main.py` 默认走 Tk 原生宿主（内置浏览器可用）；`--app` Edge 应用窗口；`--browser` 普通浏览器；`--window` / `--native` 显式原生；`--pywebview` 实验窗口；`--no-open` 只起服务；`--headless` 只读自检 |
+| 启动 | `python main.py` 默认走 Tk 原生宿主（内置浏览器可用）；`--app` Edge 应用窗口；`--browser` 普通浏览器；`--window` / `--native` 显式原生；`--pywebview` 实验窗口；`--no-open` 只起服务；`--headless` 加载数据并自检（空目录会初始化空库） |
 | 测试 | `python -m unittest discover -s tests -t .` |
 | 自检 | `python tools/map_check.py`（详见 §九） |
 | 功能入口 | **设置 → 功能区**是功能按钮与各功能参数页的唯一目录；左轨道只是可选的快捷入口（默认 树/历史/收藏，可增删调序）。注册表项的 `kind: 'view'` 切左栏并保持高亮，`kind: 'command'` 执行一次且不抢高亮；`settings` 指向挂在该页下的参数页（`parent: 'feat'`，不占设置左导航） |

@@ -91,10 +91,11 @@ events.emit('node:updated', {'id': 123})
 
 ## 数据模型与存储
 
-- 核心数据是 `garden.json`（节点元数据 / 树 / 设置）和 `contents/`（一篇一个
-  `<id>.md|.enc` + 可重建索引），经 `app/data/repository.py::GardenStore` 隔离。
-  **任何地方都不得绕过 Repository 直接读写正文文件**。旧 `node_contents.json`
-  只作为迁移 / 备份交换格式保留，不再是正文真身。
+- 核心数据是 `garden.json`（节点元数据 / 树 / 设置）和正文。新建库默认把正文放在
+  `node_contents.json`；若库中已有 `contents/index.json`（旧库或手动迁移后），
+  Repository 改走 `contents/`（一篇一个 `<id>.md|.enc` + 可重建索引）。
+  两种模式都由 `app/data/repository.py::GardenStore` 隔离，
+  **任何地方都不得绕过 Repository 直接读写正文文件**。
 - 写入走 `app/data/json_store.py::atomic_write`（正文分片走 `atomic_text_write`），
   整库结构写入先留 `.bak` 快照；逐篇历史由 `node_history/` 负责。
 - 数据与 Repository 接口隔离，未来换 SQLite 只需替换 `data/` 实现，不动 `services`。
