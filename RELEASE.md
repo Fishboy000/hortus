@@ -92,6 +92,8 @@ git push origin v0.2.4
 
 本机仍可手动构建作为离线兜底或发布前验收；构建命令与产物路径见 `packaging/README.md`。桌宠可选素材包仍由维护者单独决定是否上传，工作流不会自动附带。
 
+需要只验证构建、不创建 Release 时，在 GitHub Actions 里手动运行 `Release`，填入版本号即可；`workflow_dispatch` 路径只构建，不会上传或发布。
+
 发布前仍需人工确认：
 
 - `CHANGELOG.md` 有对应版本小节，`README.md` 的版本说明已更新；

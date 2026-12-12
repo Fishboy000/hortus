@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '仅构建、不发布；例如 0.2.3'
+        required: true
+        type: string
+        default: '0.2.3'
 
 permissions:
   contents: write
@@ -49,10 +56,11 @@ jobs:
         shell: pwsh
         env:
           PYTHON_EXE: ${{ steps.python.outputs.python-path }}
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
-          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $version = if ($env:VERSION_INPUT) { $env:VERSION_INPUT } else { $env:GITHUB_REF_NAME -replace '^v', '' }
           if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
-            throw "Tag must look like v0.2.4 (got: $($env:GITHUB_REF_NAME))"
+            throw "Version must look like 0.2.4 (got: $version)"
           }
 
           $python = $env:PYTHON_EXE
@@ -89,6 +97,7 @@ jobs:
           "ZIP_SIZE=$size" >> $env:GITHUB_ENV
 
       - name: 创建 Release 并上传便携包
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
