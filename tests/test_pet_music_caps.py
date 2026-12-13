@@ -19,7 +19,19 @@ from app.core.pet_persona import build_messages, claims_done, parse_reply
 from app.ext.music import pet_caps
 from app.ext.music.pet_caps import MUSIC_ACTIONS, build_note, finish
 from app.services.pet_chat_service import (ACT_KEEP_TURNS, TURNS_KEEP,
+                                           MusicHint, PetChatOptions,
                                            PetChatService, _history_for)
+
+
+def _opts(**kwargs) -> PetChatOptions:
+    """测试里的旧式扁平开关收成生产用的选项对象，调用点保持好读。"""
+    music = MusicHint(enabled=kwargs.pop("music", False),
+                      state=kwargs.pop("music_state", None),
+                      candidates=kwargs.pop("music_candidates", None),
+                      kind=kwargs.pop("music_kind", ""),
+                      fragment=kwargs.pop("music_fragment", ""),
+                      focus=kwargs.pop("music_focus", None))
+    return PetChatOptions(music=music, **kwargs)
 
 
 class FakeClient:
@@ -112,7 +124,7 @@ class ServiceCase(unittest.TestCase):
     def _run(self, raw: str, **kwargs):
         client = FakeClient(raw)
         svc = PetChatService(lambda: {}, lambda *a, **k: client, pet_caps)
-        started = svc.start("放首歌", **kwargs)
+        started = svc.start("放首歌", _opts(**kwargs))
         for _ in range(200):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -155,7 +167,7 @@ class ServiceCase(unittest.TestCase):
         svc, _, _ = self._run(first, music=True)
         client = FakeClient('{"say": "好的", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(200):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -213,12 +225,11 @@ class HandlerCase(unittest.TestCase):
         captured = {}
 
         class Spy:
-            def start(self, text, theme="", miss=None, self_hint=False, music=False,
-                      music_state=None, music_candidates=None, music_kind="",
-                      music_fragment="", music_focus=None):
-                captured.update(text=text, music=music, state=music_state,
-                                cands=music_candidates, kind=music_kind, frag=music_fragment,
-                                focus=music_focus)
+            def start(self, text, opts=None):
+                music = opts.music
+                captured.update(text=text, music=music.enabled, state=music.state,
+                                cands=music.candidates, kind=music.kind,
+                                frag=music.fragment, focus=music.focus)
                 return {"job_id": "x"}
 
         api = PetChatApi(Spy())
@@ -248,7 +259,7 @@ class FallbackCase(unittest.TestCase):
     def _run(self, raw: str, text: str = "放首歌", **kwargs):
         client = FakeClient(raw)
         svc = PetChatService(lambda: {}, lambda *a, **k: client, pet_caps)
-        started = svc.start(text, **kwargs)
+        started = svc.start(text, _opts(**kwargs))
         for _ in range(300):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -344,14 +355,14 @@ class FallbackCase(unittest.TestCase):
         svc, _, _ = self._run(baseline, music=False)
         client2 = FakeClient('{"say": "换啦", "act": {"op": "music.next"}}')
         svc.client_factory = lambda *a, **k: client2
-        started = svc.start("下一首", music=True)
+        started = svc.start("下一首", _opts(music=True))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
             time.sleep(0.005)
         client3 = FakeClient('{"say": "你好", "act": null}')
         svc.client_factory = lambda *a, **k: client3
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
@@ -367,7 +378,7 @@ class FallbackCase(unittest.TestCase):
         svc, _, _ = self._run(raw, music=True, music_state={"track": "夜曲"})
         client = FakeClient('{"say": "你好呀", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好呀", music=False)
+        started = svc.start("你好呀", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
@@ -384,7 +395,7 @@ class FallbackCase(unittest.TestCase):
                 self.fail("快通道不该调模型")
 
         svc = PetChatService(lambda: {}, lambda *a, **k: Exploding(""), pet_caps)
-        started = svc.start("调回来", theme="dark", music=True)
+        started = svc.start("调回来", _opts(theme="dark", music=True))
         info = svc.job(started["job_id"])
         self.assertEqual(info["result"]["act"], {"op": "ui.setTheme", "value": "light"})
 
@@ -441,7 +452,7 @@ class FallbackCase(unittest.TestCase):
                               music_focus={"turns": 3, "ageMs": 10})
         client = FakeClient('{"say": "你好", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break

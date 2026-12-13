@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.api.dto import as_list, as_str, envelope
-from app.services.pet_chat_service import PetChatService
+from app.services.pet_chat_service import MusicHint, PetChatOptions, PetChatService
 
 
 class PetChatApi:
@@ -27,14 +27,16 @@ class PetChatApi:
         # 在播 / 候选名），op 名与白名单一律留在后端扩展里；只认布尔真值，
         # 字符串 "false" 不能放大她的动作范围。music_state 不是 dict 就当没给。
         music_state = params.get("music_state")
-        return self.chat.start(as_str(params, "text"), as_str(params, "theme"), miss,
-                               self_hint=params.get("self") is True,
-                               music=params.get("music") is True,
-                               music_state=music_state if isinstance(music_state, dict) else None,
-                               music_candidates=as_list(params, "music_candidates"),
-                               music_kind=as_str(params, "music_kind"),
-                               music_fragment=as_str(params, "music_fragment"),
-                               music_focus=params.get("music_focus"))
+        music = MusicHint(
+            enabled=params.get("music") is True,
+            state=music_state if isinstance(music_state, dict) else None,
+            candidates=as_list(params, "music_candidates"),
+            kind=as_str(params, "music_kind"),
+            fragment=as_str(params, "music_fragment"),
+            focus=params.get("music_focus"))
+        opts = PetChatOptions(theme=as_str(params, "theme"), miss=miss,
+                              self_hint=params.get("self") is True, music=music)
+        return self.chat.start(as_str(params, "text"), opts)
 
     @envelope
     def job(self, params: dict) -> dict:

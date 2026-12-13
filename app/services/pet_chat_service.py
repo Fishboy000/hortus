@@ -17,6 +17,7 @@ import logging
 import threading
 import uuid
 from collections import deque
+from dataclasses import dataclass
 
 from app.core.pet_persona import SELF_ACTIONS, VALUE_MAX, build_messages, parse_reply, quick_intent
 from app.errors import NOT_FOUND, AppError, invalid_arg
@@ -33,6 +34,27 @@ CAND_MAX = 6            # 候选节点最多给几个：再多模型就开始乱
 TIMEOUT = 20            # 闲聊不该等太久，超时报「走神了」比一直转圈强
 TEMPERATURE = 0.7       # 语气要有活人味，园丁那套 0.2 的严谨放这儿太死板
 STATE_MAX = 40          # 环境信息（曲目 / 来源）截长：它原样进提示词，不能信任入参
+
+
+@dataclass(frozen=True)
+class MusicHint:
+    """音乐扩展本轮的环境信息；enabled 只是「前端说音乐卡还挂着」，不放行 op。"""
+    enabled: bool = False
+    state: dict | None = None
+    candidates: list | None = None
+    kind: str = ""
+    fragment: str = ""
+    focus: dict | None = None
+
+
+@dataclass(frozen=True)
+class PetChatOptions:
+    """一句话之外的全部环境信息，收成一个对象，免得 start 长成一排开关。"""
+    theme: str = ""
+    miss: dict | None = None
+    self_hint: bool = False
+    music: MusicHint | None = None
+
 
 
 def _miss_ctx(miss) -> dict | None:
@@ -132,25 +154,34 @@ class PetChatService:
         self._lock = threading.Lock()
 
     # ---------------- 任务 ----------------
-    def start(self, text: str, theme: str = "", miss: dict | None = None,
-              self_hint: bool = False, music: bool = False,
-              music_state: dict | None = None, music_candidates: list | None = None,
-              music_kind: str = "", music_fragment: str = "",
-              music_focus: dict | None = None) -> dict:
-        """`miss` 不是 None 表示「本地把这句话当成跳节点、但没对上」：
+    def _env(self, opts: PetChatOptions) -> dict:
+        """把选项收成提示词可用的干净环境；扩展不存在时 music 一律关掉。"""
+        hint = opts.music or MusicHint()
+        music_on = hint.enabled and bool(self.known_extra - set(SELF_ACTIONS))
+        return {"theme": opts.theme, "miss": _miss_ctx(opts.miss),
+                "self": bool(opts.self_hint), "music": music_on,
+                "music_state": _clean_state(hint.state),
+                "music_candidates": _clean_names(hint.candidates),
+                "music_kind": "playlist" if hint.kind == "playlist" else "track",
+                "music_fragment": " ".join(str(hint.fragment or "").split())[:VALUE_MAX],
+                "music_focus": _clean_focus(hint.focus) if hint.enabled else None}
+
+    def start(self, text: str, opts: PetChatOptions | None = None) -> dict:
+        """`opts.miss` 不是 None 表示「本地把这句话当成跳节点、但没对上」：
         `{"candidates": [...], "fragment": "摘出来的名字"}`，空候选也有意义。
 
         这种轮次的模型调用多带一条要求，回执里的节点名还要过候选白名单——见
         pet_persona.build_messages / parse_reply。
 
-        `self_hint` 是「按需注入」：前端判定这句可能在使唤她自己时才为 True，这一轮
+        `opts.self_hint` 是「按需注入」：前端判定这句可能在使唤她自己时才为 True，这一轮
         的提示词多一段、白名单多放行 `pet.self`。平时为 False，与改动前完全一致。
 
-        `music` 同理，由音乐扩展决定要不要放行（音乐卡逻辑上没关就算挂起，暂停、
-        人在别的页面都算）。`music_state` 是环境信息（曲目 / 来源 / 在播），
-        `music_candidates` 是这一轮允许点歌的原名清单；op 名永远不从前端来。
+        `opts.music` 同理，由音乐扩展决定要不要放行（音乐卡逻辑上没关就算挂起，暂停、
+        人在别的页面都算）。`state` 是环境信息（曲目 / 来源 / 在播），
+        `candidates` 是这一轮允许点歌的原名清单；op 名永远不从前端来。
         扩展不存在时这些参数全部无效，行为与改动前一致。
         """
+        opts = opts or PetChatOptions()
         text = " ".join((text or "").split())
         if not text:
             raise invalid_arg("说点什么再发")
@@ -162,18 +193,12 @@ class PetChatService:
         job = {"id": uuid.uuid4().hex[:12], "status": "running",
                "result": None, "error": None}
         self._remember(job)
-        quick = quick_intent(text, theme)
+        quick = quick_intent(text, opts.theme)
         if quick is not None:                          # 能算出来的就别劳模型
             self._finish(job, result=quick)
             self._push(text, quick)
             return {"job_id": job["id"]}
-        env = {"theme": theme, "miss": _miss_ctx(miss), "self": bool(self_hint),
-               "music": bool(music) and bool(self.known_extra - set(SELF_ACTIONS)),
-               "music_state": _clean_state(music_state),
-               "music_candidates": _clean_names(music_candidates),
-               "music_kind": "playlist" if music_kind == "playlist" else "track",
-               "music_fragment": " ".join(str(music_fragment or "").split())[:VALUE_MAX],
-               "music_focus": _clean_focus(music_focus) if music else None}
+        env = self._env(opts)
         threading.Thread(target=self._run, args=(job, text, turns, env),
                          daemon=True, name=f"garden-pet-{job['id']}").start()
         return {"job_id": job["id"]}

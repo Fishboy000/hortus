@@ -198,54 +198,62 @@ function syncDock(s) {
 }
 
 /* 拖动时只改 transform/path，不重建 DOM（保住 pointer capture） */
+function syncCard(state, n) {
+  const card = cardEls.get(n.id);
+  if (!card) return;
+  card.style.transform = 'translate(' + n.x + 'px,' + n.y + 'px)';
+  card.style.width = n.w + 'px';
+  card.style.height = n.h + 'px';
+  card.style.borderColor = n.color || '';
+  card.classList.toggle('selected', state.sel === n.id);
+  if (card._label) {
+    card._label.style.transform = 'translate(' + n.x + 'px,' + (n.y - 22) + 'px)';
+    card._label.style.maxWidth = n.w + 'px';
+  }
+}
+
+function syncEdgeLabel(edge, e, curve) {
+  edge.text.style.display = e.label ? '' : 'none';
+  if (!e.label) {
+    edge.lineA.setAttribute('d', curve.d);
+    edge.lineB.setAttribute('d', '');
+    return;
+  }
+  edge.text.textContent = e.label;
+  const len = edge.hit.getTotalLength(), mid = len / 2, gap = labelHalfGap(edge.hit, edge.text);
+  // 断口居中在文字上：线不再从字里穿过去；hit 仍是整条，点哪儿都能选中。
+  edge.lineA.setAttribute('d', slicePath(edge.hit, 0, mid - gap));
+  edge.lineB.setAttribute('d', slicePath(edge.hit, mid + gap, len));
+  const at = edge.hit.getPointAtLength(mid);
+  edge.text.setAttribute('transform', 'translate(' + at.x + ',' + at.y + ')');
+}
+
+function syncEdge(state, e) {
+  const edge = edgeEls.get(e.id);
+  const a = nodeOf(state, e.fromNode), b = nodeOf(state, e.toNode);
+  if (!edge || !a || !b) return;
+  const curve = bezier(a, e.fromSide, b, e.toSide);
+  edge.hit.setAttribute('d', curve.d);
+  edge.g.classList.toggle('live', !!state.live && (e.fromNode === state.live || e.toNode === state.live));
+  edge.g.classList.toggle('selected', state.selEdge === e.id);
+  edge.lineA.style.stroke = e.color || '';
+  edge.lineB.style.stroke = e.color || '';
+  edge.tipStart.style.display = e.fromEnd === 'arrow' ? '' : 'none';
+  edge.tipEnd.style.display = e.toEnd === 'none' ? 'none' : '';
+  if (e.fromEnd === 'arrow') {
+    edge.tipStart.setAttribute('d', tipPath(curve.p, curve.c1));
+    edge.tipStart.style.fill = e.color || '';
+  }
+  if (e.toEnd !== 'none') {
+    edge.tipEnd.setAttribute('d', tipPath(curve.q, curve.c2));
+    edge.tipEnd.style.fill = e.color || '';
+  }
+  syncEdgeLabel(edge, e, curve);
+}
+
 function syncAll(state) {
-  for (const n of state.nodes) {
-    const card = cardEls.get(n.id);
-    if (!card) continue;
-    card.style.transform = 'translate(' + n.x + 'px,' + n.y + 'px)';
-    card.style.width = n.w + 'px';
-    card.style.height = n.h + 'px';
-    card.style.borderColor = n.color || '';
-    card.classList.toggle('selected', state.sel === n.id);
-    if (card._label) {
-      card._label.style.transform = 'translate(' + n.x + 'px,' + (n.y - 22) + 'px)';
-      card._label.style.maxWidth = n.w + 'px';
-    }
-  }
-  for (const e of state.edges) {
-    const edge = edgeEls.get(e.id);
-    const a = nodeOf(state, e.fromNode), b = nodeOf(state, e.toNode);
-    if (!edge || !a || !b) continue;
-    const curve = bezier(a, e.fromSide, b, e.toSide);
-    edge.hit.setAttribute('d', curve.d);
-    edge.g.classList.toggle('live', !!state.live && (e.fromNode === state.live || e.toNode === state.live));
-    edge.g.classList.toggle('selected', state.selEdge === e.id);
-    edge.lineA.style.stroke = e.color || '';
-    edge.lineB.style.stroke = e.color || '';
-    edge.tipStart.style.display = e.fromEnd === 'arrow' ? '' : 'none';
-    edge.tipEnd.style.display = e.toEnd === 'none' ? 'none' : '';
-    if (e.fromEnd === 'arrow') {
-      edge.tipStart.setAttribute('d', tipPath(curve.p, curve.c1));
-      edge.tipStart.style.fill = e.color || '';
-    }
-    if (e.toEnd !== 'none') {
-      edge.tipEnd.setAttribute('d', tipPath(curve.q, curve.c2));
-      edge.tipEnd.style.fill = e.color || '';
-    }
-    edge.text.style.display = e.label ? '' : 'none';
-    if (e.label) {
-      edge.text.textContent = e.label;
-      const len = edge.hit.getTotalLength(), mid = len / 2, gap = labelHalfGap(edge.hit, edge.text);
-      // 断口居中在文字上：线不再从字里穿过去；hit 仍是整条，点哪儿都能选中。
-      edge.lineA.setAttribute('d', slicePath(edge.hit, 0, mid - gap));
-      edge.lineB.setAttribute('d', slicePath(edge.hit, mid + gap, len));
-      const at = edge.hit.getPointAtLength(mid);
-      edge.text.setAttribute('transform', 'translate(' + at.x + ',' + at.y + ')');
-    } else {
-      edge.lineA.setAttribute('d', curve.d);
-      edge.lineB.setAttribute('d', '');
-    }
-  }
+  for (const n of state.nodes) syncCard(state, n);
+  for (const e of state.edges) syncEdge(state, e);
   placeTools(state);
   syncDock(state);
 }
