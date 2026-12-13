@@ -193,7 +193,7 @@
   left: 0;
   padding: 5px 8px;
   border-radius: 8px;
-  background: var(--elastic-slider-range);
+  background: var(--elastic-slider-bubble-bg, var(--elastic-slider-range));
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

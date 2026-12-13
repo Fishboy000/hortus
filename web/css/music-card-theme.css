@@ -31,6 +31,12 @@
   --mcard-raised-bg: var(--mcard-control-bg);
   --mcard-raised-fg: var(--text);
   --mcard-dot-fg: var(--panel);
+  /* 音量/进度拖动气泡：浅色用强调色的淡底 + 深青字，别再用深青底配深字 */
+  --mcard-bubble-bg: var(--accent-soft);
+  --mcard-bubble-fg: var(--accent);
+  /* 让卡片里的 elastic-slider 直接继承气泡配色 */
+  --elastic-slider-bubble-bg: var(--mcard-bubble-bg);
+  --elastic-slider-fill-content: var(--mcard-bubble-fg);
   /* 阴影：卡片 / 浮层 / 分段滑块 / 主键各一档 */
   --mcard-shadow: 0 18px 48px rgba(0, 0, 0, .10);
   --mcard-inset: inset 0 1px 0 rgba(255, 255, 255, .6);
@@ -63,6 +69,11 @@ html[data-theme="dark"] .mcard {
   --mcard-range: #e7e4ee;
   --mcard-control-bg: transparent;
   --mcard-control-hover: var(--mcard-hover);
+  /* 深色下气泡仍是浅底，但字必须是深色，否则白字叠浅底看不清 */
+  --mcard-bubble-bg: var(--mcard-range);
+  --mcard-bubble-fg: #17161b;
+  --elastic-slider-bubble-bg: var(--mcard-bubble-bg);
+  --elastic-slider-fill-content: var(--mcard-bubble-fg);
   --mcard-raised-bg: #e7e4ee;
   --mcard-raised-fg: #17161b;
   --mcard-dot-fg: #141319;
