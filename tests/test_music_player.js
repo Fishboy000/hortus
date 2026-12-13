@@ -371,3 +371,35 @@ test('restart keeps mode, volume and the archived track position', async (t) => 
   doc.player.destroy();
   assert.equal(JSON.parse(storage.getItem('dg-music-playback')).trackId, 'c');
 });
+
+test('restore falls back to the whole library when the archived playlist is gone', async (t) => {
+  const storage = makeStorage();
+  storage.setItem('dg-music-shared-state-v1', JSON.stringify({
+    source: { id: 'online', name: '在线' }, trackId: 'b', position: 12,
+    intent: false, mode: 'order', volume: 0.64
+  }));
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const name = String(url).split('/api/')[1] || '';
+    calls.push(name);
+    if (name === 'music_playlist_detail') {
+      return { json: async () => ({ ok: false, error: { message: '歌单不存在：online' } }) };
+    }
+    if (name === 'music_tracks') {
+      return { json: async () => ({ ok: true, data: { tracks } }) };
+    }
+    return { json: async () => ({ ok: true, data: {} }) };
+  };
+  const doc = makeDoc(storage, makeBus(), makeLocks(), fetchImpl);
+  t.after(() => doc.player.destroy());
+  doc.player.init();
+  await flush();
+  await flush();
+
+  assert.equal(await doc.player.restore(), true);
+  assert.equal(doc.player.track().id, 'b');
+  assert.equal(doc.player.source().id, '');
+  assert.equal(doc.player.snapshot().time, 12);
+  assert.deepEqual(calls.filter((name) => name.indexOf('music_') === 0),
+    ['music_playlist_detail', 'music_tracks']);
+});

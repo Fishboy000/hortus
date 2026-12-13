@@ -10,13 +10,10 @@ const LOCK = 'dg-music-player-lock-v1';
 const QUEUE_KEY = 'dg-music-shared-queue-v1';
 const STATE_KEY = 'dg-music-shared-state-v1';
 const COMMAND_KEY = 'dg-music-player-command-v1';
-const MODE_KEY = 'dg-music-mode';
-const SOURCE_KEY = 'dg-music-source';
-const VOLUME_KEY = 'dg-music-volume';
+const MODE_KEY = 'dg-music-mode', SOURCE_KEY = 'dg-music-source', VOLUME_KEY = 'dg-music-volume';
 const PLAYBACK_KEY = 'dg-music-playback';
 const SAVE_EVERY_MS = 15000;
-const MODES = Engine.MODES;
-const MODE_LABEL = Engine.MODE_LABEL;
+const MODES = Engine.MODES, MODE_LABEL = Engine.MODE_LABEL;
 
 let clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let channel = null;
@@ -24,10 +21,7 @@ let engine = null;
 let leader = false;
 let initialized = false;
 let releaseLock = null;
-let pollTimer = 0;
-let savedAt = 0;
-let backendTimer = 0;
-let backendPatch = {};
+let pollTimer = 0, savedAt = 0, backendTimer = 0, backendPatch = {};
 let prefsP = null;          // 后端偏好读完的承诺：没读完不选主，见 becomeLeader
 let pending = new Map();
 let listeners = [];
@@ -339,8 +333,15 @@ async function restore(play) {
   /* 重启后队列读不回来（私有模式清了 localStorage），只能按存档的来源重拉曲目；
      来源是「整个曲库」时 id 为空串，不能拿它当「没有存档」判掉。 */
   if (!saved.archived) return false;
-  const src = saved.source;
-  const data = src.id ? await apiCall('music_playlist_detail', { id: src.id }) : await apiCall('music_tracks', { limit: 5000 });
+  let src = saved.source, data;
+  try {
+    data = src.id ? await apiCall('music_playlist_detail', { id: src.id }) : await apiCall('music_tracks', { limit: 5000 });
+  } catch (err) {
+    /* 存档里的来源可能已被删（如早期的 online 临时来源）：退回整个曲库找那首，别打断恢复。 */
+    if (!src.id || !/歌单不存在/.test(String(err && err.message))) throw err;
+    src = { id: '', name: '整个曲库' };
+    data = await apiCall('music_tracks', { limit: 5000 });
+  }
   const tracks = data.tracks || [];
   const i = tracks.findIndex((t) => String(t.id) === String(trackId));
   if (!tracks.length) return false;

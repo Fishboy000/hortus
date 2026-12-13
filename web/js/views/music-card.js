@@ -77,12 +77,12 @@ function shell() {
             '<button type="button" class="mcard-iconbtn mcard-like" data-act="like" data-liked="false" aria-label="收藏" aria-pressed="false">' +
               '<span class="mcard-like__glyph">' + SVG_HEART + '</span>' +
             '</button>' +
-            '<button type="button" class="mcard-iconbtn" data-act="prev" aria-label="上一首">' + SVG_PREV + '</button>' +
+            '<button type="button" class="mcard-iconbtn mcard-iconbtn--soft" data-act="prev" aria-label="上一首">' + SVG_PREV + '</button>' +
             '<button type="button" class="mcard-iconbtn mcard-iconbtn--raised" data-act="toggle" data-playing="false" aria-label="播放">' +
               '<span class="mcard-ico mcard-ico--play">' + SVG_PLAY + '</span>' +
               '<span class="mcard-ico mcard-ico--pause">' + SVG_PAUSE + '</span>' +
             '</button>' +
-            '<button type="button" class="mcard-iconbtn" data-act="next" aria-label="下一首">' + SVG_NEXT + '</button>' +
+            '<button type="button" class="mcard-iconbtn mcard-iconbtn--soft" data-act="next" aria-label="下一首">' + SVG_NEXT + '</button>' +
           '</div>' +
           '<div class="mcard-volume" id="mcardVolume"></div>' +
         '</div>' +
@@ -210,7 +210,21 @@ async function pickSource(id, name) {
     if (!n) { G.ui.toast(id ? '这个歌单还没有曲目' : '曲库里还没有曲目，先去拓展工具里加目录'); return; }
     if (state) state.sourceName = name;
     P().toggle(true);
-  } catch (err) { G.ui.toast('曲目读取失败：' + (err && err.message ? err.message : '未知错误')); }
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : '未知错误';
+    /* 来源被删 / 存档里留着旧来源时，别让用户卡在一个永远读不到的歌单上。 */
+    if (id && /歌单不存在/.test(msg)) {
+      G.ui.toast('原歌单已不存在，已切回整个曲库');
+      return pickSource('', '整个曲库');
+    }
+    G.ui.toast('曲目读取失败：' + msg);
+  }
+}
+
+/* 存档恢复失败不能把入口动作变成未处理 rejection；返回 false 交给来源兜底。 */
+async function tryRestore(play) {
+  try { return P().restore ? await P().restore(play) : false; }
+  catch (err) { return false; }
 }
 
 /* 桌宠「笔记」花瓣：首页已挂卡就直接展开；其它页面只在后台恢复播放，不抢走当前视图。
@@ -223,7 +237,7 @@ async function startFromPet() {
     if (P().wantsPlay()) P().toggle(true);
     return;
   }
-  const resumed = P().restore ? await P().restore() : false;   // 不传 play → 照存档里的 playing
+  const resumed = await tryRestore();              // 不传 play → 照存档里的 playing
   if (!resumed) {
     const src = P().source();
     await pickSource(src.id, src.name);
@@ -242,7 +256,7 @@ async function play() {
   } else {
     openCard();
     if (!P().track()) {
-      const resumed = P().restore ? await P().restore(true) : false;
+      const resumed = await tryRestore(true);
       if (!resumed) {
         const src = P().source();
         await pickSource(src.id, src.name);
