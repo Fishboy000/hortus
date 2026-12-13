@@ -22,6 +22,7 @@ from app.data.backup_archive import (
     read_core_backup,
 )
 from app.data.backup_folder import FolderBackup
+from app.data.backup_fold_task import BackupFold
 from app.data.backup_health import (
     DISPLAY_FMT,
     KIND_LABELS,
@@ -33,7 +34,8 @@ from app.data.backup_health import (
 from app.data.backup_import import FolderImport
 from app.data.backup_inventory import BackupInventoryMixin
 from app.data.backup_restore import FolderRestore
-from app.data.backup_snapshot import optional_core_files, read_manifest, referenced_bases
+from app.data.backup_chain import descendants
+from app.data.backup_snapshot import optional_core_files, read_manifest
 from app.data import content_files
 from app.data.json_store import atomic_write
 from app.data.snapshot_store import SnapshotStore
@@ -57,6 +59,7 @@ class BackupService(BackupInventoryMixin):
         self.store = None                      # 恢复后要让它重读内存；只读盘点用不到
         self._lock = threading.Lock()
         self._folder = FolderBackup(self.data_dir, self.backups_dir, self.attachments_dir, self._lock)
+        self._fold = BackupFold(self.backups_dir, self._folder)
         self._restore = FolderRestore(self.backups_dir, self._lock, self._folder)
         self._import = FolderImport((self.data_dir, self.backups_dir, self.attachments_dir), self._folder,
                                     self._safety_core, lambda: self.store)
@@ -73,27 +76,50 @@ class BackupService(BackupInventoryMixin):
         finally:
             self._lock.release()
 
-    def delete(self, name: str) -> dict:
+    def delete(self, name: str, cascade: bool = False) -> dict:
         """删一份备份。与备份 / 还原共用锁：删挂着的基点会给增量制造孤儿。
 
         轮转早就会护着基点，手动删除以前是直接 `unlink()`：删完那几份增量还在列表里，
         一点还原就报 `STORE_FAILED`，且再也救不回来（2026-11-28 体检 P1-9）。
-        所以这里先看谁还拿它当基点，有就拒绝并说清楚怎么收拾。
+        现在按依赖关系处理：`cascade=False` 时只报清楚「还有几份增量在等它」；
+        `cascade=True` 时从最新往回把依赖它的增量一并删掉——增量离了基线本来也
+        还原不了，留着只是让列表里多几份死包。
         """
         target = self._resolve(name)
         if not self._lock.acquire(blocking=False):
             raise AppError(BUSY, "已有备份、恢复或导回正在进行，请稍后再试")
         try:
-            if target.name in referenced_bases(self.backups_dir):
+            kids = descendants(self.backups_dir, target.name)
+            if kids and not cascade:
                 raise invalid_arg(
-                    f"{target.name} 还是后面增量备份的基点，删掉它们就永远还原不了；"
-                    "先把引用它的增量删掉，或先做一次新的全量备份")
-            target.unlink()
-        except OSError as exc:
-            raise AppError(STORE_FAILED, f"删除备份失败：{exc}") from exc
+                    f"{target.name} 还是 {len(kids)} 份增量备份的基点（最新的是 {kids[0]}）；"
+                    "确认要连它们一起删，就再点一次「连同增量一起删」")
+            removed = self._drop_descendants(kids)
+            try:
+                target.unlink()
+            except OSError as exc:
+                raise AppError(STORE_FAILED, f"删除备份失败：{exc}") from exc
         finally:
             self._lock.release()
-        return {"name": target.name, "backup_count": len(self._backups())}
+        return {"name": target.name, "removed": removed + [target.name],
+                "backup_count": len(self._backups())}
+
+    def _drop_descendants(self, kids: list[str]) -> list[str]:
+        """从最新往回删；中途删不掉就停手并报错，剩下的链仍是完整的。"""
+        removed = []
+        for child in kids:
+            try:
+                (self.backups_dir / child).unlink()
+            except OSError as exc:
+                raise AppError(
+                    STORE_FAILED,
+                    f"删除 {child} 失败：{exc}；它的基点还没删，链仍然完整，可稍后重试") from exc
+            removed.append(child)
+        return removed
+
+    def fold(self, name: str) -> dict:
+        """把一条「全量 + 增量」链合并成一份新的自包含全量；旧链在新包校验通过后才删。"""
+        return self._fold.start(name)
 
     def _safety_core(self) -> dict | None:
         """导回前的核心安全备份；核心文件不齐（空库 / 首次恢复）就没有可备份的。"""

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from app.data import content_files
 from app.data.backup_archive import OPTIONAL_NAMES
+from app.data.backup_chain import chain_index
 from app.data.backup_health import (
     DISPLAY_FMT, KIND_LABELS, STAMP_FMT, STAMP_LEN, parse_backup_name, seq_suffix,
 )
@@ -47,9 +48,10 @@ class BackupInventoryMixin:
         }
 
     def records(self) -> dict:
-        """备份列表 + 每份现在能不能恢复。"""
+        """备份列表 + 每份现在能不能恢复 + 它在链上的位置。"""
         items = self._backups()
         self._health.sync()
+        index = chain_index(self.backups_dir)
         for item in items:
             item.update(self._health.inspect(item["name"]))
             # 文件名不可识别但清单可信的包：按清单类型展示，按钮文案与导回入口才对得上
@@ -58,6 +60,13 @@ class BackupInventoryMixin:
                 item["kind"] = real
                 item["label"] = KIND_LABELS[real]
             item["restorable"] = not item["problem"] and not item["unsourced"]
+            meta = index.get(item["name"], {})
+            item["base"] = meta.get("base", "")
+            item["dependents"] = meta.get("dependents", 0)
+            # 只有链尾（没人再引用它）、链上至少两份、且自己完整可还原时才提合并
+            item["foldable"] = bool(item["base"] and not item["dependents"]
+                                    and item["restorable"]
+                                    and item["kind"] in ("full", "incr"))
         return {"items": items}
 
     def snapshots(self) -> dict:

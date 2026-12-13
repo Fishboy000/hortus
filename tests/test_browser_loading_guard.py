@@ -11,7 +11,7 @@ Fake 与 `test_browser_tabs.py` 共用一份（那边贴着 600 行红线，多�
 import unittest
 
 from app.platform.browser_loading import LOAD_GUARD_MS, PROBE_MS
-from tests.test_browser_tabs import make_tabs
+from tests.test_browser_tabs import START, make_tabs
 
 
 class TestLoadingGuardReload(unittest.TestCase):
@@ -95,6 +95,28 @@ class TestLoadingGuardReload(unittest.TestCase):
         self.tabs.loading.drop(new.id)
         self.tabs.loading._expire(new.id)
         self.assertEqual(new.web.webview.actions, [])
+
+    def test_gives_up_to_the_start_page_when_still_blank(self):
+        """两轮都没等到：收加载页之前让空文档回起始页，别留一块底色（用户报的灰屏）。"""
+        new = self.new_tab()
+        with self.assertLogs("app.platform.browser_loading", "INFO") as logs:
+            self.tabs.loading._expire(new.id)
+            self.tabs.loading._expire(new.id)
+        self.assertTrue(any("空文档回起始页" in line for line in logs.output))
+        self.assertEqual(len(new.web.evals), 1)
+        js = new.web.evals[0]
+        self.assertIn("location.replace", js)
+        self.assertIn(START, js)              # 换到的是起始页，不是空白
+
+    def test_rescue_keeps_a_visible_but_textless_page(self):
+        """PDF / canvas / 视频没有 innerText，但有可见画面；不能当成空壳换掉。"""
+        new = self.new_tab()
+        self.tabs.loading._expire(new.id)
+        self.tabs.loading._expire(new.id)
+        js = new.web.evals[0]
+        self.assertIn("canvas", js)
+        self.assertIn("video", js)
+        self.assertIn("getBoundingClientRect", js)
 
 
 class TestFirstFrameHealthLog(unittest.TestCase):

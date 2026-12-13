@@ -160,13 +160,15 @@ function remove(btn, rec, done) {
   if (armed && armed !== btn) disarm(armed);
   if (armedRestore) disarmRestore(armedRestore);
   if (armedImport) disarmImport(armedImport);
+  G.settingsDataFold.disarm();
   if (btn.dataset.armed) {
     disarm(btn);
     runDelete(btn, rec, done);
     return;
   }
   btn.dataset.armed = '1';
-  btn.textContent = '再点一次确认删除';
+  const kids = Number(rec.dependents) || 0;
+  btn.textContent = kids > 0 ? `再点一次：连同 ${kids} 份增量一起删` : '再点一次确认删除';
   btn.classList.add('btn-danger');
   armed = btn;
   setTimeout(() => { if (btn.dataset.armed) disarm(btn); }, ARM_MS);
@@ -186,13 +188,14 @@ async function runDelete(btn, rec, done) {
   btn.disabled = true;
   btn.textContent = '删除中…';
   try {
-    const res = await G.api.api.backupDelete(rec.name);
+    const cascade = (Number(rec.dependents) || 0) > 0;
+    const res = await G.api.api.backupDelete(rec.name, cascade);
     if (!res) {
       btn.disabled = false;
       btn.textContent = '删除备份';
       return;                       // 超时 / 失败降级为 null：不假报「已删除」
     }
-    await done(rec);
+    await done(rec, res);
   } catch (err) {
     btn.disabled = false;
     btn.textContent = '删除备份';
@@ -200,6 +203,16 @@ async function runDelete(btn, rec, done) {
     busy = false;
   }
 }
+
+/* 合并链的按钮状态与轮询在 settings-data-fold.js；这里只把共用的帮手注进去 */
+function disarmOthers() {
+  if (armed) disarm(armed);
+  if (armedRestore) disarmRestore(armedRestore);
+  if (armedImport) disarmImport(armedImport);
+}
+
+function lock() { if (busy) return false; busy = true; return true; }
+function unlock() { busy = false; }
 
 /* 核心恢复会整库覆盖，确认文案必须把后果写清楚；同样 3 秒不点自动复原 */
 function restore(btn, rec, done) {
@@ -368,5 +381,13 @@ function importButton(rec, after) {
   return btn;
 }
 
-G.settingsDataActions = { create, remove, restore, importLive, importButton, recordState };
+/* 合并按钮的状态机在 settings-data-fold.js；把共用的轮询 / 进度帮手注进去，出口仍走这里 */
+const fold = (btn, rec, done) => G.settingsDataFold.fold(btn, rec, done);
+
+G.settingsDataFold.bind({
+  toast, follow, settled, lock, unlock, busy: () => busy,
+  disarmOthers, setLabel, progressOf, setProgress, setDone,
+});
+
+G.settingsDataActions = { create, remove, fold, restore, importLive, importButton, recordState };
 })(window.Garden);

@@ -8,8 +8,11 @@
 
 兜底分三段：`PROBE_MS` 到点先**轻问一句**（页面已过 `loading` 就让它把 `reportLoaded` 重发一遍，
 不重载、不动页面）；`LOAD_GUARD_MS` 还没等到就**重载这一块标签**、再给 `RELOAD_GUARD_MS`；
-三段都没等来才收加载页。2026-12-13 的 B 站首页是这条的来由：首屏画出来了、`reportLoaded` 始终
-没回来，页面停在半初始化——下面没铺内容、懒加载没接上、滚轮滚不动。当时标签标题是**真的**
+三段都没等来才收加载页；收之前看一眼文档是不是还空着——空壳就换回起始页（用户
+2026-12-13 报的「打不开页面就直接灰屏」就是这类空壳文档被当成了首帧）。
+
+2026-12-13 的 B 站首页是这条的来由：首屏画出来了、`reportLoaded` 始终没回来，页面停在
+半初始化——下面没铺内容、懒加载没接上、滚轮滚不动。当时标签标题是**真的**
 （`reportTitle` 照常在上报），说明桥和注入都活着，只是丢了一条消息：所以先补「问一句」，
 问不出来再重载；重载也只给一次，再不行就是站点自己的事，无限重载比露出半成品更糟。
 这句在历史日志里反复出现过（B 站首页与视频页占大头），不是一次性事故。最像的解释是
@@ -24,6 +27,8 @@ from __future__ import annotations
 
 import json
 import logging
+
+from app.platform.browser_url import empty_page
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +84,24 @@ class Loading:
         self._cancel_probe(tid)
         self.ids.discard(tid)
         self._reloads.pop(tid, None)
+        return True
+
+    def shell(self, tid, url) -> bool:
+        """报来的是空壳文档吗？True = 别当首帧处理。
+
+        导航还没提交时文档停在 `about:blank`，照它掀标签只会露出 webview 的底色——
+        2026-12-13 用户报的「打不开页面就直接灰屏，什么显示都没有」就是这条路；导航
+        失败时是 `chrome-error://chromewebdata/`，浏览器自己的错误页该露，但地址与
+        标签名不能被写成它，所以只放行、不动 `tab.url`（调用方据此跳过赋值）。
+        """
+        if not empty_page(url):
+            return False
+        if not str(url).lower().startswith("chrome-error://"):
+            logger.info("标签 %d 报的还是空文档（%s），继续等真正的页面", tid, url)
+            return True
+        logger.info("标签 %d 打不开（%s），露出浏览器自己的错误页", tid, url)
+        if self.done(tid):
+            self.tabs.reveal()
         return True
 
     def drop(self, tid) -> None:
@@ -215,4 +238,36 @@ class Loading:
         self.ids.discard(tid)
         self._reloads.pop(tid, None)
         self._probed.discard(tid)
+        self._rescue(tid)
         self.tabs.reveal()
+
+    def _rescue(self, tid) -> None:
+        """收加载页之前补一句：文档还是空的就换回起始页，别把一块底色留在那儿。
+
+        用户 2026-12-13 报的「打不开页面就直接灰屏，什么显示都没有」走的就是这条路：
+        导航迟迟不提交，文档停在 `about:blank`，两轮兜底用完、加载页一收，露出来的是
+        webview 自己的底色。判断放在页面里（宿主读不到返回值）：真空白才换页，已经画出
+        东西的那些（只是没报 `DOMContentLoaded`）原样留着。
+
+        只看 `innerText` 不够：PDF、canvas、视频这类页面没有文字，却有可见画面；
+        失了上报的 PDF 标签不能因为「没文字」就被换成起始页。所以再排除一遍
+        有实际尺寸的图片 / canvas / 视频 / 嵌入对象。
+        """
+        tab = self.tabs.find(tid)
+        web = getattr(tab, "web", None)
+        start = str(getattr(self.tabs.host, "start", "") or "")
+        if web is None or not start:
+            return
+        try:
+            web.eval(
+                "var vis = false;"
+                "try { vis = Array.prototype.some.call("
+                "document.querySelectorAll('img,canvas,video,embed,object,iframe'),"
+                "function (e) { var r = e.getBoundingClientRect();"
+                " return r.width > 2 && r.height > 2; }); } catch (e) {}"
+                "if (!document.body || location.href === 'about:blank' ||"
+                " (!document.body.innerText.trim() && !vis))"
+                f"{{ location.replace({json.dumps(start)}); }}")
+            logger.info("标签 %d 已让空文档回起始页（有内容的不动）", tid)
+        except Exception as exc:               # noqa: BLE001 - 句柄已失效
+            logger.debug("标签 %d 收尾换页失败：%s", tid, exc)

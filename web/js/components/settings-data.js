@@ -4,6 +4,9 @@ window.Garden = window.Garden || {};
 // 设置 → 数据与备份：读数来自后端盘点（只读），写操作交给 settings-data-actions.js。
 
 const { el, clear, toast } = G.ui;
+const {
+  group, kvRow, paramRow, attachmentTotal, fileBytes, num, chars, bytes, path,
+} = G.settingsDataParts;
 
 const KINDS = [
   ['核心文件', '仅核心 JSON，不含附件', 'core'],
@@ -140,6 +143,8 @@ function recordRow(rec) {
   const kv = el('div', 'kv-list');
   for (const [k, v] of [['备份文件', rec.name], ['类型', rec.label || '备份'],
     ['时间', rec.at], ['体积', bytes(rec.bytes)]]) kv.appendChild(kvRow(k, v));
+  if (rec.base) kv.appendChild(kvRow('基点', rec.base));
+  if (rec.dependents) kv.appendChild(kvRow('依赖它的增量', `${rec.dependents} 份`));
   detail.appendChild(kv);
   if (state) detail.appendChild(state.note);
 
@@ -152,6 +157,8 @@ function recordRow(rec) {
   restore.addEventListener('click', () =>
     G.settingsDataActions.restore(restore, rec, backupRestored));
   act.appendChild(restore);
+  const fold = G.settingsDataFold.button(rec, backupFolded);
+  if (fold) act.appendChild(fold);
   const del = el('button', 'btn', '删除备份');
   del.type = 'button';
   del.addEventListener('click', () => G.settingsDataActions.remove(del, rec, backupRemoved));
@@ -168,8 +175,17 @@ async function backupDone(res, kind) {
   await refresh(hostEl);
 }
 
-async function backupRemoved(rec) {
-  toast(`已删除 ${rec.name}`);
+async function backupRemoved(rec, res) {
+  const n = ((res && res.removed) || []).length;
+  toast(n > 1 ? `已删除 ${n} 份备份（含 ${rec.name}）` : `已删除 ${rec.name}`);
+  await refresh(hostEl);
+}
+
+async function backupFolded(res, rec) {
+  const { name = '', removed = [], kept = [] } = res || {};
+  const tail = [removed.length && `删掉 ${removed.length} 份旧包`,
+    kept.length && `${kept.length} 份旧包删不掉，已留着`].filter(Boolean);
+  toast([`已合并为 ${name}`, ...tail].join(' · '));
   await refresh(hostEl);
 }
 
@@ -214,52 +230,6 @@ function historyGroup(hist, settings) {
                               'history_keep', 5, 100, 5, conf));
   wrap.appendChild(params);
   return wrap;
-}
-
-function kvRow(k, v) {
-  const line = el('div', 'kv');
-  line.appendChild(el('span', 'k', k));
-  line.appendChild(el('span', 'v mono', String(v)));
-  return line;
-}
-
-/* 数字输入 + 加减：写库走 settings_set 白名单，后端校验范围，前端不另造一份默认值 */
-function paramRow(label, hint, key, low, high, step, conf) {
-  const row = el('div', 'set-data-param');
-  const info = el('div', 'set-data-param-i');
-  info.appendChild(el('div', 'set-data-param-t', label));
-  info.appendChild(el('div', 'set-hint', hint));
-  const box = el('div', 'stepper');
-  const minus = el('button', '', '−');
-  const input = el('input');
-  input.type = 'number';
-  input.min = String(low);
-  input.max = String(high);
-  input.step = String(step);
-  const fallback = key === 'history_min_chars' ? 50 : 20;
-  input.value = String(clamp(Number(conf[key]), low, high, fallback));
-  const plus = el('button', '', '+');
-  minus.type = 'button';
-  plus.type = 'button';
-  const commit = (value) => {
-    const next = clamp(Number(value), low, high, fallback);
-    input.value = String(next);
-    G.api.api.settingsSet({ [key]: next }).catch(() => {});
-  };
-  minus.addEventListener('click', () => commit(Number(input.value) - step));
-  plus.addEventListener('click', () => commit(Number(input.value) + step));
-  input.addEventListener('change', () => commit(input.value));
-  box.appendChild(minus);
-  box.appendChild(input);
-  box.appendChild(plus);
-  row.appendChild(info);
-  row.appendChild(box);
-  return row;
-}
-
-function clamp(value, low, high, fallback) {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.max(low, Math.min(high, Math.round(value)));
 }
 
 async function clearHistory(btn) {
@@ -337,63 +307,6 @@ function attachGroup() {
     if (G.app && G.app.openAttachmentLibrary) G.app.openAttachmentLibrary();
   });
   return group('附件页', '', btn);
-}
-
-/* 统一组头：左侧「标题 + 一行说明」，右侧可选操作按钮 */
-function group(label, hint, ctl) {
-  const wrap = el('div', 'set-group');
-  const head = el('div', 'set-data-head');
-  const info = el('div', 'set-data-info');
-  info.appendChild(el('div', 'set-label', label));
-  if (hint) info.appendChild(el('div', 'set-hint', hint));
-  head.appendChild(info);
-  if (ctl) {
-    const box = el('div', 'set-data-ctl');
-    box.appendChild(ctl);
-    head.appendChild(box);
-  }
-  wrap.appendChild(head);
-  return wrap;
-}
-
-function attachmentTotal(counts) {
-  if (!counts) return null;
-  if (Number.isFinite(counts.total)) return counts.total;
-  const map = counts.counts || {};
-  const sum = Object.keys(map).reduce((acc, k) => acc + (Number(map[k]) || 0), 0);
-  return Number.isFinite(sum) ? sum : null;
-}
-
-function fileBytes(stats, names) {
-  if (!stats || !Array.isArray(stats.files)) return null;
-  const wanted = new Set(names);
-  const picked = stats.files.filter((f) => wanted.has(f.name));
-  if (!picked.length) return null;
-  return picked.reduce((acc, f) => acc + (Number(f.bytes) || 0), 0);
-}
-
-function num(value) {
-  return Number.isFinite(value) ? String(value) : '—';
-}
-
-function chars(value) {
-  if (!Number.isFinite(value)) return '—';
-  if (value < 10000) return String(value);
-  return `${(value / 10000).toFixed(1).replace(/\.0$/, '')}万`;
-}
-
-function bytes(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return '—';
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`;
-}
-
-function path(stats, key) {
-  const value = stats && stats[key];
-  return value || '—';
 }
 
 G.settings.register({ id: 'data', label: '数据与备份', mount, refresh });

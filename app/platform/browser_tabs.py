@@ -24,7 +24,8 @@ from app.platform.browser_loading import Loading
 from app.platform.browser_order import BrowserOrderMixin
 from app.platform.browser_panels import BrowserPanelsMixin
 from app.platform.browser_report import REPORT_JS
-from app.platform.browser_url import display_url, normalize_url, reuse_index, tab_label
+from app.platform.browser_url import (display_url, empty_page, normalize_url,
+                                      reuse_index, tab_label)
 from app.platform.webview_surface import create as create_webview, loading_hex
 from app.platform.webview_downloads import DownloadManager
 from app.platform.translator_hub import TranslatorHub
@@ -52,6 +53,13 @@ PREWARM_MS = 2500
 # 换成注入脚本后宿主只 `post(...)` 入队；代价是标题最多晚 700ms、子 frame 弹窗
 # 拦不住。要回老路排查，先读 tools/_extlink_probe.py，别直接改 True。
 USE_COM_EVENTS = False
+
+
+def _target(text: str, start: str) -> str:
+    """地址栏输入 → 要导航的地址；空壳地址（`about:blank` 一类）一律换成起始页。"""
+    url = normalize_url(text) if str(text or "").strip() else start
+    return start if empty_page(url) else url
+
 
 def destroy_web(web) -> None:
     """拆一块 WebView2。关窗与关标签共用，失败只告警——收摊阶段不再抛。
@@ -217,7 +225,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
     # ---------------- 导航 ----------------
     def open(self, text: str, new: bool = False) -> None:
         """地址栏回车（new=False，在当前标签里走）/ 新建与弹窗（new=True）；空输入回起始页。"""
-        url = normalize_url(text) if str(text or "").strip() else self.host.start
+        url = _target(text, self.host.start)
         if new and self._reuse(url):
             return
         tab = self.current()
@@ -263,7 +271,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         """页面首帧可看（DOMContentLoaded）：收掉加载页，把这块标签掀上来。"""
         tid, url = value
         tab = self.find(tid)
-        if tab is None:
+        if tab is None or self.loading.shell(tid, url):
             return
         tab.url = display_url(url, self.host.start)
         if self.bm_on or self.fav_on or self.hist_on:
@@ -338,7 +346,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
     def page(self, value) -> None:
         tid, url = value
         tab = self.find(tid)
-        if tab is not None:
+        if tab is not None and not empty_page(url):
             tab.url = display_url(url, self.host.start)
 
     def set_title(self, value) -> None:

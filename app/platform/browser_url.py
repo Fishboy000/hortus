@@ -96,6 +96,18 @@ def display_url(url: str, start: str) -> str:
     return "" if start and (text == start or text.startswith(start + "#")) else text
 
 
+def empty_page(url: str) -> bool:
+    """这份文档算不算「什么都没有」：空串、`about:blank`、浏览器的错误页。
+
+    导航还没提交时 WebView2 给的就是 `about:blank`，导航失败时是
+    `chrome-error://chromewebdata/`。两者都不能当成「页面来了」：前者掀开是一块
+    底色——用户 2026-12-13 报的「打不开页面就直接灰屏，什么显示都没有」就是这条路；
+    后者会把地址栏与标签名写成 `chrome-error://…`。
+    """
+    text = str(url or "").strip().lower()
+    return not text or text == "about:blank" or text.startswith("chrome-error://")
+
+
 def reuse_index(urls, target: str, start: str) -> int | None:
     """内部页（起始页 / 收藏夹 / 预览）已经开着时，该切到哪一个标签。
 
