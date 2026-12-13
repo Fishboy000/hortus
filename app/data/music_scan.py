@@ -63,6 +63,34 @@ def _row(path: Path, root: Path) -> dict | None:
     }
 
 
+def _scan_root(root: Path, tracks: list[dict], seen: set[str]) -> tuple[int, bool]:
+    """扫一个已确认存在的根目录 → (跳过的目录数, 是否到达曲目上限)。
+
+    拆出来只为让 `scan_dirs` 的循环读起来是「目录 → 文件」两层；上限短路仍
+    按原语义在最内层立刻返回，不再看后面的文件或目录。
+    """
+    try:
+        paths = sorted(root.rglob("*"))
+    except (OSError, ValueError) as exc:
+        logger.warning("音乐目录读取失败 %s：%s", root, exc)
+        return 1, False
+    for path in paths:
+        if len(tracks) >= MAX_TRACKS:
+            return 0, True
+        try:
+            readable_file = path.is_file()
+        except (OSError, ValueError):
+            readable_file = False
+        if not readable_file or not suffix_ok(path.name):
+            continue
+        row = _row(path, root)
+        if row is None or row["id"] in seen:
+            continue
+        seen.add(row["id"])
+        tracks.append(row)
+    return 0, False
+
+
 def scan_dirs(dirs: list[str]) -> tuple[list[dict], int]:
     """扫所有登记目录 → (曲条目列表, 跳过的目录数)。同名 id 以先扫到的为准。"""
     tracks: list[dict] = []
@@ -77,24 +105,8 @@ def scan_dirs(dirs: list[str]) -> tuple[list[dict], int]:
         if not _is_dir(root):
             skipped += 1
             continue
-        try:
-            paths = sorted(root.rglob("*"))
-        except (OSError, ValueError) as exc:
-            logger.warning("音乐目录读取失败 %s：%s", root, exc)
-            skipped += 1
-            continue
-        for path in paths:
-            if len(tracks) >= MAX_TRACKS:
-                return tracks, skipped
-            try:
-                readable_file = path.is_file()
-            except (OSError, ValueError):
-                readable_file = False
-            if not readable_file or not suffix_ok(path.name):
-                continue
-            row = _row(path, root)
-            if row is None or row["id"] in seen:
-                continue
-            seen.add(row["id"])
-            tracks.append(row)
+        extra, full = _scan_root(root, tracks, seen)
+        skipped += extra
+        if full:
+            return tracks, skipped
     return tracks, skipped

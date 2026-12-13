@@ -85,6 +85,27 @@ def _clean_focus(raw) -> dict | None:
     return {"turns": min(turns, TURNS_KEEP), "ageMs": max(0, min(age, 3600000))}
 
 
+def _op_disabled(op: str, keep_self: bool, keep_music: bool) -> bool:
+    """本轮没放行的 op 不能留在历史示范里；常驻音乐 op 始终放行。"""
+    return (op == "pet.self" and not keep_self) or (
+        op.startswith("music.") and op not in BASELINE_MUSIC and not keep_music)
+
+
+def _sanitize_turn(index: int, content: str, fresh_from: int,
+                   keep_self: bool, keep_music: bool) -> str:
+    """一条助手历史：老动作、或本轮没放行的动作，只留 say，不留 act 示范。"""
+    try:
+        data = json.loads(content)
+    except (TypeError, ValueError):
+        return content
+    act = data.get("act")
+    op = str((act or {}).get("op") or "") if isinstance(act, dict) else ""
+    if not _op_disabled(op, keep_self, keep_music) and index >= fresh_from:
+        return content
+    data["act"] = None
+    return json.dumps(data, ensure_ascii=False)
+
+
 def _history_for(turns: list, keep_self: bool, keep_music: bool) -> list:
     """上一轮的 JSON 原文是下一轮的格式示范；但本轮没放行的 op 不能留在示范里。
 
@@ -95,23 +116,9 @@ def _history_for(turns: list, keep_self: bool, keep_music: bool) -> list:
     # music.next 就顺手再来一次。只让最近 ACT_KEEP_TURNS 轮留完整动作示范，
     # 更早的只留 say —— 她记得自己说过什么，但不拿旧动作当本次指令。
     fresh_from = max(0, len(turns) - ACT_KEEP_TURNS * 2)
-    out: list = []
-    for index, (role, content) in enumerate(turns):
-        if role == "assistant":
-            try:
-                data = json.loads(content)
-            except (TypeError, ValueError):
-                out.append((role, content))
-                continue
-            act = data.get("act")
-            op = str((act or {}).get("op") or "") if isinstance(act, dict) else ""
-            disabled = (op == "pet.self" and not keep_self) or (
-                op.startswith("music.") and op not in BASELINE_MUSIC and not keep_music)
-            if disabled or index < fresh_from:
-                data["act"] = None
-                content = json.dumps(data, ensure_ascii=False)
-        out.append((role, content))
-    return out
+    return [(role, _sanitize_turn(index, content, fresh_from, keep_self, keep_music)
+             if role == "assistant" else content)
+            for index, (role, content) in enumerate(turns)]
 
 
 class PetChatService:
@@ -187,8 +194,8 @@ class PetChatService:
                     self._jobs.pop(old, None)
 
     # ---------------- 一轮对话 ----------------
-    def _run(self, job: dict, text: str, turns: list, env: dict) -> None:
-        miss = env.get("miss")
+    def _extras(self, env: dict) -> tuple[bool, bool, dict, str]:
+        """本轮放行的扩展 op 与提示词补充；两个开关都关时就是空集、空串。"""
         allow_self = bool(env.get("self"))
         allow_music = bool(env.get("music"))
         extra: dict = {}
@@ -201,19 +208,30 @@ class PetChatService:
             note = self.music_caps.build_note(env.get("music_state"), env.get("music_candidates"),
                                              env.get("music_kind") or "", env.get("music_fragment") or "",
                                              focus=env.get("music_focus"))
+        return allow_self, allow_music, extra, note
+
+    def _parse(self, reply: dict, env: dict, extra: dict) -> dict:
+        """模型回执过格式契约；音乐轮再过一遍候选白名单。"""
+        miss = env.get("miss")
+        parsed = parse_reply(reply.get("content") or "",
+                             None if miss is None else miss["candidates"],
+                             extra=extra or None,
+                             known=self.known_extra or None)
+        if env.get("music"):
+            parsed = self.music_caps.finish(parsed, env.get("music_candidates"),
+                                            env.get("music_kind") or "")
+        return parsed
+
+    def _run(self, job: dict, text: str, turns: list, env: dict) -> None:
+        miss = env.get("miss")
+        allow_self, allow_music, extra, note = self._extras(env)
         try:
             client = self.client_factory(self.credentials(), timeout=TIMEOUT, retries=1)
-            reply = client.chat(build_messages(_history_for(turns, allow_self, allow_music),
-                                               text, env.get("theme") or "", miss,
-                                               self_hint=allow_self, extra_note=note),
-                                temperature=TEMPERATURE)
-            parsed = parse_reply(reply.get("content") or "",
-                                 None if miss is None else miss["candidates"],
-                                 extra=extra or None,
-                                 known=self.known_extra or None)
-            if allow_music:
-                parsed = self.music_caps.finish(parsed, env.get("music_candidates"),
-                                                env.get("music_kind") or "")
+            messages = build_messages(_history_for(turns, allow_self, allow_music),
+                                      text, env.get("theme") or "", miss,
+                                      self_hint=allow_self, extra_note=note)
+            reply = client.chat(messages, temperature=TEMPERATURE)
+            parsed = self._parse(reply, env, extra)
             # 真机观测（R39 验证）：self/music=true 说明前端 HINT 认出「可能在使唤她 /
             # 音乐卡还挂着」，这一行能看到模型到底给没给扩展 op。raw 压平换行、截 300 字，
             # 免得一句多话把日志撑成好几行。
