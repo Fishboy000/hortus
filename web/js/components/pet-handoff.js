@@ -38,6 +38,10 @@ function log(msg) { G.pet.log('⇥ ' + msg); }
 function run(text) {
   const pet = G.pet;
   const K = G.gardenerKit;
+  if (G.petroute && G.petroute.of(text)) {
+    log('桌宠域 → 不交接');
+    return false;
+  }
   if (!pet || !pet.summon || !G.gardener || !K || !K.chat || !K.sessions || !K.st) {
     log('工作台组件不在 → 不交接');
     return false;

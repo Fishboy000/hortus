@@ -229,18 +229,22 @@ class HandlerCase(unittest.TestCase):
                 music = opts.music
                 captured.update(text=text, music=music.enabled, state=music.state,
                                 cands=music.candidates, kind=music.kind,
-                                frag=music.fragment, focus=music.focus)
+                                frag=music.fragment, focus=music.focus,
+                                local_only=opts.local_only)
                 return {"job_id": "x"}
 
         api = PetChatApi(Spy())
         api.start({"text": "放首歌", "music": "true", "music_state": "坏值",
-                   "music_candidates": "夜曲", "music_kind": "track", "music_fragment": "夜"})
+                   "music_candidates": "夜曲", "music_kind": "track",
+                   "music_fragment": "夜", "local_only": "true"})
         self.assertFalse(captured["music"])
+        self.assertFalse(captured["local_only"])
         self.assertIsNone(captured["state"])
-        api.start({"text": "放首歌", "music": True,
+        api.start({"text": "放首歌", "music": True, "local_only": True,
                    "music_state": {"track": "夜曲", "playing": "yes", "mode": "loop"},
                    "music_candidates": "夜曲", "music_kind": "track"})
         self.assertTrue(captured["music"])
+        self.assertTrue(captured["local_only"])
         self.assertEqual(captured["state"]["track"], "夜曲")
         self.assertEqual(captured["state"]["mode"], "loop")
         self.assertEqual(captured["cands"], ["夜曲"])
@@ -322,13 +326,39 @@ class FallbackCase(unittest.TestCase):
         self.assertIsNone(info["result"]["act"])
         self.assertIn("没真动手", info["result"]["say"])
 
-    def test_handoff_wins_over_a_music_act(self):
+    def test_valid_act_wins_over_handoff(self):
         raw = json.dumps({"say": "我回工作台帮你弄",
                           "act": {"op": "music.next"}, "handoff": True},
                          ensure_ascii=False)
-        _, _, info = self._run(raw, music=True)
+        _, _, info = self._run(raw, music=True, local_only=True)
+        self.assertFalse(info["result"].get("handoff"))
+        self.assertEqual(info["result"]["act"], {"op": "music.next"})
+        self.assertNotIn("工作台", info["result"]["say"])
+
+    def test_data_handoff_still_wins_over_ui_act(self):
+        raw = json.dumps({"say": "我回工作台帮你弄",
+                          "act": {"op": "ui.navigate", "value": "读书笔记"},
+                          "handoff": True}, ensure_ascii=False)
+        _, _, info = self._run(raw, text="删除这篇笔记")
         self.assertTrue(info["result"]["handoff"])
         self.assertIsNone(info["result"]["act"])
+
+    def test_local_only_never_hands_off(self):
+        raw = json.dumps({"say": "这个得回工作台弄", "act": None, "handoff": True},
+                         ensure_ascii=False)
+        _, client, info = self._run(raw, text="变到最大", self_hint=True,
+                                    local_only=True)
+        self.assertFalse(info["result"].get("handoff"))
+        self.assertIsNone(info["result"]["act"])
+        self.assertIn("这个我能弄", info["result"]["say"])
+        self.assertIn("界面能力域", client.messages[0]["content"])
+
+    def test_refusal_is_not_handoff_in_local_only(self):
+        out = parse_reply('{"say":"办不了，这得你自己来","act":null}',
+                          allow_handoff=False)
+        self.assertNotIn("handoff", out)
+        self.assertIsNone(out["act"])
+        self.assertIn("这个我能弄", out["say"])
 
     def test_unknown_music_op_still_goes_to_workbench(self):
         raw = json.dumps({"say": "已经删掉啦",
@@ -406,6 +436,13 @@ class FallbackCase(unittest.TestCase):
         _, _, info = self._run(raw, text="小点声", self_hint=False)
         self.assertNotIn("handoff", info["result"])
         self.assertIsNone(info["result"]["act"])
+
+    def test_self_max_accepts_chinese_alias(self):
+        raw = json.dumps({"say": "好呀", "act": {"op": "pet.self", "value": "最大"}},
+                         ensure_ascii=False)
+        _, _, info = self._run(raw, text="变到最大", self_hint=True, local_only=True)
+        self.assertNotIn("handoff", info["result"])
+        self.assertEqual(info["result"]["act"], {"op": "pet.self", "value": "max"})
 
     def test_env_fields_are_sanitized(self):
         raw = json.dumps({"say": "好", "act": None}, ensure_ascii=False)

@@ -20,6 +20,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from app.core.pet_persona import SELF_ACTIONS, VALUE_MAX, build_messages, parse_reply, quick_intent
+from app.core.pet_self_acts import LOCAL_ONLY_NOTE
 from app.errors import NOT_FOUND, AppError, invalid_arg
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ class PetChatOptions:
     miss: dict | None = None
     self_hint: bool = False
     music: MusicHint | None = None
+    local_only: bool = False
 
 
 
@@ -159,7 +161,8 @@ class PetChatService:
         hint = opts.music or MusicHint()
         music_on = hint.enabled and bool(self.known_extra - set(SELF_ACTIONS))
         return {"theme": opts.theme, "miss": _miss_ctx(opts.miss),
-                "self": bool(opts.self_hint), "music": music_on,
+                "self": bool(opts.self_hint), "local_only": bool(opts.local_only),
+                "music": music_on,
                 "music_state": _clean_state(hint.state),
                 "music_candidates": _clean_names(hint.candidates),
                 "music_kind": "playlist" if hint.kind == "playlist" else "track",
@@ -241,7 +244,8 @@ class PetChatService:
         parsed = parse_reply(reply.get("content") or "",
                              None if miss is None else miss["candidates"],
                              extra=extra or None,
-                             known=self.known_extra or None)
+                             known=self.known_extra or None,
+                             allow_handoff=not env.get("local_only"))
         if env.get("music"):
             parsed = self.music_caps.finish(parsed, env.get("music_candidates"),
                                             env.get("music_kind") or "")
@@ -250,6 +254,8 @@ class PetChatService:
     def _run(self, job: dict, text: str, turns: list, env: dict) -> None:
         miss = env.get("miss")
         allow_self, allow_music, extra, note = self._extras(env)
+        if env.get("local_only"):
+            note = (note + "\n\n" if note else "") + LOCAL_ONLY_NOTE
         try:
             client = self.client_factory(self.credentials(), timeout=TIMEOUT, retries=1)
             messages = build_messages(_history_for(turns, allow_self, allow_music),

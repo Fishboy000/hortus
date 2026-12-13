@@ -222,6 +222,7 @@ function askPet(q, my, cands, frag, mctx) {
   if (G.petselfloose && G.petselfloose.HINT && G.petselfloose.HINT.test(q)) params.self = true;
   /* 扩展按需注入（11-25）：布尔 + 环境信息由 pet-caps.js 填，op 名从不经前端。 */
   if (G.petcapbridge) G.petcapbridge.decorate(q, params, mctx);
+  if (G.petroute) G.petroute.decorate(q, params);
   if (Array.isArray(cands)) params.candidates = cands.slice(0, 6);
   if (frag) params.fragment = String(frag).slice(0, 40);
   G.api.call('pet_chat_start', params).then((started) => {
@@ -293,6 +294,7 @@ function deliverReply(info, my, q) {
   if (result.handoff) {
     /* 办不了、去工作台：先贴出这句，再让她带原话跑过去（交接链在 pet-handoff.js） */
     deliver(() => {
+      if (G.petroute && G.petroute.handleHandoff(q, showReply)) return;
       showReply(say.slice(0, AI_REPLY_MAX), true);
       if (!G.pet.handoff || !G.pet.handoff.run(q)) G.pet.log('⇥ 交接链不可用，只回了句话');
     });
