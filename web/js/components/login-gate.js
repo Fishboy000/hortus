@@ -102,10 +102,51 @@ function toggleEye() {
 }
 
 /* ---------------- 壁纸 ---------------- */
+
+/* 量壁纸亮度，决定卡片该压多深。
+   亮壁纸要重遮罩才压得住白字，暗壁纸反而要减遮罩、靠亮边定形——
+   两个方向相反的档，所以不能写死一套参数。
+
+   auth_background 回的是 data URI（app/services/auth_service.py 里 _encode），
+   不走网络，画布不会被跨域污染，像素读得到，不必为此动 Python。
+   只取中央 50%×60%：卡片压在这块，四个角的亮度不该参与判断。 */
+function toneOf(uri) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      // 没有固有尺寸的图（SVG 之类）画不出像素，直接走中间档
+      if (!img.width || !img.height) { resolve('mid'); return; }
+      try {
+        const n = 16;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = n;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img,
+          img.width * .25, img.height * .2, img.width * .5, img.height * .6,
+          0, 0, n, n);
+        const d = ctx.getImageData(0, 0, n, n).data;
+        let sum = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        }
+        const luma = sum / (n * n);
+        resolve(luma > 150 ? 'light' : (luma < 80 ? 'dark' : 'mid'));
+      } catch (e) {
+        resolve('mid');                 // 读不出来就走中间档，不能让登录卡在这
+      }
+    };
+    img.onerror = () => resolve('mid');
+    img.src = uri;
+  });
+}
+
 async function loadBackground() {
   const res = await G.bridge.call('auth_background', {});
   const uri = res && res.ok === true && res.data && res.data.uri;
   if (!uri) return;                          // 没有就保留旧版 login.html 的兜底渐变
+  // 先上壁纸再等采样，别为了一档配色把显示延后
+  toneOf(uri).then((tone) => gate.setAttribute('data-wall-tone', tone));
   photo.style.backgroundImage = 'url("' + uri + '")';
   photo.classList.add('on');
 }
