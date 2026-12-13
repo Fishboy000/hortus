@@ -202,6 +202,17 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(self.on_disk()["browser_plugins"], prefs)
         self.assertEqual(self.svc.read()["settings"]["browser_plugins"], prefs)
 
+    def test_更新日志不整包打印嵌套设置(self):
+        """整包 dump 一次两百多字符，日志会被刷满：只留子键名和截断后的标量。"""
+        with self.assertLogs("app.services.settings_service", level="INFO") as logs:
+            self.svc.update({"browser_plugins": {
+                "translate": {"enabled": True, "lang": "chinese_simplified"},
+                "ndm": {"enabled": False}}})
+        line = logs.output[0]
+        self.assertIn("browser_plugins=<dict translate/ndm>", line)
+        self.assertNotIn("chinese_simplified", line)
+        self.assertLess(len(line), 120)
+
     def test_rejects_bad_plugin_prefs(self):
         for bad in ("browser_plugins", 3, None,
                     {"downloader": {"enabled": True}},
