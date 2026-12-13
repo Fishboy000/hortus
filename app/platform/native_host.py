@@ -224,6 +224,7 @@ class NativeHost(NativeCornerMixin):
         handler = {"tab": self.show_tab, "layout": self.apply_layout,
                    "go": self.tabs.open, "nav": self.tabs.nav,
                    "url": self.tabs.page, "title": self.tabs.set_title, "loaded": self.tabs.loaded,
+                   "health": lambda v: self.tabs.loading.health(v),
                    "popup": self.open_popup, "btab": self.tabs.command,
                    "openurl": self.open_external, "overlay": self.tabs.set_overlay,
                    "dock": self.tabs.set_dock, "bm": self.tabs.bm_panel,

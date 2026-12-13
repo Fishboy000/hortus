@@ -49,9 +49,53 @@ REPORT_JS = """
   // 文档解析完就报（DOMContentLoaded）：宿主凭这条把新标签掀起来。别等 load——那要
   // 等图片 / 广告全下完，慢站能让加载页多顶好几秒；也别拿 reportUrl 顶替——文档刚建、
   // 页面还是空的，掀开就是一块底色。加载期间加载页顶前面（browser_loading.py）。
-  var sendReady = function(){ call('reportLoaded', location.href); };
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', sendReady);
-  else sendReady();
+  //
+  // 两条自保都为了同一件事：这条消息可能比 `reportLoaded` 这座桥先到，静默丢掉
+  // （2026-12-13 B 站：标题一直在报、这条没回来）。① 发不出去就隔一会儿再试几次；
+  // ② 有些页面 DOMContentLoaded 压根不派发（注入了扩展的页面 readyState 停在
+  // interactive），那就自己盯 readyState，解析完就报。宿主 3 秒那声探问仍是最后一道。
+  // 首帧体检：掀开两秒半后再从页面里看一眼「到底长全了没有」。
+  //
+  // 2026-12-13 那两次 B 站都是 `loaded` 按时回来、加载页正常收掉，可页面只剩服务端
+  // 直出的骨架——顶栏（JS 渲染的）没了、推荐流只有第一批、文档高度等于视口、滚不动。
+  // 光看加载链看不见这种「报了就绪但没水合」，得让页面把体量和资源情况报回来，
+  // 下回再犯才有据可查。一条 JSON，宿主只记一行 INFO，不做任何动作。
+  var healthDone = false;
+  var scheduleHealth = function(){
+    if (healthDone) return;
+    healthDone = true;
+    setTimeout(function(){
+      try {
+        var rs = performance.getEntriesByType('resource') || [], bad = 0;
+        for (var i = 0; i < rs.length; i++) { if (rs[i].responseStatus >= 400) bad += 1; }
+        call('reportHealth', JSON.stringify({
+          w: innerWidth, h: innerHeight, dpr: devicePixelRatio,
+          sh: document.documentElement.scrollHeight,
+          ch: document.documentElement.clientHeight,
+          rs: rs.length, bad: bad
+        }));
+      } catch (e) {}
+    }, 2500);
+  };
+  var readySent = false, readyWatch = 0, readyTries = 0;
+  var sendReady = function(){
+    if (readySent) return;
+    if (call('reportLoaded', location.href)) {
+      readySent = true;
+      scheduleHealth();                 // 从「掀开」那一刻起算两秒半，不是从文档创建起算
+      return;
+    }
+    readyTries += 1;
+    if (readyTries < 5) setTimeout(sendReady, 150 * readyTries);
+  };
+  if (document.readyState === 'loading') {
+    addEventListener('DOMContentLoaded', sendReady);
+    readyWatch = setInterval(function(){
+      if (document.readyState === 'loading') return;
+      clearInterval(readyWatch);
+      sendReady();
+    }, 150);
+  } else sendReady();
   ['pushState','replaceState'].forEach(function(k){
     var f = history[k];
     history[k] = function(){ var r = f.apply(this, arguments); sendUrl(); return r; };

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 
 from app.platform import browser_bm_page as bm_page
+from app.platform import webview_power
 from app.platform.browser_url import as_float, overlay_rect
 
 # AI 助手抽屉让位时，网页至少留这么宽（CSS px）；窗口比这还窄就只按可用宽度收，
@@ -22,8 +23,10 @@ DOCK_MIN_CSS = 360
 # 隐藏的预热层不必逐帧跟手：窗口尺寸停稳后再补铺一次。
 LAYOUT_SETTLE_MS = 160
 
+# 切走多久才转省内存。太短会让「来回翻两个标签」每次都在换入换出，反而更慢；
+# 一分钟足够把「随手切」和「放着不管」分开。切回来立刻恢复，不懒这一下。
 
-class BrowserLayoutMixin:
+class BrowserLayoutMixin(webview_power.TabSleepMixin):
     """覆盖层显隐与让位：铺当前标签、响应浮层开合、抽屉让位、窗口几何变化。"""
 
     def place(self, lift: bool = True) -> None:
@@ -46,6 +49,7 @@ class BrowserLayoutMixin:
             room = max(0.0, w / scale - DOCK_MIN_CSS)
             w = max(1, w - int(round(min(self.dock, room) * scale)))
         self._place_all((x, y, w, h), lift)
+        self._power_follow()
 
     def _place_all(self, rect, lift: bool) -> None:
         """铺当前标签；`lift=False` 时只铺不掀（预热 / 加载中 / 浏览器标签没亮着）。"""

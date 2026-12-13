@@ -62,8 +62,12 @@ function exit() {
 
 function set(next) {
   mode = !!next;
+  /* 画布不一定在：这份文件可能先加载，或 graphrender 没载进来。日志里见过
+     「Cannot read properties of undefined (reading 'lit')」——没画布就当没有点亮项，
+     开关照开，等画布在了下一次单击自然会进圈，不该在这里把整条链掐断。 */
+  const litIds = (G.graphrender && G.graphrender.lit) ? G.graphrender.lit() : [];
   if (!mode) exit();                  // 关开关要连画面一起退回全图，否则开关说的和看到的不一致
-  else if (G.graphrender.lit().length) enter(G.graphrender.lit()[0]);
+  else if (litIds.length) enter(litIds[0]);
   if (hooks) {
     hooks.syncBar();                  // 点亮态不归 show，主动推一次
     sync();

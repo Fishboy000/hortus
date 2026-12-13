@@ -19,6 +19,7 @@ from app.platform import browser_bm_page as bm_page
 from app.platform import browser_panels
 from app.platform import webview_events
 from app.platform.browser_layout import BrowserLayoutMixin
+from app.platform.browser_nav import BrowserNavMixin
 from app.platform.browser_loading import Loading
 from app.platform.browser_order import BrowserOrderMixin
 from app.platform.browser_panels import BrowserPanelsMixin
@@ -36,6 +37,10 @@ MAX_TABS = 12
 # 只会把启动拖得更久；2.5 秒跨过那段，又赶在大多数人点「浏览器」标签之前。
 PREWARM_MS = 2500
 
+# 新块的第一次导航晚这么久发。注入（`web.init` / `bindjs`）走的是
+# `AddScriptToExecuteOnDocumentCreated`，异步：微软文档要求等异步完成才保证脚本
+# 在后续导航里跑，wry 就是等 completion 再导航。tkwebview 不给回调，只能让出一拍
+# 让那几条 COM 先落地——日志里每个新标签要连发 8 条，抢在导航前是常事。
 # 注入脚本（地址 / 标题 / 新窗口 / 加载完成四件上报）在同目录 `browser_report.py`。
 
 # 新窗口与标题都不再挂 WebView2 的 COM 事件。
@@ -101,7 +106,7 @@ class Tab:
         self.title = ""
 
 
-class BrowserTabs(BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
+class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
     """标签集合。宿主注入进来（要它的 root / scale / start / post / app_web）；
     `factory` 只为单测留口，真机走 `_build`。
 
@@ -120,6 +125,9 @@ class BrowserTabs(BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
         self.hist_on = False          # 浏览历史浮层是否亮着（同上）
         self.notice = ""
         self.loading = Loading(self)  # 哪些标签还没交出第一份能看的页面
+        self._levels: dict[int, str] = {}       # 隐藏标签的内存档位（见 browser_layout）
+        self._sleep_jobs: dict[int, object] = {}  # 到点转省内存的定时器
+        self._nav_jobs: dict[int, object] = {}  # 晚一拍还没发出去的导航
         self._seq = 0
         self._pushed = ""
         self._create = factory or self._build
@@ -144,7 +152,7 @@ class BrowserTabs(BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
         # 收藏夹 / 收藏至 / 历史 / 插件管理的浮层动作从这四条桥回来（见 browser_panels）
         browser_panels.bind(web, host)
         for name, kind in (("reportUrl", "url"), ("reportTitle", "title"),
-                           ("reportLoaded", "loaded")):
+                           ("reportLoaded", "loaded"), ("reportHealth", "health")):
             web.bindjs(name, lambda text, kind=kind: host.post(
                 kind, (tab.id, str(text or ""))))
         web.init(REPORT_JS)
@@ -213,13 +221,14 @@ class BrowserTabs(BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
         if new and self._reuse(url):
             return
         tab = self.current()
-        if new or tab is None:
+        fresh = new or tab is None
+        if fresh:
             tab = self._new_tab(url)
             if tab is None:
                 return
         tab.url = display_url(url, self.host.start)
         tab.title = ""
-        tab.web.navigate(url)
+        self._navigate(tab, url, fresh)
         self.host.show_tab("browser")
 
     def _new_tab(self, url: str):
@@ -308,6 +317,9 @@ class BrowserTabs(BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
         if tab.id == self.active:
             self.drop_panels()              # 面板就在这块 webview 里，拆之前先把记账清掉
         self.loading.drop(tab.id)
+        self._cancel_nav(tab.id)         # 还没发出去的那次导航跟着标签一起作废
+        self._cancel_sleep(tab.id)       # 待睡的那块先撤表，别对着拆掉的句柄降档
+        self._levels.pop(tab.id, None)
         index = self.tabs.index(tab)
         self.tabs.remove(tab)
         tab.holder.place_forget()
