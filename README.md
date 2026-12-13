@@ -182,7 +182,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.3`，在 `0.2.2` 的基础上修正窄窗口/高 DPI 下顶栏右侧被裁切的问题，并校正新库存储与 `--headless` 的文档口径。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.3.md`](docs/发布说明-v0.2.3.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.4`，在 `0.2.3` 的基础上集中修复内置浏览器灰屏、备份依赖链、桌宠误交接、音乐来源切换等问题，并完成一轮主题与编辑器细节打磨。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.4.md`](docs/发布说明-v0.2.4.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 
