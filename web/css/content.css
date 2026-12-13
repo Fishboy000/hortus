@@ -75,15 +75,46 @@
   color: var(--faint);
 }
 
+/* 编辑 / 预览：一块底片在两格之间滑。
+   底片宽度恒为一半，只动 translate —— 不碰 left/width，全程合成层，不触发重排。
+   240ms 比 --dur-base 多 40ms：过冲得先冲过去再收回来，200ms 里塞不下这段尾巴。
+   曲线取 Motion 的 snap 档，峰值约 1.10，一格行程上外溢 5px 左右。 */
 .mode-toggle {
-  display: flex;
+  --mt-slide: 240ms;
+  --mt-spring: cubic-bezier(.34, 1.56, .64, 1);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
+  isolation: isolate;
   flex: none;
 }
 
+/* 底片只当背景：压在文字下面，也不接点击 */
+.mode-thumb {
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  border-radius: 7px;               /* 外圈那 1px 边框由容器的 overflow 裁掉 */
+  background: var(--accent-soft);
+  translate: 0 0;
+  transition: translate var(--mt-slide) var(--mt-spring);
+  pointer-events: none;
+}
+
+/* 选中态仍只看按钮上的 .on，JS 那侧一行都不用改。
+   两格等宽，位移就是整格（底片自身宽度的 100%）。 */
+.mode-toggle:has(#modePreview.on) .mode-thumb {
+  translate: 100% 0;
+}
+
 .mode-toggle button {
+  position: relative;
+  z-index: var(--z-inner);          /* 压在底片之上，点击才落在按钮上 */
+  display: grid;
+  place-items: center;
   padding: 6px 14px;
   border: none;
   background: transparent;
@@ -96,10 +127,34 @@
   color: var(--text);
 }
 
-.mode-toggle button.on {
-  background: var(--accent-soft);
-  color: var(--accent);
+/* 两层文字常驻叠在同一格里，只切透明度：
+   换字重会改字形宽度，只留一层的话整块控件要跟着抖半像素；
+   两层都占位，宽度按粗的那层算，切换时只有颜色在变。 */
+.mode-toggle button > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition: opacity var(--dur-base) var(--ease-std);
+}
+
+.mode-toggle .mode-lb-on {
   font-weight: 500;
+  color: var(--accent);
+  opacity: 0;
+}
+
+.mode-toggle button.on .mode-lb {
+  opacity: 0;
+}
+
+.mode-toggle button.on .mode-lb-on {
+  opacity: 1;
+}
+
+/* 容器的 overflow:hidden 会把外扩的焦点环切掉，这一处改成内缩 */
+.mode-toggle button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 .content-body {
