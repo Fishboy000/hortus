@@ -208,6 +208,11 @@ const bareZ = [], badName = [], unusedLocal = [], importantZ = [], used = {}, lo
 /* 图谱画布内部的叠放是相对 #graphCanvas 的局部层级（旧图淡出 / 搜索浮层 / 计数 / 缩放 / 提示），
    不参与全站 --z-* 阶梯；这里只跳过 graph.css 的裸值检查，其他文件仍要求走令牌。 */
 const LOCAL_STACK = new Set(['graph.css']);
+/* 登录卡的 1 / -1 是给同尺寸模糊遮罩立局部参照系，不进入全站阶梯；
+   只放行这两个选择器的固定值，登录卡自己的 --z-login 仍要计入使用。 */
+const LOCAL_BARE_Z = {
+  'login.css': new Map([['.lg-card', '1'], ['.lg-card::before', '-1']]),
+};
 for (const f of allCss) {
   if (f === 'tokens.css') continue;
   const txt = read('css/' + f);
@@ -231,7 +236,12 @@ for (const f of allCss) {
       const value = raw.replace(/\s*!important$/, '').trim();
       if (important) importantZ.push(`${f}: ${item.selector}`);
       const hit = value.match(/^var\((--z-[a-z-]+)\)$/);
-      if (!hit) { bareZ.push(`${f}: ${value}`); continue; }
+      if (!hit) {
+        const allow = LOCAL_BARE_Z[f];
+        if (allow && allow.get(item.selector) === value) continue;
+        bareZ.push(`${f}: ${value}`);
+        continue;
+      }
       const zName = hit[1];
       if (Object.prototype.hasOwnProperty.call(defined, zName)) {
         used[zName] = (used[zName] || 0) + 1;
