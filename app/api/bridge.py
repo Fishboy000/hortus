@@ -23,6 +23,7 @@ from app.api.calls.content import ContentCalls
 from app.api.calls.data import DataCalls
 from app.api.calls.export import ExportCalls
 from app.api.calls.library import LibraryCalls
+from app.api.calls.move_undo import MoveUndoCalls
 try:                                    # 音乐扩展可整块摘掉
     from app.api.calls.music import MusicCalls
 except ImportError:
@@ -34,6 +35,7 @@ from app.api.handlers.ai import AiApi
 from app.api.handlers.pet_chat import PetChatApi
 from app.api.handlers.attachments import AttachmentsApi
 from app.api.handlers.media_compress import MediaCompressApi
+from app.api.handlers.move_undo import MoveUndoApi
 try:
     from app.api.handlers.music import MusicApi
 except ImportError:
@@ -83,6 +85,7 @@ class Handlers(NamedTuple):
     uistate: UiStateApi
     backup: BackupApi
     history: HistoryApi
+    move_undo: MoveUndoApi
     wander: WanderApi
     encryption: EncryptionApi
     quicknote: QuickNoteApi
@@ -118,6 +121,7 @@ class Services(NamedTuple):
     uistate: object
     backup: object
     history: object
+    move_undo: object
     wander: object
     encryption: object
     quicknote: object
@@ -139,7 +143,7 @@ class Services(NamedTuple):
 
 
 class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCalls,
-          PetChatCalls, MusicCalls):
+          PetChatCalls, MoveUndoCalls, MusicCalls):
     """pywebview 的 js_api 对象。每个方法都返回统一的 {ok, data} 信封。"""
 
     def __init__(self, handlers: Handlers, lock=None):
@@ -162,6 +166,7 @@ class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCal
         self._uistate = handlers.uistate
         self._backup = handlers.backup
         self._history = handlers.history
+        self._move_undo = handlers.move_undo
         self._wander = handlers.wander
         self._encryption = handlers.encryption
         self._quicknote = handlers.quicknote
@@ -218,7 +223,7 @@ def _no_window() -> dict:
 
 def build_api(services: Services, snippet_len: int = 80, lock=None) -> Api:
     return Api(handlers=Handlers(
-        nodes=NodesApi(services.node, services.node_batch),
+        nodes=NodesApi(services.node, services.node_batch, services.move_undo),
         search=SearchApi(services.search, snippet_len),
         tags=TagsApi(services.tag),
         trash=TrashApi(services.trash, services.attachments_trash),
@@ -226,13 +231,14 @@ def build_api(services: Services, snippet_len: int = 80, lock=None) -> Api:
         attachments=AttachmentsApi(
             services.attachments, services.attachments_ops,
             {"maintenance": services.attachments_maint, "refs": services.attachments_refs,
-             "linker": services.attachments_linker}),
+             "linker": services.attachments_linker, "undo": services.move_undo}),
         graph=GraphApi(services.graph),
         auth=AuthApi(services.auth),
         settings=SettingsApi(services.settings),
         uistate=UiStateApi(services.uistate),
         backup=BackupApi(services.backup),
         history=HistoryApi(services.history),
+        move_undo=MoveUndoApi(services.move_undo),
         wander=WanderApi(services.wander),
         encryption=EncryptionApi(services.encryption), quicknote=QuickNoteApi(services.quicknote),
         ai=AiApi(services.ai, services.gardener, services.garden_runner),

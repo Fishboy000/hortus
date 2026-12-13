@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from app.api.dto import as_int, as_list, as_str, envelope
+from app.api.handlers import attachment_batch
 from app.core import attachment_kind
 from app.core.attachment import STATE_MISSING
 from app.errors import invalid_arg
@@ -19,6 +20,7 @@ class AttachmentsApi:
         self.maintenance = deps.get("maintenance") if deps else None
         self.refs = deps.get("refs") if deps else None
         self.linker = deps.get("linker") if deps else None
+        self.undo = deps.get("undo") if deps else None
 
     @envelope
     def of_node(self, params: dict) -> dict:
@@ -63,10 +65,7 @@ class AttachmentsApi:
 
     @envelope
     def count_map(self, params: dict) -> dict:
-        """树徽标数据源：{node_id: 附件数}，独立接口避免树序列化膨胀。
-
-        total 是全库条数（含无归属记录）；树只读 counts，设置页用 total。
-        """
+        """树徽标数据源：{node_id: 附件数}。total 是全库条数（含无归属记录）。"""
         return {"counts": self.service.count_map(), "total": self.service.total()}
 
     @envelope
@@ -112,10 +111,15 @@ class AttachmentsApi:
 
     @envelope
     def move(self, params: dict) -> dict:
-        return self._need(self.ops, "移动附件").move(
-            as_str(params, "id"), as_int(params, "node_id"),
-            as_str(params, "mode", "relocate"),
-            as_int(params, "from_node_id", required=False))
+        return attachment_batch.move_one(self, params)
+
+    @envelope
+    def move_many(self, params: dict) -> dict:
+        return attachment_batch.move_many(self, params)
+
+    @envelope
+    def rehang(self, params: dict) -> dict:
+        return attachment_batch.rehang_one(self, params)
 
     @envelope
     def add_ref(self, params: dict) -> dict:
@@ -164,10 +168,8 @@ class AttachmentsApi:
         att_id = as_str(params, "id")
         new_name = as_str(params, "name")
         # 旧名由 service.index_by_id() 取（不动 attachment_ops 的改名逻辑）
-        old_name = ""
         entry = self.service.index_by_id().get(att_id)
-        if entry:
-            old_name = entry.get("original_name") or ""
+        old_name = entry.get("original_name", "") if entry else ""
         result = self._need(self.ops, "重命名附件").rename(att_id, new_name)
         # 同步正文引用（默认开）：改名成功后扫描 → 改写严格命中的引用。
         # 名字要用**落盘的那个**（ops 会消毒：`a:b.jpg` 存成 `a_b.jpg`、`x.jpg.` 去掉尾点），

@@ -1,18 +1,7 @@
 window.Garden = window.Garden || {};
 (function (G) {
 'use strict';
-// UI 小工具：toast / 转义 / 数字格式化 / DOM helper。无业务逻辑。
-
-let toastTimer = 0;
-
-function toast(message, ms = 1600) {
-  const node = document.getElementById('toast');
-  if (!node) return;
-  node.textContent = message;
-  node.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('show'), ms);
-}
+// UI 通用小工具：转义 / 数字格式化 / DOM helper。无业务逻辑；反馈气泡见 components/feedback-toast.js。
 
 /* 页面浮层（设置 / AI 助手 / 快捷记录…）开合时通知宿主。
    内置浏览器是独立的原生窗口，永远盖在页面 DOM 之上；不报这一声，抽屉与遮罩
@@ -173,6 +162,6 @@ function bodyChars(text) {
   return cjk + (plain.match(/[A-Za-z0-9]+/g) || []).length;
 }
 
-G.ui = { toast, esc, fmt, el, clear, debounce, on, ICONS, focusAdjacentRow, failCard, bodyChars,
+G.ui = { esc, fmt, el, clear, debounce, on, ICONS, focusAdjacentRow, failCard, bodyChars,
   busyScope, overlayHold, dockHold };
 })(window.Garden);

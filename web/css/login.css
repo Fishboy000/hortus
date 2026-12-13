@@ -205,7 +205,10 @@ html[data-locked] body { overflow: hidden; }
 
 .lg-card {
   position: relative;
-  z-index: 1;                     /* 给 ::before 的 -1 立一个参照系 */
+  /* 局部层级：1 给 ::before 的 -1 立一个参照系，只在卡片内部生效，
+     不进 tokens.css 的全局阶梯。名字与数值登记在 tools/_layout_tokens.js::LOCAL_Z。 */
+  --z-lg-card: 1;
+  z-index: var(--z-lg-card);
   width: 440px;
   max-width: 100%;
   padding: 32px 38px 22px;
@@ -228,7 +231,8 @@ html[data-locked] body { overflow: hidden; }
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  --z-lg-card-under: -1;
+  z-index: var(--z-lg-card-under);
   border-radius: inherit;
   background: rgba(3, 8, 6, var(--mask));
   filter: blur(46px);

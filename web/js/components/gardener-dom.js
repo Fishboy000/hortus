@@ -71,7 +71,7 @@ function headHtml() {
     +     '<div class="gd-sub" id="gdStatus"><span class="gd-dot"></span>正在读取配置…</div>'
     +   '</div>'
     +   '<div class="gd-cap-wrap">'
-    +     `<button class="gd-icon gd-cap-btn" id="gdCapBtn" title="${esc(m.name)}能做什么（默认收起，点开看）">${G.icons.html('toolbox', 18)}</button>`
+    +     `<button class="gd-icon gd-cap-btn" id="gdCapBtn" title="${esc(m.name)}能做什么">${G.icons.html('toolbox', 18)}</button>`
     +     '<div class="gd-cap-pop" id="gdCapPop"></div>'
     +   '</div>'
     +   `<button class="gd-icon" id="gdConfigBtn" title="模型设置">${G.icons.html('gear', 18)}</button>`

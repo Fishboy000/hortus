@@ -144,6 +144,18 @@ class Editor {
     return true;
   }
 
+  /* 程序化改正文（预览态勾选复选框这类「不敲键盘的编辑」）：不碰 textarea，
+     只把新文本记成草稿、走同一条防抖落盘，切换节点前 canLeave 照样能兜住。
+     文本没变返回 false，别白置一次脏。 */
+  applyText(text) {
+    if (typeof text !== 'string' || text === this.text) return false;
+    this.draft = text;
+    this.dirty = true;
+    this.onStatus('typing');
+    this._autosave();
+    return true;
+  }
+
   setMode(mode) {
     if (mode === this.mode) return;
     // 空正文也要能进编辑态（2026-10-28 修）：否则新建/空节点永远写不进字

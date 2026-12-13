@@ -42,7 +42,8 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
   overflow: hidden; background: var(--bg); }
 #graphCanvas svg { display: block; width: 100%; height: 100%; cursor: grab; }
 /* 换图衔接：旧图压在新图上面淡出、新图从三成一起淡入（web/js/components/graphswap.js::fade），中间不露一帧底色 */
-#graphCanvas svg.gv-swap-out { position: absolute; top: 0; left: 0; z-index: 0;
+#graphCanvas svg.gv-swap-out { --z-gv-swap-out: 0; position: absolute; top: 0; left: 0;
+  z-index: var(--z-gv-swap-out);
   pointer-events: none; opacity: 1; transition: opacity .22s ease-out; }
 #graphCanvas svg.gv-swap-out.gv-swap-fade { opacity: 0; }
 #graphCanvas svg.gv-swap-in { opacity: .3; transition: opacity .24s ease-out; }
@@ -55,7 +56,8 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 /* 搜索浮层：点侧边图标才开，贴在竖条左侧。
    .gv-search 这个类留着，是因为下拉 `.gs-dd` 的定位规则挂在它上面（panels.css）。 */
 .gv-search { position: relative; }
-.gv-search-float { position: absolute; top: 12px; right: 66px; z-index: 6; width: 300px;
+.gv-search-float { --z-gv-search: 6; position: absolute; top: 12px; right: 66px;
+  z-index: var(--z-gv-search); width: 300px;
   padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--panel); box-shadow: var(--shadow); }
 .gv-search-float[hidden] { display: none !important; }
@@ -65,13 +67,15 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 .gv-search-float input:focus { border-color: var(--accent); }
 .gv-search-float .gs-dd { left: 4px; right: auto; width: 292px; max-height: 340px; overflow-y: auto; }
 /* 计数挪左下：安静一行字，不占任何高度；也不接事件，别挡住下面的节点 */
-.gv-count { position: absolute; left: 14px; bottom: 10px; z-index: 3;
+.gv-count { --z-gv-count: 3; position: absolute; left: 14px; bottom: 10px;
+  z-index: var(--z-gv-count);
   font-size: 12.5px; color: var(--muted); opacity: .85; font-variant-numeric: tabular-nums;
   pointer-events: none; }
 /* 「只看这一圈」的回程浮标（2026-12-03）：只在真进了聚焦时出现。
    放顶部正中——搜索浮层在右、详情面板从左滑出、计数在左下，这里三样都不撞。
    长得跟搜索浮层同一套材质，用户不用二次辨认。 */
-.gv-back { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
+.gv-back { --z-gv-back: 6; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: var(--z-gv-back);
   padding: 6px 14px; font-size: 12.5px; color: var(--text); cursor: pointer;
   border: 1px solid var(--line); border-radius: 99px; background: var(--panel);
   box-shadow: var(--shadow); }
@@ -84,7 +88,8 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 /* 两个列表 = 两块独立的小卡片（2026-12-02 用户定）：
    容器只做排布，自己不要底板；每块各带边框/圆角/底色，中间隔「半个图标」（17px）。
    这样一眼就是两伙人，不用靠短线去暗示。 */
-.gv-zoom { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 4;
+.gv-zoom { --z-gv-zoom: 4; position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  z-index: var(--z-gv-zoom);
   display: flex; flex-direction: column; gap: 17px; }
 .gv-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 5px 4px; list-style: none;
   border: 1px solid var(--line); border-radius: var(--radius-md);
@@ -110,13 +115,13 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
   .gv-zoom button > span, .gv-zoom button.on > span { transition: none !important; animation: none !important; }
 }
 /* 悬停提示：贴在图标左侧，520ms 后才出（JS 控节奏），pointer-events 关掉免得起闪烁循环 */
-.gv-tip { position: absolute; z-index: 8; transform: translateY(-50%);
-  padding: 4px 9px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+.gv-tip { --z-gv-tip: 8; position: absolute; z-index: var(--z-gv-tip); transform: translateY(-50%);
+  padding: 4px 9px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--panel); color: var(--text); font-size: 12px; white-space: nowrap;
   box-shadow: var(--shadow); pointer-events: none; opacity: 0; transition: opacity .12s ease; }
 .gv-tip.show { opacity: 1; }
 /* 节点悬停卡片（graphhover.js）：和图标 tip 同一套配色；坐标由 JS 的 fixed 决定 */
-.gv-hover { position: fixed; z-index: 12; max-width: 260px; padding: 7px 10px;
+.gv-hover { --z-gv-hover: 12; position: fixed; z-index: var(--z-gv-hover); max-width: 260px; padding: 7px 10px;
   border-radius: var(--radius-md); border: 1px solid var(--line);
   background: var(--panel); color: var(--text); box-shadow: var(--shadow);
   pointer-events: none; font-size: 12.5px; line-height: 1.45; }
@@ -127,7 +132,8 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 .gv-zoom svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
   stroke-width: 1.4; stroke-linecap: round; }
 /* 加载态：像素花呼吸 + 一行小字。延迟 80ms 才露面，快命中缓存时不闪一下白 */
-.gv-bloom { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 5;
+.gv-bloom { --z-gv-bloom: 5; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%);
+  z-index: var(--z-gv-bloom);
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   pointer-events: none; animation: gvBloomIn .26s ease-out .08s both; }
 .gv-bloom[hidden] { display: none !important; }

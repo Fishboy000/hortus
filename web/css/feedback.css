@@ -6,11 +6,16 @@
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--text);
-  color: var(--bg);
-  padding: 8px 18px;
+  max-width: min(560px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
   border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
   font-size: 13px;
+  line-height: 1.5;
   opacity: 0;
   pointer-events: none;
   transition: opacity .2s;
@@ -19,6 +24,76 @@
 
 #toast.show {
   opacity: 1;
+}
+
+/* 按钮气泡只改布局；底板 / 描边 / 阴影沿用上面的面板配色，两种气泡保持同一套颜色。 */
+#toast.action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+#toast .toast-msg {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+#toast .toast-act {
+  position: relative;
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--hover);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#toast .toast-act:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#toast .toast-act:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* 烧线：SVG 描边沿按钮外圈顺时针收完，不再铺整条气泡底边。 */
+#toast .toast-fuse {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+#toast .toast-fuse rect {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: fuseBurn var(--fuse-ms, 3000ms) linear forwards;
+}
+
+@keyframes fuseBurn {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #toast .toast-fuse rect { animation: none; opacity: .4; }
 }
 
 /* ---------------- 过渡动画 ---------------- */

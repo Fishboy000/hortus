@@ -41,6 +41,12 @@ class LibraryCalls:
     def attachments_move(self, params: dict | None = None) -> dict:
         return self._att.move(params or {})
 
+    def attachments_move_many(self, params: dict | None = None) -> dict:
+        return self._att.move_many(params or {})
+
+    def attachments_rehang(self, params: dict | None = None) -> dict:
+        return self._att.rehang(params or {})
+
     def attachments_add_ref(self, params: dict | None = None) -> dict:
         return self._att.add_ref(params or {})
 

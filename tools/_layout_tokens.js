@@ -166,8 +166,11 @@ const LADDER = [
   ['--z-drag', 92],
   ['--z-pet', 93],          // 2026-11-21 桌宠：高于抽屉遮罩(80)与设置遮罩(90)，设置开着仍在场
   ['--z-menu', 95], ['--z-dialog', 96],
-  ['--z-audit', 97], ['--z-toast', 100], ['--z-lightbox', 110],
-  ['--z-ghost', 200], ['--z-login', 300], ['--z-fx', 400],
+  ['--z-audit', 97],
+  ['--z-toast', 100], ['--z-lightbox', 110],
+  ['--z-ghost', 200], ['--z-login', 300],
+  ['--z-tip', 390],         // 2026-12-13 悬停提示：登录页的眼睛按钮也要说明，所以压过 login(300)
+  ['--z-fx', 400],
 ];
 const defined = {};
 for (const m of tokens.matchAll(/(--z-[a-z-]+):\s*([0-9]+)\s*;/g)) defined[m[1]] = +m[2];
@@ -186,6 +189,7 @@ const LOCAL_Z = {
   '--z-audit-confirm': 98,
   '--z-bm-menu': 5, '--z-bm-card': 6, '--z-bm-plugin-menu': 6,
   '--z-browser-loading': 1,
+  '--z-lg-card': 1, '--z-lg-card-under': -1,
   '--z-ctx-above-dialog': 97,
   '--z-mcard-panel': 5, '--z-mcard-seg-item': 1,
   '--z-pet-manage': 6, '--z-pet-menu-behind': -1, '--z-pet-order': 4,
@@ -202,6 +206,9 @@ const LOCAL_Z = {
   '--z-wb-menu': 100, '--z-wb-rail': 3, '--z-wb-dock': 3,
   // welcome-light 的隔离容器内部层：值仍是改前的 0/1/1，仅改成局部语义变量。
   '--z-welcome-light': 0, '--z-welcome-veil': 1, '--z-welcome-body': 1,
+  // 图谱画布自己的浮层：值仍是改前的 0/3/4/5/6/6/8/12，仅改成局部语义变量。
+  '--z-gv-swap-out': 0, '--z-gv-count': 3, '--z-gv-zoom': 4, '--z-gv-bloom': 5,
+  '--z-gv-search': 6, '--z-gv-back': 6, '--z-gv-tip': 8, '--z-gv-hover': 12,
 };
 
 const bareZ = [], badName = [], unusedLocal = [], importantZ = [], used = {}, localValues = {};
@@ -231,11 +238,13 @@ for (const f of allCss) {
     const usedHere = new Set();
     for (const [name, raw] of declarations(item.body)) {
       if (name !== 'z-index') continue;
-      if (LOCAL_STACK.has(f)) continue;
       const important = /\s*!important$/.test(raw);
       const value = raw.replace(/\s*!important$/, '').trim();
       if (important) importantZ.push(`${f}: ${item.selector}`);
       const hit = value.match(/^var\((--z-[a-z-]+)\)$/);
+      /* graph.css 仍允许历史裸值（局部叠放不参与全站阶梯）；但改成 var(--z-gv-*)
+         后必须继续校验，不能整份跳过，否则局部变量会被误报成未使用。 */
+      if (!hit && LOCAL_STACK.has(f)) continue;
       if (!hit) {
         const allow = LOCAL_BARE_Z[f];
         if (allow && allow.get(item.selector) === value) continue;

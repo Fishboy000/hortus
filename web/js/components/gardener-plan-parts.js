@@ -250,7 +250,7 @@ function planCardHtml(plan) {
     + '</div>'
     + '<div class="gd-plan-foot">'
     +   '<span class="gd-count"></span>'
-    +   '<button class="gd-btn ghost gd-discard" title="不执行这份计划，直接从列表里移除">丢弃</button>'
+    +   '<button class="gd-btn ghost gd-discard" title="移除这份计划">丢弃</button>'
     +   '<button class="gd-btn ghost gd-cancelall">全部取消</button>'
     +   '<button class="gd-btn primary gd-exec">执行</button>'
     + '</div>';

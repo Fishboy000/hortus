@@ -6,6 +6,7 @@
 <title>音乐管理</title>
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="music.css">
+<link rel="stylesheet" href="/css/tooltip.css">
 <script>
 (function () {
   var root = document.documentElement;
@@ -68,7 +69,7 @@
       <input id="onlineSearch" class="search" type="search" placeholder="搜索在线歌曲：歌名 / 歌手" autocomplete="off">
       <div class="lib-actions">
         <button class="solid" id="onlineGo" type="button">搜索</button>
-        <button class="ghost" id="onlineSet" type="button" title="下载位置 / 每页条数 / 入库命名">设置</button>
+        <button class="ghost" id="onlineSet" type="button" title="下载与入库设置">设置</button>
       </div>
       <span class="count" id="onlineCount"></span>
     </div>
@@ -96,7 +97,7 @@
 <aside class="mset" id="mset" role="dialog" aria-modal="true" aria-labelledby="msetTitle" hidden>
   <div class="mset-head">
     <div class="mset-title" id="msetTitle">音乐设置</div>
-    <button class="ghost" id="msetClear" type="button" title="下载位置改为跟随第一个曲库目录">默认路径</button>
+    <button class="ghost" id="msetClear" type="button" title="跟随第一个曲库目录">默认路径</button>
     <button class="mp-btn" id="msetClose" type="button" aria-label="关闭设置" title="关闭">×</button>
   </div>
 
@@ -166,5 +167,6 @@
 <script src="/js/views/music-engine.js"></script>
 <script src="/js/views/music-player.js"></script>
 <script src="music.js"></script>
+<script src="/js/components/tooltip.js" defer></script>
 </body>
 </html>

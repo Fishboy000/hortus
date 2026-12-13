@@ -18,9 +18,10 @@ def _app_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
-ROOT = _app_root()                                      # 可写根（data / logs / backups）
+APP_ROOT = _app_root()                                  # 源码/资源根：源码模式为 garden_v2/
+ROOT = Path(os.environ.get("GARDEN_HOME") or APP_ROOT)  # 可写根：data / logs / backups
 RESOURCE_ROOT = (Path(getattr(sys, "_MEIPASS", ROOT))
-                 if getattr(sys, "frozen", False) else ROOT)  # 只读资源根（web）
+                 if getattr(sys, "frozen", False) else APP_ROOT)  # 只读资源根（web）
 
 
 def env_path(name: str, default: str) -> Path:

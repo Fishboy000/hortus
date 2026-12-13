@@ -78,6 +78,7 @@ function bindChrome() {
   G.appbind.bindOutsideClose();
   G.appbind.bindSidebarFilter();
   G.appkeys.bindKeys();
+  if (G.moveundo) G.moveundo.init();
   G.appbind.bindGlobalSearch();
   G.appbind.bindAttachmentEvents();
   G.deselect.bind();                               // 点空白取消选择（左树行外 / 正文块外的留白）

@@ -182,7 +182,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.4`，在 `0.2.3` 的基础上集中修复内置浏览器灰屏、备份依赖链、桌宠误交接、音乐来源切换等问题，并完成一轮主题与编辑器细节打磨。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.4.md`](docs/发布说明-v0.2.4.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.2.5`，在 `0.2.4` 的基础上加入移动类撤销 / 重做、单实例启动锁、自绘悬停提示与正文任务项复选框，并继续修复附件批量移动、撤销栈和登录卡层级等问题。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.5.md`](docs/发布说明-v0.2.5.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 

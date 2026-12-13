@@ -226,8 +226,20 @@ function renderPreview() {
     if (node) G.lockedview.render(ctx, node, openNode);
     return;
   }
-  G.docview.render(ctx.bodyEl, node, ctx.editor.text, ctx.onWrite);
+  G.docview.render(ctx.bodyEl, node, ctx.editor.text, ctx.onWrite, toggleTask);
   if (node) { G.attachview.load(node); G.attlinks.hydrate(ctx.bodyEl, node.id); }
+}
+
+/* 预览态勾选复选框：直接改正文源码（[ ] ↔ [x]），再走编辑器同一条防抖落盘。
+   行号是 markdown.js 渲染时写下的 data-line；返回值只报新的勾选态给 docview 换样式。
+   加密未解锁 / 白板占着正文 / 源码里这一行已经不是任务项 → null，界面保持原样。 */
+function toggleTask(line) {
+  const ed = ctx.editor;
+  if (!ed || ed.locked) return null;
+  if (G.whiteboard && G.whiteboard.isActive()) return null;
+  const res = G.markdown.toggleTask(ed.text, line);
+  if (!res || !ed.applyText(res.text)) return null;
+  return res.done;
 }
 
 /* ---------------- 欢迎页 ---------------- */

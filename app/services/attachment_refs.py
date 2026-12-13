@@ -40,6 +40,70 @@ class AttachmentRefs:
         changed, reason = self._toggle(att_id, node_id, add=False, entry=entry)
         return {"id": att_id, "node_id": node_id, "changed": changed, "reason": reason}
 
+    def rehang(self, att_id: str, from_node_id: int, to_node_id: int) -> dict:
+        """把一条「引用」从 A 挂到 B：一次落盘，避免 add 成功、remove 失败留双份。
+
+        只动两边的 `attachment_ids`：记录主归属与磁盘文件都不碰。主归属本来就在
+        目标节点时 add 是 no-op；源节点没有这条引用时 remove 也是 no-op。
+        """
+        aid = _clean(att_id)
+        source, target = int(from_node_id), int(to_node_id)
+        if source == target:
+            return {"id": aid, "from_node_id": source, "to_node_id": target,
+                    "changed": False}
+        entry = self.service.index_by_id().get(aid)
+        src, dst = self._node(source), self._node(target)
+        changed = False
+        if not _owns(entry, target):
+            refs = list(dst.attachment_ids or [])
+            if aid not in refs:
+                dst.attachment_ids = [*refs, aid]
+                changed = True
+        refs = [a for a in (src.attachment_ids or []) if a != aid]
+        if len(refs) != len(src.attachment_ids or []):
+            src.attachment_ids = refs
+            changed = True
+        if changed:
+            self.store.persist_nodes()
+            emit("attachments:changed", {"action": "rehang_ref"})
+        return {"id": aid, "from_node_id": source, "to_node_id": target,
+                "changed": changed}
+
+    def snapshot_refs(self, node_ids) -> dict[int, list[str]]:
+        """按节点记下引用清单，供撤销原样回写（只读）。"""
+        index = build_index(self.store.nodes)
+        out: dict[int, list[str]] = {}
+        for raw in node_ids or ():
+            try:
+                nid = int(raw)
+            except (TypeError, ValueError):
+                continue
+            node = index.get(nid)
+            if node is not None:
+                out[nid] = list(node.attachment_ids or [])
+        return out
+
+    def restore_refs(self, snapshot: dict) -> dict:
+        """把引用清单整段回写（撤销用）：只认仍存在的节点，一次落盘。"""
+        index = build_index(self.store.nodes)
+        changed = 0
+        for raw_id, refs in (snapshot or {}).items():
+            try:
+                nid = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            node = index.get(nid)
+            if node is None:
+                continue
+            clean = [str(a) for a in (refs or []) if str(a)]
+            if list(node.attachment_ids or []) != clean:
+                node.attachment_ids = clean
+                changed += 1
+        if changed:
+            self.store.persist_nodes()
+            emit("attachments:changed", {"action": "restore_refs"})
+        return {"changed": bool(changed)}
+
     def add_many(self, att_ids: list[str], node_id: int) -> dict:
         """批量追加引用：一次改内存、一次写盘，避免 N 条引用写出 N 次全库快照。"""
         node = self._node(node_id)

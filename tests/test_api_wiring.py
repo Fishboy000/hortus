@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CALLS_DIR = ROOT / "app" / "api" / "calls"
 API_JS = ROOT / "web" / "js" / "api.js"
 UI_JS = ROOT / "web" / "js" / "ui.js"
+TOAST_JS = ROOT / "web" / "js" / "components" / "feedback-toast.js"
 JS_DIR = ROOT / "web" / "js"
 
 # 前端允许调、后端本就不提供的端点（留空：目前一个都不该有）
@@ -85,9 +86,7 @@ class TestUiExports(unittest.TestCase):
     """
 
     def test_every_destructured_key_is_exported(self):
-        body = re.search(r"G\.ui = \{([^}]*)\}", UI_JS.read_text(encoding="utf-8"))
-        self.assertIsNotNone(body, "ui.js 里找不到 G.ui = {…}，本测试需要跟着改")
-        have = {part.split(":")[0].strip() for part in body.group(1).split(",") if part.strip()}
+        have = ui_exports()
         missing = sorted({f"{path.name}: {name}" for path, name in ui_destructures() if name not in have})
         self.assertEqual(missing, [], f"从 G.ui 解构了没导出的名字：{missing}")
 
@@ -96,6 +95,16 @@ class TestUiExports(unittest.TestCase):
         found = {name for _, name in ui_destructures()}
         self.assertIn("el", found)
         self.assertIn("toast", found)
+
+
+def ui_exports() -> set[str]:
+    """G.ui 上实际暴露的名字：ui.js 的对象字面量 + feedback-toast.js 的挂载。"""
+    body = re.search(r"G\.ui = \{([^}]*)\}", UI_JS.read_text(encoding="utf-8"))
+    assert body is not None, "ui.js 里找不到 G.ui = {…}，本测试需要跟着改"
+    have = {part.split(":")[0].strip() for part in body.group(1).split(",") if part.strip()}
+    toast_text = TOAST_JS.read_text(encoding="utf-8")
+    have.update(re.findall(r"G\.ui\.([A-Za-z_]\w*)", toast_text))
+    return have
 
 
 def ui_destructures() -> list[tuple[Path, str]]:

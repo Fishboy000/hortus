@@ -45,12 +45,15 @@ function remember(text, html) {
   if (cache.length > CACHE_MAX) cache.length = CACHE_MAX;
 }
 
-// 先把 ``` 代码块摘出来占位，避免块内 Markdown 被误解析
+// 先把 ``` 代码块摘出来占位，避免块内 Markdown 被误解析。
+// 占位符后面要按原文补齐换行：任务项的 data-line 是「原文第几行」，勾选时靠它回写。
+// 代码块一折叠，后面所有行号都会整体前移，复选框就会改到别的行上。
 function extractFences(text) {
   const blocks = [];
-  const src = text.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_m, code) => {
+  const src = text.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (match, code) => {
     blocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`);
-    return `\u0000${blocks.length - 1}\u0000`;
+    const pad = '\n'.repeat((match.match(/\n/g) || []).length);
+    return `\u0000${blocks.length - 1}\u0000${pad}`;
   });
   return { src, blocks };
 }
@@ -212,6 +215,7 @@ function parseBlocks(src) {
 
   for (let i = 0; i < lines.length; i += 1) {
     const token = classify(lines[i]);
+    token.line = i;                                 // 原文行号：任务项勾选回写用
 
     if (token.type === 'table') {                   // 理论上不会走到（见下）
       flushPara();
@@ -262,6 +266,7 @@ function collectList(lines, start) {
   while (i < lines.length) {
     const t = classify(lines[i]);
     if (isListItem(t)) {
+      t.line = i;                                   // 列表项自己那一行，不是起始行
       items.push(t);
       i += 1;
       continue;
@@ -306,7 +311,8 @@ function renderList(items, idx) {
     }
     const it = items[i];
     const cls = it.type === 'task' ? ' class="task"' : '';
-    const mark = it.type === 'task' ? `<span class="tbox${it.done ? ' on' : ''}"></span>` : '';
+    const mark = it.type === 'task'
+      ? `<span class="tbox${it.done ? ' on' : ''}" data-line="${it.line}"></span>` : '';
     html += `<li${cls}>${mark}${inline(it.text)}</li>`;
     i += 1;
   }
@@ -327,5 +333,23 @@ function pushBlock(tokens, token) {
   }
 }
 
-G.markdown = { renderMarkdown, slug, inline, dest, isAttRef };
+/* 勾选：按原文行号翻转 `[ ]` / `[x]`。行号是渲染时写进 data-line 的原文行号，
+   代码块占位已在 extractFences 里补齐行数，所以两边一一对应。
+
+   返回 { text, done }；这一行已经不是任务项（正文刚在别处被改过、行号漂了）就返回 null——
+   宁可这一次点不动，也不能把不相干的一行改花。行尾按原文保留，别把整篇 CRLF 洗成 LF。 */
+function toggleTask(text, line) {
+  const src = String(text == null ? '' : text);
+  const eol = src.includes('\r\n') ? '\r\n' : '\n';
+  const lines = src.split(/\r?\n/);
+  const raw = lines[line];
+  if (raw === undefined) return null;
+  const m = raw.match(/^([ \t]*[-*+][ \t]+\[)([ xX])(\])/);
+  if (!m) return null;
+  const done = m[2] === ' ';
+  lines[line] = `${m[1]}${done ? 'x' : ' '}${m[3]}${raw.slice(m[0].length)}`;
+  return { text: lines.join(eol), done };
+}
+
+G.markdown = { renderMarkdown, slug, inline, dest, isAttRef, toggleTask };
 })(window.Garden);
