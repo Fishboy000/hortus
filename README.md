@@ -173,12 +173,12 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 | `app/api/` | 唯一对外暴露面：handler + 扁平方法 + WebSocket 推送 |
 | `app/platform/` | 窗口、HTTP/WS、内置浏览器、下载等平台能力 |
 | `web/` | 原生 JS 前端、CSS、第三方库；桌宠素材需单独安装 |
-| `docs/` | 维护手册、模块手册、改版与 AI 协作指南（开发日志不随仓库分发） |
+| `docs/` | 维护手册、模块手册、改版与 AI 协作、分支与发版流程（开发日志不随仓库分发） |
 | `packaging/` | Windows 免安装便携包构建脚本、PyInstaller spec、启动与快捷方式脚本 |
 | `PROJECT_MAP.md` | 维护者逐文件索引（模块、接口、事件、配置、禁区） |
 | `tools/` | 自检、探针与一次性工具 |
 
-新贡献者建议按 `docs/README.md` → `docs/01-快速上手.md` → `docs/ARCHITECTURE.md` → `docs/MODULES.md` → `docs/04-常见任务how-to.md` 的顺序读；维护者 / 自动化代理再读 `AGENTS.md` 与 `PROJECT_MAP.md`。要 fork 后自己改版，或把仓库交给 AI 接手，从 [`docs/05-改版与AI协作.md`](docs/05-改版与AI协作.md) 开始。
+新贡献者建议按 `docs/README.md` → `docs/01-快速上手.md` → `docs/ARCHITECTURE.md` → `docs/MODULES.md` → `docs/04-常见任务how-to.md` 的顺序读；维护者 / 自动化代理再读 `AGENTS.md` 与 `PROJECT_MAP.md`。要 fork 后自己改版，或把仓库交给 AI 接手，从 [`docs/05-改版与AI协作.md`](docs/05-改版与AI协作.md) 开始；分支、提交、推送与发版看 [`docs/06-分支与发版流程.md`](docs/06-分支与发版流程.md)。
 
 ## 版本与更新
 

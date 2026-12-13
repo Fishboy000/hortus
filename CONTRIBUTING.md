@@ -25,6 +25,7 @@
 | 明白为什么这么分层 | `docs/02-架构与分层.md` |
 | 改 X 要动哪几处 | `docs/04-常见任务how-to.md`（最常用） |
 | fork 后自己改版 / 让 AI 接手 | `docs/05-改版与AI协作.md` |
+| 开分支、推送、发版 | `docs/06-分支与发版流程.md` |
 
 更详细的架构与模块索引在 `docs/ARCHITECTURE.md` / `docs/MODULES.md`；
 维护者与自动化代理的维护契约在 `PROJECT_MAP.md` §〇 与 `AGENTS.md`。

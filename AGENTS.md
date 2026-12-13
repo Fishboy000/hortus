@@ -20,6 +20,7 @@
 | 第一次接手 | `PROJECT_MAP.md` §〇–§二 → `docs/01-快速上手.md` |
 | 改代码 / 加功能 | `docs/04-常见任务how-to.md` → `docs/03-代码分块规范.md` |
 | 理解架构 | `PROJECT_MAP.md` §二 → `docs/02-架构与分层.md` |
+| 开分支 / 推送 / 发版 | `docs/06-分支与发版流程.md` |
 | 排查问题 | `PROJECT_MAP.md` §十 禁区 → `docs/01-快速上手.md` 末尾自检 |
 
 ## 代码体量纪律
