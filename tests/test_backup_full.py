@@ -212,6 +212,19 @@ class TestFolderBackup(unittest.TestCase):
         self.assertEqual(len(fulls), 1)
         self.assertEqual(sorted(incrs), sorted(made[-2:]))
 
+    def test_full_keeps_only_latest_by_default(self):
+        """全量默认只留最新一份：一份就是整个附件库的副本，留多了白占盘。"""
+        self.write_att("a.txt", "1")
+        first = self.make("full")["name"]
+        second = self.make("full")["name"]
+        self.assertNotEqual(first, second)
+        self.assertFalse((self.backups / first).exists())
+        self.assertTrue((self.backups / second).exists())
+
+        self.write_att("a.txt", "2")
+        third = self.make("full")["name"]
+        self.assertEqual([p.name for p in self.backups.glob("full_*.zip")], [third])
+
     def test_delete_folder_backup(self):
         self.write_att("a.txt", "AAA")
         made = self.make("full")

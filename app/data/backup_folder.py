@@ -346,7 +346,7 @@ def _warn_oversized(plan: dict, max_bytes: int) -> None:
         return
     logger.warning(
         "全量备份将打包 %.2f GiB 附件副本（单类上限 %.2f GiB）；"
-        "文件本体仍在活库，备份价值主要是历史快照，完成后轮转会按上限清理旧包",
+        "文件本体仍在活库，备份价值主要是历史快照；写完只留最新一份全量，旧包会被删掉",
         picked / 1024 ** 3, max_bytes / 1024 ** 3)
 
 
