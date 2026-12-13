@@ -5,6 +5,19 @@
 > `README.md` 与 `docs/05-改版与AI协作.md`。
 > 入口指针：`PROJECT_MAP.md` §〇 与 `docs/README.md`；冲突时以原文为准。
 
+## 收尾提交（强制）
+
+`git add` / `git commit` / `git push` 之前，必须先读 `docs/06-分支与发版流程.md` 的「标准流程」和「发版纪律」，并在当前会话里逐项确认：
+
+- [ ] `git status -sb` 已看：当前分支不是 `main`（代码改动必须是 `feature/*` 或 `fix/*`；`main` 只接极小文档修正）。
+- [ ] 暂存区只有本次预期文件；没有 `data/`、`logs/`、`backups/`、密钥、桌宠 webm。
+- [ ] `python tools/map_check.py --baseline` 通过；改过代码的对应测试通过。
+- [ ] commit message 说明「改了什么、为什么」，不是只写文件名。
+- [ ] `git push` 只推当前功能分支；没有 `--force`，没有把 tag 打到 `feature/*` / `test`。
+- [ ] push 后 `git status -sb` 不再显示 ahead；需要合并时走 PR。
+
+没有读，或任何一项没确认，停在「待提交」，不要执行 `git add` / `commit` / `push`。
+
 ## 三条铁律
 
 1. **文档里不写行号**：指向代码一律 `路径::符号名`（C1）。行号随编辑漂移，且不能手算平移。
