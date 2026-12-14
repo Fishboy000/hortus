@@ -51,7 +51,7 @@
 | 通信 | 三传输按优先级：pywebview `js_api` → 同源 `WebSocket /ws`（主路径，请求-响应 + 推送）→ `POST /api/<扁平方法名>`（回退）；最终都进 `app/api/bridge.py::Api.invoke`。HTTP / WS 入口统一过 Host、Origin、`Sec-Fetch-Site` 闸；`/api` 只收 JSON |
 | 推送 | `app/events.py::emit` → `bridge.attach_hub` → `hub.broadcast`（`/ws`）；仅 pywebview 路径走 `evaluate_js` → `web/js/bus.js` |
 | 数据 | `garden.json` + 正文：新库默认 `node_contents.json`；若已有 `contents/index.json`（旧库或手动迁移），走 `contents/`（一篇一个文件 + 可重建索引）。两种模式都经 `app/data/repository.py::GardenStore` 隔离；`GardenStore.lock`（RLock）与 `Api.invoke` 共用，读写不会互相踩 |
-| 数据来源 | **首次启动从 `digital_garden/data` 拷副本**，原数据不动（`app/migrations/import_legacy.py::import_if_missing`） |
+| 数据来源 | **首次启动从 `digital_garden/data` 拷副本**，原数据不动（`app/migrations/import_legacy.py::import_if_missing`；v2 旧库的 `contents/` 分片一并复制） |
 | 启动 | `python main.py` 默认走 Tk 原生宿主（内置浏览器可用）；`--app` Edge 应用窗口；`--browser` 普通浏览器；`--window` / `--native` 显式原生；`--pywebview` 实验窗口；`--no-open` 只起服务；`--headless` 加载数据并自检（空目录会初始化空库） |
 | 测试 | `python -m unittest discover -s tests -t .` |
 | 自检 | `python tools/map_check.py`（详见 §九） |
@@ -411,7 +411,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/errors.py` | `AppError` | 统一错误与错误码 | 82 | ✅ |
 | `app/events.py` | `emit` / `subscribe` | 事件总线 | 47 | ✅ |
 | `app/logging_setup.py` | `setup_logging` | 日志格式与落盘；顺手装 **faulthandler** 到 `logs/crash.log`（追加，`_FAULT_FILE` 必须常驻）：ctypes 摸 COM 虚表那条路一旦摸到失效指针，logging 一行都来不及写、进程当场消失——2026-11-16 那次「打开链接就崩」的日志就停在「浏览器标签 1 已创建」，只能靠 WER 反推 `_ctypes.pyd`。装上之后致命信号会把每个线程的 Python 栈落盘，连被 ctypes 兜住的 access violation 也会先记一笔（实测过） | 71 | ✅ |
-| `app/migrations/import_legacy.py` | `import_if_missing` | 旧数据副本导入 | 90 | ✅ |
+| `app/migrations/import_legacy.py` | `import_if_missing` | 旧数据副本导入；v1 拷 `node_contents.json`，storage v2 连同 `contents/` 正文分片整目录复制，目标已有分片时不许再写空骨架 | 114 | ✅ |
 
 </details>
 
@@ -815,6 +815,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_move_index.py` | `TestMoveIndex` | 拖拽插位：插到指定位置后整层 order 重编号、不传 index 保持追加末尾、跨父级插位、兄弟 `updated_at` 不被改、重编号真的落盘。单独成文件是因为 `tests/test_services.py` 已顶在 300 行红线上 | 105 | ✅ |
 | `tests/test_markdown_tasks.py` | `TestToggleTask` / `TestApplyText` / `TestWiring` | 正文任务项复选框：`markdown.js` 渲染带原文行号 `data-line`，`toggleTask` 只翻目标行、CRLF 保留、越界返回 null；`Editor.applyText` 置脏并安排一次防抖落盘 | 207 | ✅ |
 | `tests/test_move_undo.py` | `TestNodeUndo` / `TestAttachmentUndo` | 移动类撤销 / 重做：节点 / 附件回原父级与原顺序、父子同选只留最上层、批量只记一条、中途失败已搬项仍可撤销、引用改挂后两边清单复原 | 244 | ✅ |
+| `tests/test_import_legacy.py` | `ImportLegacyTest` | 旧库导入：v2 的 `contents/` 分片随 `garden.json` 一起复制、目标已存在分片时不覆盖、v1 的 `node_contents.json` 原样保留 | 71 | ✅ |
 | `tests/test_node_naming.py` | `TestPureRule` / `TestCreateNode` / `TestQuickNoteUnchanged` / `TestRenameUnchanged` / `TestPlanTimeRejects` / `TestTrashRestoreNotBlocked` | 新建同父同名同类型：服务层拒并报父名与名字；占位名连续编号、跳过占用序号且不跨父级/类型；同名不同类型放行；根目录文案；快速笔记两条无标题同名不加后缀；改名仍回 `AI_NAME_EXISTS`；计划期同名进 rejects；回收站还原不受影响 | 243 | ✅ |
 | `tests/test_batch_move.py` | `TestBatchMove` / `TestBatchDelete` / `TestBatchStar` / `TestOneWrite` | 批量端点：**顺序保持**、星标夹取、已在目标处的成员不重复、环拒绝（父级搬进子孙）、祖先剪除（子项不再单独删）、空 ids 报错、**用 spy 数 `persist_nodes` 次数证明「N 项一次写盘」**（这是批量端点存在的唯一硬证据） | 204 | ✅ |
 | `tests/test_trash.py` | `TestListEntries` / `TestRestore` | 回收站：两种结构兼容、落根、id 冲突重编号、清空 | 235 | ✅ |
