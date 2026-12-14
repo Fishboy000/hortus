@@ -149,17 +149,11 @@ function busyScope(scope, btn, label) {
   };
 }
 
-/* 「N 字」统一口径：按渲染后的可见正文计数——汉字/假名/韩文逐字，英文与数字按词；
-   Markdown 语法、链接地址与空白都不计。 */
+/* 「N 字」统一口径：计算下沉到 web/js/textstat.js，那里只扫 Markdown 源码，
+   不再为了一个数字把整篇渲染成 HTML（正文预览自己还要渲染一遍）。
+   计数规则不变：汉字 / 假名 / 韩文逐字，数字逐字，英文按词，语法、链接地址与空白不计。 */
 function bodyChars(text) {
-  const src = String(text || '');
-  if (!src.trim()) return 0;
-  const html = G.markdown ? G.markdown.renderMarkdown(src) : src;
-  const plain = html.replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-  const cjk = (plain.match(/[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
-  return cjk + (plain.match(/[A-Za-z0-9]+/g) || []).length;
+  return G.textstat ? G.textstat.count(text).words : 0;
 }
 
 G.ui = { esc, fmt, el, clear, debounce, on, ICONS, focusAdjacentRow, failCard, bodyChars,

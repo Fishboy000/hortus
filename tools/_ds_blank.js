@@ -258,6 +258,9 @@ function resetA() {
     attlinks: { bind: () => {}, hydrate: () => {} },
     docview: { render: () => {} },
     loadfailview: { isActive: () => false, hide: () => {} },
+    // 标题下的实时字数在 components/headcount.js；本探针只关心「点空白取消选择」
+    headcount: { create: () => ({ paint: () => {}, refresh: () => {}, schedule: () => {}, bindSelection: () => {} }) },
+    textstat: { count: () => ({ blank: true, words: 0, chars: 0, minutes: 0 }) },
     rightpanel: { renderToc: () => {}, renderBacklinks: () => {}, renderOutlinks: () => {} },
     lockedview: { show: () => {}, render: () => {} },
     sidebar: { resetExpanded: () => { callsB.reset += 1; } },

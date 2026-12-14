@@ -3,16 +3,18 @@ window.Garden = window.Garden || {};
 'use strict';
 const { api } = G.api;
 const store = G.store;
-const { toast, bodyChars } = G.ui;
+const { toast } = G.ui;
 
 // 浏览视图：进入文件夹 / 选中预览 / 面包屑 / 欢迎页 / 文件夹概览。
 // 行为照 demo：单击只预览（列表不动），双击才进入下一层。
 
 let ctx = null;
 let loadToken = 0;
+let head = null;                 // 标题下的实时字数（components/headcount.js）
 
 function createView(refs) {
   ctx = refs;
+  head = G.headcount.create(ctx);
   G.attachview.bind(ctx.bodyEl);
   G.attlinks.bind(ctx.bodyEl);
   if (G.breadcrumbs) {
@@ -23,8 +25,9 @@ function createView(refs) {
     });
   }
   bindBody();
+  head.bindSelection();
   return { navigate, select, jumpTo, showWelcome, rebuild, refreshActive, renderCrumbs,
-    clearSelection, enterWhiteboardLevel, leaveWhiteboardLevel };
+    clearSelection, enterWhiteboardLevel, leaveWhiteboardLevel, refreshHead, scheduleHead };
 }
 
 /* ---------------- 导航 ---------------- */
@@ -165,7 +168,7 @@ async function openNode(node, quiet) {
     return;
   }
   ctx.editor.load(node.id, text);
-  paintHead(node, text);
+  paintHead(node, ctx.editor.text);      // 捡回草稿时按编辑区那份算，别报盘上的旧字数
   ctx.editor.render();
   G.rightpanel.renderToc(text);
   G.rightpanel.renderBacklinks(node);
@@ -196,18 +199,17 @@ async function ensureContent(id) {
 }
 
 function paintHead(node, text) {
-  if (ctx.editor.locked || G.loadfailview.isActive()) { ctx.titleEl.textContent = node.name; return; }
-  // 不分类型：标题下只报事实（几个子项、多少字）
-  const bits = [`节点 ${node.id}`];
-  const kids = (node.children || []).length;
-  if (kids) bits.push(`${kids} 个子项`);
-  bits.push(text ? `${bodyChars(text)} 字` : '未写正文');
-  if (node.is_encrypted) bits.push('🔒 已加密');
   ctx.titleEl.textContent = node.name;
-  ctx.metaEl.textContent = bits.join(' · ');
+  if (ctx.editor.locked || G.loadfailview.isActive()) return;
+  head.paint(node, text);
   ctx.modeToggleEl.style.display = '';      // 空正文也要能切进编辑态（2026-10-28 修）
   updateModeButtons();
 }
+
+/* 标题下的字数 / 选中字数由 components/headcount.js 管，这里只转一下：
+   打字时 150ms 合并（十万字级 400ms），保存、切模式、选区变化都来校正。 */
+function refreshHead() { if (head) head.refresh(); }
+function scheduleHead() { if (head) head.schedule(); }
 
 function updateModeButtons() {
   const editing = ctx.editor.editing;
@@ -339,5 +341,6 @@ function rebuild() {
   if (node && !(G.whiteboard && G.whiteboard.isActive())) paintHead(node, ctx.editor.text);
 }
 
-G.editView = { createView, renderPreview, reload, openId: () => ctx.editor.nodeId };
+G.editView = { createView, renderPreview, reload, openId: () => ctx.editor.nodeId,
+  refreshHead, scheduleHead };
 })(window.Garden);

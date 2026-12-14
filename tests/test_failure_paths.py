@@ -111,6 +111,15 @@ const G = {
   attachview: { bind() {} },
   attlinks: { bind() {} },
   encryption: { state: () => ({ unlocked: true }) },
+  // 标题下的实时字数在 components/headcount.js，本探针只关心「读失败有没有灌空正文」，
+  // 给最小替身即可（真行为由 tests/test_textstat.py 的 LIVE_PROBE 钉）
+  textstat: {
+    count: (t) => {
+      const s = String(t || '').trim();
+      return { blank: !s, words: s.length, chars: s.length, cjk: 0, latin: 0, minutes: s ? 1 : 0 };
+    },
+  },
+  headcount: { create: () => ({ paint() {}, refresh() {}, schedule() {}, bindSelection() {} }) },
 };
 
 const editor = {

@@ -10,6 +10,7 @@
   1. 行号必须对得上原文——代码块折叠会把后面的行号整体前移，占位符要补齐换行；
   2. `toggleTask` 只改目标那一行，非任务行 / 越界返回 null，CRLF 不被洗掉；
   3. `applyText` 要置脏并安排一次保存，文本没变则什么也不做。
+有序任务（`1. [ ]` / `1) [x]`）与无序任务同一套：渲染保住 `ol start`，回写认两套标记。
 
 Node 不在 PATH 时跳过行为用例（与 `tests/test_editor_exit_save.py` 同一口径）。
 """
@@ -55,6 +56,11 @@ out.off = md.toggleTask('- [x] 待办\n- [x] 已办', 1);
 out.crlf = md.toggleTask('- [ ] a\r\n- [ ] b', 1);
 out.plain = md.toggleTask('- 普通列表项', 0);
 out.oob = md.toggleTask('- [ ] 只有一行', 9);
+out.ol = md.renderMarkdown('1. [ ] 有序一\n2. [x] 有序二');
+out.olstart = md.renderMarkdown('3. [ ] 从三开始');
+out.olnest = md.renderMarkdown('1. [ ] 父\n  1. [ ] 子');
+out.olOn = md.toggleTask('1. [ ] 甲\n2. [x] 乙', 0);
+out.olParen = md.toggleTask('1) [x] 甲', 0);
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -157,6 +163,29 @@ class TestToggleTask(_NodeProbe):
     def test_非任务行与越界返回_null(self):
         self.assertIsNone(self.got["plain"])
         self.assertIsNone(self.got["oob"])
+
+    def test_有序任务也出复选框(self):
+        html = self.got["ol"]
+        self.assertTrue(html.startswith("<ol"))
+        self.assertIn('class="tbox" data-line="0"', html)
+        self.assertIn('class="tbox on" data-line="1"', html)
+
+    def test_有序任务保留原文序号(self):
+        self.assertIn('<ol start="3">', self.got["olstart"])
+        self.assertIn('data-line="0"', self.got["olstart"])
+
+    def test_嵌套有序任务各记自己那一行(self):
+        html = self.got["olnest"]
+        self.assertEqual(html.count("<ol"), 2)
+        self.assertEqual(html.count("data-line="), 2)
+
+    def test_有序任务能翻且只改目标行(self):
+        on = self.got["olOn"]
+        self.assertTrue(on["done"])
+        self.assertEqual(on["text"], "1. [x] 甲\n2. [x] 乙")
+        paren = self.got["olParen"]
+        self.assertFalse(paren["done"])
+        self.assertEqual(paren["text"], "1) [ ] 甲")
 
 
 class TestApplyText(_NodeProbe):

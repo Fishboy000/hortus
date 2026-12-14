@@ -9,9 +9,9 @@ window.Garden = window.Garden || {};
 const { esc: escapeHtml } = G.ui;
 const PLACEHOLDER = /\u0000(\d+)\u0000/;
 
-/* 最近渲染过的几份正文。一次「打开笔记」会把同一段 text 渲染两遍——paintHead 数
-   「N 字」时 bodyChars 内部跑一遍，正文预览再跑一遍；悬停卡看同一节点也是重复的一遍。
-   命中就返回上次的 HTML，省掉整趟全量解析。
+/* 最近渲染过的几份正文。一次「打开笔记」只在这里渲染一遍正文；标题下的「N 字」
+   与悬停卡走 web/js/textstat.js 的源码计数（2026-12-14 起不再借渲染结果），
+   但同一篇被反复切回来时，悬停卡与预览仍会命中同一份 HTML，留着缓存省全量解析。
    键只认 text 是安全的：imageSrc 是纯函数、输出不依赖任何外部状态，同 text 必得同 HTML。
    留 3 条，是因为真实命中分布就是「当前正文 + 刚悬停过的两篇」。 */
 const CACHE_MAX = 3;
@@ -166,6 +166,18 @@ function slug(text) {
 }
 
 /* ---------------- 块 ---------------- */
+
+/* 任务标记：无序 `- * +` 与有序 `1.` / `1)` 同一套解析。
+   无序吐 type='task'；有序仍吐 type='ol'（保住 num / <ol start>），另带 task:true 给渲染层认。
+   都要求 `]` 后面至少一个空格——`- [ ]` 这种没正文的仍按普通列表原样显示。 */
+function parseTask(trimmed, level) {
+  const m = trimmed.match(/^(?:[-*+]|(\d+)[.)])\s+\[([ xX])\]\s+(.*)$/);
+  if (!m) return null;
+  const done = m[2] !== ' ';
+  if (m[1] === undefined) return { type: 'task', level, done, text: m[3] };
+  return { type: 'ol', level, num: Number(m[1]), task: true, done, text: m[3] };
+}
+
 function classify(line) {
   const trimmed = line.trim();
   if (!trimmed) return { type: 'blank' };
@@ -181,8 +193,8 @@ function classify(line) {
   if (quote) return { type: 'quote', text: quote[1] };
 
   const level = listLevel(line);
-  const task = trimmed.match(/^[-*+]\s+\[([ xX])\]\s+(.*)$/);
-  if (task) return { type: 'task', level, done: task[1] !== ' ', text: task[2] };
+  const task = parseTask(trimmed, level);
+  if (task) return task;
 
   const bullet = trimmed.match(/^[-*+]\s+(.*)$/);
   if (bullet) return { type: 'ul', level, text: bullet[1] };
@@ -310,8 +322,10 @@ function renderList(items, idx) {
       continue;
     }
     const it = items[i];
-    const cls = it.type === 'task' ? ' class="task"' : '';
-    const mark = it.type === 'task'
+    // 无序任务 type='task'；有序任务仍是 ol（保住序号），靠 task 标记认
+    const isTask = it.type === 'task' || it.task === true;
+    const cls = isTask ? ' class="task"' : '';
+    const mark = isTask
       ? `<span class="tbox${it.done ? ' on' : ''}" data-line="${it.line}"></span>` : '';
     html += `<li${cls}>${mark}${inline(it.text)}</li>`;
     i += 1;
@@ -335,6 +349,7 @@ function pushBlock(tokens, token) {
 
 /* 勾选：按原文行号翻转 `[ ]` / `[x]`。行号是渲染时写进 data-line 的原文行号，
    代码块占位已在 extractFences 里补齐行数，所以两边一一对应。
+   列表符号认无序（- * +）与有序（1. / 1)）两套——有序任务也出复选框，回写要跟得上。
 
    返回 { text, done }；这一行已经不是任务项（正文刚在别处被改过、行号漂了）就返回 null——
    宁可这一次点不动，也不能把不相干的一行改花。行尾按原文保留，别把整篇 CRLF 洗成 LF。 */
@@ -344,7 +359,7 @@ function toggleTask(text, line) {
   const lines = src.split(/\r?\n/);
   const raw = lines[line];
   if (raw === undefined) return null;
-  const m = raw.match(/^([ \t]*[-*+][ \t]+\[)([ xX])(\])/);
+  const m = raw.match(/^([ \t]*(?:[-*+]|\d+[.)])[ \t]+\[)([ xX])(\])/);
   if (!m) return null;
   const done = m[2] === ' ';
   lines[line] = `${m[1]}${done ? 'x' : ' '}${m[3]}${raw.slice(m[0].length)}`;

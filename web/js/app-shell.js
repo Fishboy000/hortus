@@ -141,6 +141,8 @@ function setMode(mode) {
   document.getElementById('modeEdit').classList.toggle('on', editor.editing);
   document.getElementById('modePreview').classList.toggle('on', !editor.editing);
   G.rightpanel.renderToc(editor.text);
+  // 切回预览 / 编辑时把标题下的字数校正一遍：草稿可能刚被捡回或还没落盘
+  if (G.editView) G.editView.refreshHead();
   try {
     localStorage.setItem('dg-editmode', editor.editing ? 'edit' : 'preview');
   } catch (err) {
