@@ -41,10 +41,11 @@ from app.bootstrap import build
 from app.config import CONFIG, WEB_DIR, ensure_dirs
 from app.data.content_warm import warm as warm_contents
 from app.logging_setup import setup_logging
-from app.platform import lifecycle
+from app.platform import instance_gate, lifecycle
 from app.platform.http_server import WebServer
 from app.platform.instance import (claim_instance, find_running, find_stuck,
                                    release_instance, wake_window)
+from app.platform.instance_lock import acquire_lock, release_lock
 from app.services import data_version
 
 logger = logging.getLogger(__name__)
@@ -170,6 +171,7 @@ def start_server(container, mode: str = "edge"):
                        favicons=container.favicon_service,
                        music=getattr(container, "music_service", None))
     url = server.start()
+    lifecycle.register("instance_lock", release_lock)
     lifecycle.register("http_server", server.stop)
     lifecycle.register("instance_file", release_instance)
     _say(f"[服务] {url}")
@@ -298,20 +300,11 @@ def _refuse_stuck(info: dict) -> None:
 
 def guard_instance(args) -> int | None:
     """第一道闸：已经开着了就亮窗，卡着就拦下。返回退出码，None 表示继续启动。"""
-    running = find_running()
-    if running is not None:
-        _say(f"[单实例] 已经开着了：{running['url']}")
-        if not args.no_open:
-            reopen_existing(running)
-        return 0
-    stuck = find_stuck()
-    if stuck is None:
-        return None
-    if not args.force:
-        _refuse_stuck(stuck)
-        return 1
-    _say("[单实例] 忽略卡住的上一次实例，继续启动（可能同时跑两份）")
-    return None
+    return instance_gate.guard(args, instance_gate.Hooks(
+        acquire=acquire_lock, release=release_lock,
+        running=find_running, stuck=find_stuck,
+        reopen=reopen_existing, refuse=_refuse_stuck,
+        say=_say, alert=_alert))
 
 
 def reopen_existing(info: dict) -> None:

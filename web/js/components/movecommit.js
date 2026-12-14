@@ -21,7 +21,12 @@ function run(ids, parentId, index, message) {
     if (list.length > 1 && G.nodemulti) G.nodemulti.clear();
     await G.appdata.reloadTree();
     G.appside.renderTree();
-    if (message) toast(message);
+    if (message) {
+      if (G.moveundo) G.moveundo.notify(message);
+      else toast(message);
+    } else if (G.moveundo) {
+      G.moveundo.refresh();
+    }
     return true;
   });
 }

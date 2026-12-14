@@ -39,10 +39,11 @@ function clearStash() {
 // 与 demo 的 setMode 行为一致，额外加了自动保存（demo 无持久化）。
 
 class Editor {
-  constructor({ bodyEl, onSave, onStatus, renderPreview, delay = 800 }) {
+  constructor({ bodyEl, onSave, onStatus, onSelect, renderPreview, delay = 800 }) {
     this.body = bodyEl;
     this.onSave = onSave;
     this.onStatus = onStatus || (() => {});
+    this.onSelect = onSelect || (() => {});
     this.renderPreview = renderPreview || (() => {});
     this.nodeId = null;
     this.raw = '';
@@ -93,8 +94,8 @@ class Editor {
     this.dirty = true;
     clearStash();
     toast('已恢复上次关闭前没保存的草稿');
-    // 立刻安排一次落盘：正文区显示的是草稿、而标题字数与目录还是按盘上那份算的，
-    // 存回去之后两边才一致；这一笔本来就是「上次没写完的那一版」，不是新改动。
+    // 立刻安排一次落盘：正文区已是草稿，标题字数也按这份算（2026-12-14 起实时刷新），
+    // 目录要等存回去才齐；这一笔本来就是「上次没写完的那一版」，不是新改动。
     this._autosave();
   }
 
@@ -116,6 +117,13 @@ class Editor {
       this.onStatus('typing');
       this._autosave();
     });
+    // 选中 / 移动光标时标题下的「选中 N 字」要跟着变：textarea 的选区不触发
+    // document.selectionchange，只能在这里补一条
+    const pingSelect = () => this.onSelect();
+    ta.addEventListener('select', pingSelect);
+    ta.addEventListener('keyup', pingSelect);
+    ta.addEventListener('mouseup', pingSelect);
+    ta.addEventListener('blur', pingSelect);
     ta.addEventListener('keydown', (event) => {
       // 带 Ctrl / Alt 的 Tab 留给顶层快捷键（Ctrl+Tab 切标签页），这里不再缩进
       if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -141,6 +149,18 @@ class Editor {
     this.dirty = true;
     this._autosave();
     ta.focus();
+    return true;
+  }
+
+  /* 程序化改正文（预览态勾选复选框这类「不敲键盘的编辑」）：不碰 textarea，
+     只把新文本记成草稿、走同一条防抖落盘，切换节点前 canLeave 照样能兜住。
+     文本没变返回 false，别白置一次脏。 */
+  applyText(text) {
+    if (typeof text !== 'string' || text === this.text) return false;
+    this.draft = text;
+    this.dirty = true;
+    this.onStatus('typing');
+    this._autosave();
     return true;
   }
 

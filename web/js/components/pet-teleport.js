@@ -108,6 +108,7 @@ function run(c, next, face) {
    维持原来的「一帧落位」（90px 的距离播 1.3 秒施法反而怪）。
    朝向固定原生：这是回家，不是朝目标跑，落定不该再翻一次面。 */
 function toHome(next) {
+  if (typeof next !== 'function') next = function () {};   // 调用方没给收尾（日志里见过 next is not a function）
   const start = G.pet.pos();
   const dest = G.pet.homeDest();
   const dist = Math.round(Math.hypot(dest.left - start.left, dest.top - start.top));

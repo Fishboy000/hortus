@@ -72,6 +72,11 @@ function onGlobalKey(event) {
   const target = event.target;
   const typing = target && (/^(INPUT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable);
 
+  /* 移动类撤销先于可改键动作：Ctrl+Z 落在正文编辑器里时 typing 为真，直接让给
+     编辑器；树 / 附件行 / 页面空白处才归移动栈。没有可撤销的东西就不拦默认行为，
+     否则会把浏览器的「撤销输入」也一起吃掉。 */
+  if (moveUndoKey(event, target, typing)) return;
+
   const action = G.keys ? G.keys.find(event) : null;
   /* 长按产生的重复键不算「按了一次」：切标签是离散动作，重复键会把整条
      开图 / 收图 / 铺浏览器的链子连拉几十遍。 */
@@ -87,6 +92,28 @@ function onGlobalKey(event) {
   /* 固定键只认裸键：Ctrl/Alt/Shift+Delete 是别的程序 / 输入法的组合，
      旧写法会在选中节点时照样删库（Ctrl+Delete 尤其容易误触）。 */
   return fixedKeys(event, target, typing);
+}
+
+/* 移动类撤销 / 重做：Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y。
+   输入框、正文编辑器、弹层、白板都不抢（白板在本函数之前已 early return）。
+   只在栈里真有东西时 preventDefault——空栈时 Ctrl+Z 该归浏览器 / 编辑器。 */
+function moveUndoKey(event, target, typing) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+  if (event.repeat || event.isComposing) return false;
+  const key = String(event.key || '').toLowerCase();
+  let redo;
+  if (key === 'z') redo = event.shiftKey;
+  else if (key === 'y' && !event.shiftKey) redo = true;
+  else return false;
+  if (typing || overlayOpen()) return false;
+  if (target && target.closest
+    && target.closest('#editor, .ProseMirror, .cm-editor, [contenteditable="true"]')) return false;
+  const mod = G.moveundo;
+  if (!mod) return false;
+  if (redo ? !mod.canRedo() : !mod.canUndo()) return false;
+  event.preventDefault();
+  Promise.resolve(redo ? mod.redo() : mod.undo()).catch(() => {});
+  return true;
 }
 
 /* 固定上下文键：Delete / ↑↓ / Esc。只认裸键；返回 true 表示已接管。 */

@@ -108,7 +108,7 @@ function load(src) {
     win, doc, win.navigator, win.location, console, setTimeout, clearTimeout,
     win.requestAnimationFrame);
 }
-['js/ui.js', 'js/icons.js', 'js/views/browser-tabs.js', 'js/views/browser.js'].forEach(load);
+['js/ui.js', 'js/components/feedback-toast.js', 'js/icons.js', 'js/views/browser-tabs.js', 'js/views/browser.js'].forEach(load);
 
 /* ---------------- 断言 ---------------- */
 let pass = 0; let fail = 0;

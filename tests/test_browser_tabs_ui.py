@@ -36,6 +36,38 @@ class TestReportLinkGate(unittest.TestCase):
         self.assertIn("addEventListener('DOMContentLoaded'", REPORT_JS)
         self.assertIn("reportLoaded", REPORT_JS)
 
+    def test_ready_retries_when_the_bridge_is_not_up_yet(self):
+        """桥比这条消息晚落地时不能静默丢：发不出去要再试几次。
+
+        2026-12-13 B 站首页就是「标题一直在报、这条没回来」——桥是活的，只是这一
+        刻还没挂上。宿主 3 秒那声探问是最后一道，页面自己先补几拍。
+        """
+        self.assertIn("if (call('reportLoaded', location.href)) {", REPORT_JS)
+        self.assertIn("setTimeout(sendReady, 150 * readyTries)", REPORT_JS)
+
+    def test_ready_also_reports_when_domcontentloaded_never_fires(self):
+        """注入了扩展的页面 readyState 停在 interactive、不派发 DOMContentLoaded。
+
+        这种页面不能干等宿主兜底：自己盯 readyState，一过 loading 就报。
+        """
+        self.assertIn("readyWatch = setInterval(function(){", REPORT_JS)
+        self.assertIn("if (document.readyState === 'loading') return;", REPORT_JS)
+        self.assertIn("clearInterval(readyWatch);", REPORT_JS)
+
+    def test_ready_is_sent_once(self):
+        self.assertIn("if (readySent) return;", REPORT_JS)
+
+    def test_first_frame_health_goes_back_to_the_host(self):
+        """掀开 2.5 秒后报一行体量：视口 / dpr / 文档高 / 资源失败数。
+
+        B 站那两次「有骨架没水合」里 `loaded` 是按时到的，加载链看不出问题，只能靠
+        这一行在日志里留下现场。
+        """
+        self.assertIn("call('reportHealth'", REPORT_JS)
+        self.assertIn("performance.getEntriesByType('resource')", REPORT_JS)
+        self.assertIn("document.documentElement.scrollHeight", REPORT_JS)
+        self.assertIn("}, 2500);", REPORT_JS)
+
 
 class TestFullNoticeOnStrip(unittest.TestCase):
     """标签满员的提示必须落在标签条上。

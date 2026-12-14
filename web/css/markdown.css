@@ -143,6 +143,22 @@
   border-color: var(--accent);
 }
 
+/* 只有正文区（docview::bindTasks 加 .live）才可点；预览页 / AI 气泡里的同一份 HTML 保持只读 */
+.md .tbox.live {
+  cursor: pointer;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+
+.md .tbox.live:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.md .tbox.live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---------- [[双链]]：与普通外链区分开 ---------- */
 .md a.wikilink {
   color: var(--accent);

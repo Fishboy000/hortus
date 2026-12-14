@@ -99,7 +99,7 @@ _ALIAS = {
     "fav": "fav", "收藏": "fav", "我的收藏": "fav", "星标": "fav",
     "edit": "edit", "笔记": "edit", "编辑": "edit", "笔记编辑": "edit",
     "browser": "browser", "浏览器": "browser",
-    "graph": "graph", "图谱": "graph", "知识图谱": "graph",
+    "graph": "graph", "图谱": "graph", "知识图谱": "graph", "最大": "max", "最小": "min",
 }
 _FALSE = {"false", "0", "no", "off", "展开", "不收起"}
 
@@ -188,27 +188,24 @@ def build_messages(turns, text: str, theme: str = "",
 
 
 def parse_reply(raw: str, names: list[str] | None = None,
-                extra: dict | None = None, known: set | None = None) -> dict:
+                extra: dict | None = None, known: set | None = None,
+                allow_handoff: bool = True) -> dict:
     """把模型那一行 JSON 解成 `{say, act, handoff}`；解不出来就把整段当话术。
-
     模型经常包代码围栏、爱用全角引号、句尾补一句解释——这些都不算失败，
     唯独不能因为格式问题让用户看到一个空白气泡。
 
-    `names` 不是 None 表示这一轮是「跳节点没对上」后的复判（空列表也算）：她挑的
-    节点名必须落在候选里，挑不到就把动作丢掉老实说没找准——宁可不动，也不能顺着
-    一个编出来的名字乱跳。挑中了则保证话里带不确定语气，别用「已经带到了」的口气。
+    `names` 不是 None 表示这一轮是「跳节点没对上」后的复判：她挑的节点名必须落在
+    候选里，挑不到就丢掉动作说没找准；挑中了则保证话里带不确定语气。
 
     `handoff` 为 True 表示这句得去工作台办（读 / 查 / 改数据）：前端会收起吩咐框、
-    带她跑过去、新开一段对话把这句原话交给园丁。这时 act 一律清空——桌宠手上没有
-    能办这件事的动作，留着 act 只会两边都做一半。
+    带原话过去新开一段对话；这时 act 一律清空，桌宠手上没有能办这件事的动作。
 
     `extra` 是本轮临时放行的动作表（`SELF_ACTIONS` / 扩展的 MUSIC_ACTIONS）。None 时
     与改动前完全一致；越界判定 `_overreach` 也认同一张表，否则合法的扩展动作会被
     反手领去工作台。
 
-    `known` 是「存在但这一轮没放行」的 op 名（扩展动作表）。模型偶尔会照着旧示范
-    蹦出一个没注入的 music.next：那不是越权、也不该把人领去工作台，按「说了没做」
-    处理即可。不传时与改动前一致。
+    `known` 是「存在但这一轮没放行」的 op 名：模型照旧示范蹦出 music.next 时按
+    「说了没做」处理，不领去工作台。不传时与改动前一致。
     """
     text = (raw or "").strip()
     data = _json_of(text)
@@ -221,16 +218,17 @@ def parse_reply(raw: str, names: list[str] | None = None,
     if names is not None:
         return _after_miss(say, act, names)
     if bool(data.get("handoff")):
-        return _handoff(say)
+        if act is not None and not allow_handoff:
+            return _seal("这个我来弄～" if ("工作台" in (say or "") or _REFUSE.search(say or "")) else say, act, allow_handoff)
+        return _seal(say, None, False) if not allow_handoff else _handoff(say)
     if _overreach(raw_act, extra, known):
         # 越界那句不能信：它说「这就删」的时候其实一个动作都没给出去，
         # 原样贴出来等于让她先撒个谎再走。
-        return _handoff("")
-    return _seal(say, act)
+        return _handoff("") if allow_handoff else _seal("", None, False)
+    return _seal(say, act, allow_handoff)
 
 
-# 模型该自己组织「我去工作台」这句话，但偶尔会顺着旧习惯说成拒绝。这几句一出，
-# 前端会先把它贴给用户看再把人领走 —— 口气得是一致的，所以换掉。
+# 模型该自己组织「我去工作台」这句话，但偶尔会顺着旧习惯说成拒绝。这几句一出，# 前端会先把它贴给用户看再把人领走 —— 口气得是一致的，所以换掉。
 # 只认成套的说法：「你自己」单独太宽（「你自己定就好」是闲聊），别收进来。
 _REFUSE = re.compile(r"办不了|做不到|没权限|没有权限|帮不上|弄不了|碰不了|"
                      r"得你自己来|你自己来吧|自己按快捷键")
@@ -316,12 +314,12 @@ def _seal(say: str, act, allow_handoff: bool = True) -> dict:
     只在「完成态 + 动作动词」同时出现时判定，闲聊（「我已经吃过了」）不误伤。
 
     另有一类更常见的走样：该交接的活儿，模型没说 handoff，改用「删东西得你自己来」
-    这种说法把人支走。用户 08:54 定的口径是**不拒绝**，所以这种话一律转交接。
-    `allow_handoff=False` 给「跳节点没对上」的复判轮：那轮要判的是「这是不是篇名」，
-    不该顺手把人领去工作台。
+    这种说法把人支走。用户 08:54 定的口径是**不拒绝**，所以这种话一律转交接；
+    `allow_handoff=False` 时改成一句本地追问，绝不把人送去工作台。
     """
-    if act is None and _REFUSE.search(say or ""):
-        return _handoff(say) if allow_handoff else _handoff("")
+    if act is None and (_REFUSE.search(say or "") or "工作台" in (say or "")):
+        return (_handoff(say) if allow_handoff
+                else {"say": "这个我能弄，你说得再具体点嘛", "act": None})
     if act is None and claims_done(say):
         say = "诶？我好像没真动手耶，再说一次嘛"
     return {"say": say or "诶？我没听清，再说一次嘛", "act": act}

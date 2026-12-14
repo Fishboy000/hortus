@@ -119,6 +119,11 @@ const api = {
     call('nodes_move_many', { ids, parent_id: parentId, index }),
   removeMany: (ids) => call('nodes_delete_many', { ids }),
   starMany: (ids, starred) => call('nodes_star_many', { ids, starred }),
+  // 移动类撤销 / 重做：会话级短栈，和正文历史（history_*）是两套
+  moveUndoState: () => callQuiet('move_undo_state', {}, null),
+  // 撤销 / 重做失败要让用户看见原因（文件撞名、节点已被删）：不能走 callQuiet
+  moveUndo: () => call('move_undo', {}, null),
+  moveRedo: () => call('move_redo', {}, null),
   attachmentsOf: (id) => call('attachments_of', { id }),
   attachmentsResolve: (ref) => callQuiet('attachments_resolve', { ref }, null),
   attachmentsResolveMany: (refs, nodeId) =>
@@ -142,6 +147,13 @@ const api = {
   // 后端据此把那一层的引用摘掉；不带的话，只靠记录里的主归属推断，老数据会漏。
   attachmentsMove: (id, nodeId, mode, fromNodeId) =>
     call('attachments_move', { id, node_id: nodeId, mode, from_node_id: fromNodeId }, null),
+  // 引用改挂：后端一次落盘（先加后摘），失败不会留下两份
+  attachmentsRehang: (id, fromNodeId, nodeId) =>
+    call('attachments_rehang',
+      { id, from_node_id: fromNodeId, node_id: nodeId }, null),
+  // 一批附件一次提交：后端串行搬、记一条撤销；失败时已搬的那几条也会留下可撤销记录
+  attachmentsMoveMany: (items) =>
+    call('attachments_move_many', { items }, null),
   attachmentsAddRef: (id, nodeId) =>
     call('attachments_add_ref', { id, node_id: nodeId }, null),
   attachmentsRemoveRef: (id, nodeId) =>
@@ -209,7 +221,8 @@ const api = {
   backupRecords: () => callQuiet('backup_records', {}, { items: [] }),
   backupOpenDir: () => call('backup_open_dir', {}, null),
   backupCreate: (kind) => call('backup_create', { kind }, null),
-  backupDelete: (name) => call('backup_delete', { name }, null),
+  backupDelete: (name, cascade) => call('backup_delete', { name, cascade }, null),
+backupFold: (name) => call('backup_fold', { name }, null),
   backupRestore: (name) => call('backup_restore', { name }, null),
   backupImport: (name) => call('backup_import', { name }, null),
   backupSnapshots: () => callQuiet('backup_snapshots', {}, { items: [] }),

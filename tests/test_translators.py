@@ -169,6 +169,27 @@ class CooldownTest(unittest.TestCase):
         translators._COOLDOWN_UNTIL = 0.0
         translators._COOLDOWN_ROUND = 0
         translators._DISABLED = False
+        translators._LAST_FAIL_LOG = 0.0
+
+    def test_失败日志三十秒内只记一条(self) -> None:
+        """网络抖动时同一句失败会连刷几十行；30 秒内只留第一条，其余降 debug。"""
+        with mock.patch.object(translators.time, "monotonic", return_value=1000.0):
+            with self.assertLogs("app.platform.translators", level="INFO") as logs:
+                translators._log_failure("boom")
+                translators._log_failure("boom")
+                translators._log_failure("boom")
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("翻译请求失败", logs.output[0])
+
+    def test_失败日志过了三十秒再记一条(self) -> None:
+        with mock.patch.object(translators.time, "monotonic", return_value=1000.0):
+            with self.assertLogs("app.platform.translators", level="INFO"):
+                translators._log_failure("boom")
+        with mock.patch.object(translators.time, "monotonic",
+                               return_value=1000.0 + translators.FAIL_LOG_GAP + 1):
+            with self.assertLogs("app.platform.translators", level="INFO") as logs:
+                translators._log_failure("boom")
+        self.assertEqual(len(logs.records), 1)
 
     def _ask(self):
         return json.loads(translators.perform_request(json.dumps(

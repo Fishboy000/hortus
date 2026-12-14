@@ -19,7 +19,19 @@ from app.core.pet_persona import build_messages, claims_done, parse_reply
 from app.ext.music import pet_caps
 from app.ext.music.pet_caps import MUSIC_ACTIONS, build_note, finish
 from app.services.pet_chat_service import (ACT_KEEP_TURNS, TURNS_KEEP,
+                                           MusicHint, PetChatOptions,
                                            PetChatService, _history_for)
+
+
+def _opts(**kwargs) -> PetChatOptions:
+    """测试里的旧式扁平开关收成生产用的选项对象，调用点保持好读。"""
+    music = MusicHint(enabled=kwargs.pop("music", False),
+                      state=kwargs.pop("music_state", None),
+                      candidates=kwargs.pop("music_candidates", None),
+                      kind=kwargs.pop("music_kind", ""),
+                      fragment=kwargs.pop("music_fragment", ""),
+                      focus=kwargs.pop("music_focus", None))
+    return PetChatOptions(music=music, **kwargs)
 
 
 class FakeClient:
@@ -112,7 +124,7 @@ class ServiceCase(unittest.TestCase):
     def _run(self, raw: str, **kwargs):
         client = FakeClient(raw)
         svc = PetChatService(lambda: {}, lambda *a, **k: client, pet_caps)
-        started = svc.start("放首歌", **kwargs)
+        started = svc.start("放首歌", _opts(**kwargs))
         for _ in range(200):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -155,7 +167,7 @@ class ServiceCase(unittest.TestCase):
         svc, _, _ = self._run(first, music=True)
         client = FakeClient('{"say": "好的", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(200):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -213,23 +225,26 @@ class HandlerCase(unittest.TestCase):
         captured = {}
 
         class Spy:
-            def start(self, text, theme="", miss=None, self_hint=False, music=False,
-                      music_state=None, music_candidates=None, music_kind="",
-                      music_fragment="", music_focus=None):
-                captured.update(text=text, music=music, state=music_state,
-                                cands=music_candidates, kind=music_kind, frag=music_fragment,
-                                focus=music_focus)
+            def start(self, text, opts=None):
+                music = opts.music
+                captured.update(text=text, music=music.enabled, state=music.state,
+                                cands=music.candidates, kind=music.kind,
+                                frag=music.fragment, focus=music.focus,
+                                local_only=opts.local_only)
                 return {"job_id": "x"}
 
         api = PetChatApi(Spy())
         api.start({"text": "放首歌", "music": "true", "music_state": "坏值",
-                   "music_candidates": "夜曲", "music_kind": "track", "music_fragment": "夜"})
+                   "music_candidates": "夜曲", "music_kind": "track",
+                   "music_fragment": "夜", "local_only": "true"})
         self.assertFalse(captured["music"])
+        self.assertFalse(captured["local_only"])
         self.assertIsNone(captured["state"])
-        api.start({"text": "放首歌", "music": True,
+        api.start({"text": "放首歌", "music": True, "local_only": True,
                    "music_state": {"track": "夜曲", "playing": "yes", "mode": "loop"},
                    "music_candidates": "夜曲", "music_kind": "track"})
         self.assertTrue(captured["music"])
+        self.assertTrue(captured["local_only"])
         self.assertEqual(captured["state"]["track"], "夜曲")
         self.assertEqual(captured["state"]["mode"], "loop")
         self.assertEqual(captured["cands"], ["夜曲"])
@@ -248,7 +263,7 @@ class FallbackCase(unittest.TestCase):
     def _run(self, raw: str, text: str = "放首歌", **kwargs):
         client = FakeClient(raw)
         svc = PetChatService(lambda: {}, lambda *a, **k: client, pet_caps)
-        started = svc.start(text, **kwargs)
+        started = svc.start(text, _opts(**kwargs))
         for _ in range(300):
             info = svc.job(started["job_id"])
             if info["status"] != "running":
@@ -311,13 +326,39 @@ class FallbackCase(unittest.TestCase):
         self.assertIsNone(info["result"]["act"])
         self.assertIn("没真动手", info["result"]["say"])
 
-    def test_handoff_wins_over_a_music_act(self):
+    def test_valid_act_wins_over_handoff(self):
         raw = json.dumps({"say": "我回工作台帮你弄",
                           "act": {"op": "music.next"}, "handoff": True},
                          ensure_ascii=False)
-        _, _, info = self._run(raw, music=True)
+        _, _, info = self._run(raw, music=True, local_only=True)
+        self.assertFalse(info["result"].get("handoff"))
+        self.assertEqual(info["result"]["act"], {"op": "music.next"})
+        self.assertNotIn("工作台", info["result"]["say"])
+
+    def test_data_handoff_still_wins_over_ui_act(self):
+        raw = json.dumps({"say": "我回工作台帮你弄",
+                          "act": {"op": "ui.navigate", "value": "读书笔记"},
+                          "handoff": True}, ensure_ascii=False)
+        _, _, info = self._run(raw, text="删除这篇笔记")
         self.assertTrue(info["result"]["handoff"])
         self.assertIsNone(info["result"]["act"])
+
+    def test_local_only_never_hands_off(self):
+        raw = json.dumps({"say": "这个得回工作台弄", "act": None, "handoff": True},
+                         ensure_ascii=False)
+        _, client, info = self._run(raw, text="变到最大", self_hint=True,
+                                    local_only=True)
+        self.assertFalse(info["result"].get("handoff"))
+        self.assertIsNone(info["result"]["act"])
+        self.assertIn("这个我能弄", info["result"]["say"])
+        self.assertIn("界面能力域", client.messages[0]["content"])
+
+    def test_refusal_is_not_handoff_in_local_only(self):
+        out = parse_reply('{"say":"办不了，这得你自己来","act":null}',
+                          allow_handoff=False)
+        self.assertNotIn("handoff", out)
+        self.assertIsNone(out["act"])
+        self.assertIn("这个我能弄", out["say"])
 
     def test_unknown_music_op_still_goes_to_workbench(self):
         raw = json.dumps({"say": "已经删掉啦",
@@ -344,14 +385,14 @@ class FallbackCase(unittest.TestCase):
         svc, _, _ = self._run(baseline, music=False)
         client2 = FakeClient('{"say": "换啦", "act": {"op": "music.next"}}')
         svc.client_factory = lambda *a, **k: client2
-        started = svc.start("下一首", music=True)
+        started = svc.start("下一首", _opts(music=True))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
             time.sleep(0.005)
         client3 = FakeClient('{"say": "你好", "act": null}')
         svc.client_factory = lambda *a, **k: client3
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
@@ -367,7 +408,7 @@ class FallbackCase(unittest.TestCase):
         svc, _, _ = self._run(raw, music=True, music_state={"track": "夜曲"})
         client = FakeClient('{"say": "你好呀", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好呀", music=False)
+        started = svc.start("你好呀", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break
@@ -384,7 +425,7 @@ class FallbackCase(unittest.TestCase):
                 self.fail("快通道不该调模型")
 
         svc = PetChatService(lambda: {}, lambda *a, **k: Exploding(""), pet_caps)
-        started = svc.start("调回来", theme="dark", music=True)
+        started = svc.start("调回来", _opts(theme="dark", music=True))
         info = svc.job(started["job_id"])
         self.assertEqual(info["result"]["act"], {"op": "ui.setTheme", "value": "light"})
 
@@ -395,6 +436,13 @@ class FallbackCase(unittest.TestCase):
         _, _, info = self._run(raw, text="小点声", self_hint=False)
         self.assertNotIn("handoff", info["result"])
         self.assertIsNone(info["result"]["act"])
+
+    def test_self_max_accepts_chinese_alias(self):
+        raw = json.dumps({"say": "好呀", "act": {"op": "pet.self", "value": "最大"}},
+                         ensure_ascii=False)
+        _, _, info = self._run(raw, text="变到最大", self_hint=True, local_only=True)
+        self.assertNotIn("handoff", info["result"])
+        self.assertEqual(info["result"]["act"], {"op": "pet.self", "value": "max"})
 
     def test_env_fields_are_sanitized(self):
         raw = json.dumps({"say": "好", "act": None}, ensure_ascii=False)
@@ -441,7 +489,7 @@ class FallbackCase(unittest.TestCase):
                               music_focus={"turns": 3, "ageMs": 10})
         client = FakeClient('{"say": "你好", "act": null}')
         svc.client_factory = lambda *a, **k: client
-        started = svc.start("你好", music=False)
+        started = svc.start("你好", _opts(music=False))
         for _ in range(300):
             if svc.job(started["job_id"])["status"] != "running":
                 break

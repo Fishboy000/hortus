@@ -221,7 +221,9 @@ function commit(item, nodeId, name, fromNodeId) {
       // 树结构没变（只换了归属）：刷徽标 + 重画附件组 + 附件总览
       await G.appdata.refreshAttachmentCounts();
       if (G.attachview && G.attachview.reload) G.attachview.reload();   // 正文那块也得少一张
-      toast(`已把「${item.name || '附件'}」移到「${name}」`);
+      const message = `已把「${item.name || '附件'}」移到「${name}」`;
+      if (G.moveundo) G.moveundo.notify(message);
+      else toast(message);
     })
     .catch(() => {});   // 撞名被拒（目标已有同名附件）：api 层已 toast，这里只吞 rejection
 }
@@ -235,7 +237,9 @@ async function rehang(item, nodeId, name, fromNodeId) {
   if (!res) return;
   await G.appdata.refreshAttachmentCounts();
   if (G.attachview && G.attachview.reload) G.attachview.reload();
-  toast(`已把这条引用改挂到「${name}」`);
+  const message = `已把这条引用改挂到「${name}」`;
+  if (G.moveundo) G.moveundo.notify(message);
+  else toast(message);
 }
 
 function onCancel() {

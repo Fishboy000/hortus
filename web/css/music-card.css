@@ -316,6 +316,10 @@
   transition: background .16s, filter .16s, transform .16s;
 }
 .mcard-iconbtn:hover { background: var(--mcard-hover); }
+/* 上一首 / 下一首：浅色主题给一块淡灰底，跟主播放键凑成同一组；
+   深色主题的 --mcard-control-bg 是 transparent，保持原样。 */
+.mcard-iconbtn--soft { background: var(--mcard-control-bg); }
+.mcard-iconbtn--soft:hover { background: var(--mcard-control-hover); }
 /* SVG 默认是 inline，会按行基线排版，图标在网格里会被行高顶得偏上（播放三角最明显）。
    改成 block 后按盒子居中，播放/暂停/上一首/下一首全部对正。 */
 .mcard-iconbtn svg { display: block; }

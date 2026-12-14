@@ -51,12 +51,28 @@ def _has_content_shards(target_dir: Path) -> bool:
     return any(root.rglob("*.md")) or any(root.rglob("*.enc"))
 
 
+def _copy_content_shards(legacy: Path | None, target: Path) -> bool:
+    """把 storage v2 的正文分片整目录复制过去。
+
+    只在源有分片、目标还没有分片时动手。以前只拷 garden.json，随后给
+    node_contents.json 写空骨架；用户看到的是「节点都在，正文全空」。
+    """
+    if legacy is None or not _has_content_shards(legacy) or _has_content_shards(target):
+        return False
+    src = legacy / "contents"
+    if not src.is_dir():
+        return False
+    shutil.copytree(src, target / "contents", dirs_exist_ok=True)
+    logger.info("已导入 contents/（正文分片）")
+    return True
+
+
 def import_if_missing(legacy_dir: Path | None, target_dir: Path) -> bool:
     """目标缺失时从旧目录导入；旧目录不存在则初始化空库。返回是否发生了导入。"""
     target_dir = Path(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
     legacy = Path(legacy_dir) if legacy_dir else None
-    copied = 0
+    copied = 1 if _copy_content_shards(legacy, target_dir) else 0
     for name in FILES:
         dst = target_dir / name
         if dst.exists():
@@ -80,7 +96,15 @@ def import_from(legacy_dir: Path, target_dir: Path, overwrite: bool = False) -> 
     """显式导入（overwrite=True 时覆盖）。返回拷贝数。"""
     target_dir.mkdir(parents=True, exist_ok=True)
     count = 0
+    if _has_content_shards(legacy_dir) and (
+            overwrite or not _has_content_shards(target_dir)):
+        shutil.copytree(legacy_dir / "contents", target_dir / "contents",
+                        dirs_exist_ok=True)
+        count += 1
+        logger.info("已导入 contents/（正文分片）")
     for name in FILES:
+        if name == "node_contents.json" and _has_content_shards(target_dir):
+            continue
         src, dst = Path(legacy_dir) / name, Path(target_dir) / name
         if not src.exists() or (dst.exists() and not overwrite):
             continue

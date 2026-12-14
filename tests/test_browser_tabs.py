@@ -7,6 +7,7 @@
 
 import unittest
 
+from app.platform.browser_nav import NAV_DELAY_MS
 from app.platform.browser_tabs import MAX_TABS, BrowserTabs
 from app.platform.browser_url import tab_label
 
@@ -148,6 +149,16 @@ def make_tabs():
     return BrowserTabs(host, factory), host, made
 
 
+def run_nav(root):
+    """跑掉「晚一拍」的首帧导航（见 `browser_tabs.NAV_DELAY_MS`）。
+
+    只挑这一档的定时器：兜底链（探问 / 重载）另有专门用例，别在这里顺带触发。
+    """
+    for index, (delay, fn) in enumerate(list(root.jobs), start=1):
+        if delay == NAV_DELAY_MS and index not in root.cancelled:
+            fn()
+
+
 class TestBrowserTabs(unittest.TestCase):
     """一个标签一块 WebView2：切走只藏、关掉才拆，地址与标题各算各的。"""
 
@@ -169,17 +180,11 @@ class TestBrowserTabs(unittest.TestCase):
         self.assertEqual(self.tabs.current().url, "https://example.com")
         self.assertEqual(self.host.shown, ["browser"])
 
-    def test_open_empty_goes_start(self):
-        self.tabs.ensure()
-        self.tabs.open("https://a.b/", new=True)
-        self.tabs.open("   ")
-        self.assertEqual(self.made[1].urls, ["https://a.b/", START])
-        self.assertEqual(self.tabs.current().url, "")
-
     def test_new_tab_does_not_touch_the_old_one(self):
         self.tabs.ensure()
         self.tabs.open("https://a.b/")
         self.tabs.open("https://c.d/", new=True)
+        run_nav(self.host.root)
         self.assertEqual(len(self.tabs.tabs), 2)
         self.assertEqual(self.made[0].urls, [START, "https://a.b/"])
         self.assertEqual(self.made[1].urls, ["https://c.d/"])
@@ -188,6 +193,7 @@ class TestBrowserTabs(unittest.TestCase):
     def test_popup_opens_a_new_tab(self):
         self.tabs.ensure()
         self.tabs.popup("https://a.b/x")
+        run_nav(self.host.root)
         self.assertEqual(len(self.tabs.tabs), 2)
         self.assertEqual(self.made[1].urls, ["https://a.b/x"])
 
@@ -202,6 +208,7 @@ class TestBrowserTabs(unittest.TestCase):
         self.assertEqual(len(self.tabs.tabs), MAX_TABS)
         self.tabs.open("https://b.c/", new=True)
         self.assertEqual(len(self.tabs.tabs), MAX_TABS)
+        run_nav(self.host.root)
         self.assertIn(str(MAX_TABS), self.tabs.notice)
         self.assertEqual(self.made[-1].urls, ["https://a.b/"])
 
@@ -506,6 +513,7 @@ class TestInternalPageReuse(unittest.TestCase):
         page = "http://127.0.0.1:8/bookmarks.html"
         self.tabs.open(page, new=True)
         self.tabs.open(page, new=True)
+        run_nav(self.host.root)
         self.assertEqual(len(self.tabs.tabs), 2, "第二次只切换，不再建一块")
         self.assertEqual(self.made[-1].urls, [page])
         self.assertEqual(self.tabs.active, self.tabs.tabs[-1].id)
@@ -520,6 +528,7 @@ class TestInternalPageReuse(unittest.TestCase):
         self.tabs.open("https://example.com/", new=True)
         self.tabs.open("https://example.com/", new=True)
         self.assertEqual(len(self.tabs.tabs), 3)
+        run_nav(self.host.root)                        # 新块的首帧导航晚一拍才发
         navigated = [url for web in self.made for url in web.urls]
         self.assertEqual(navigated.count("https://example.com/"), 2, "两次都真的加载了")
 

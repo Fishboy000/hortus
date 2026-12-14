@@ -43,6 +43,9 @@ const Garden = {
   lockedview: { render: (c, n) => rec.locked.push(n && n.id) },
   markdownMedia: {},
   loadfailview: { isActive: () => false },
+  // 标题下的实时字数在 components/headcount.js；本探针只看正文画的是哪一篇
+  headcount: { create: () => ({ paint() {}, refresh() {}, schedule() {}, bindSelection() {} }) },
+  textstat: { count: (t) => ({ blank: !String(t || '').trim(), words: 0, chars: 0, minutes: 0 }) },
 };
 const sandbox = { window: { Garden }, Garden, console };
 vm.createContext(sandbox);

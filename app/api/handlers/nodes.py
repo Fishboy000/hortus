@@ -45,9 +45,10 @@ def _patch_value(key: str, val: object):
 
 
 class NodesApi:
-    def __init__(self, service: NodeService, batch=None):
+    def __init__(self, service: NodeService, batch=None, undo=None):
         self.service = service
         self.batch = batch          # 批量用例在 node_batch_service：一次落盘、一次通知
+        self.undo = undo            # 移动类撤销栈；纯读装配 / 单测可不传
 
     @envelope
     def get_tree(self, params: dict) -> list[dict]:
@@ -97,12 +98,19 @@ class NodesApi:
 
     @envelope
     def move(self, params: dict) -> dict:
-        return self.service.move_node(
-            node_id=as_int(params, "id"),
+        node_id = as_int(params, "id")
+        move_files = as_bool(params, "move_files", True)
+        before = self.undo.snapshot_nodes([node_id]) if self.undo else []
+        result = self.service.move_node(
+            node_id=node_id,
             new_parent=as_int(params, "parent_id", required=False),
             index=as_int(params, "index", required=False),
-            move_files=as_bool(params, "move_files", True),
+            move_files=move_files,
         )
+        if self.undo:
+            self.undo.record_node(before, [node_id], f"移动「{result.get('name', '')}」",
+                                  move_files)
+        return result
 
     @envelope
     def delete(self, params: dict) -> dict:
@@ -122,11 +130,17 @@ class NodesApi:
     # ---------------- 批量（多选态） ----------------
     @envelope
     def move_many(self, params: dict) -> dict:
-        return self.batch.move_nodes(
-            ids=as_list(params, "ids"),
+        ids = as_list(params, "ids")
+        before = self.undo.snapshot_nodes(ids) if self.undo else []
+        result = self.batch.move_nodes(
+            ids=ids,
             new_parent=as_int(params, "parent_id", required=False),
             index=as_int(params, "index", required=False),
         )
+        moved = result.get("moved") or ids
+        if self.undo:
+            self.undo.record_node(before, moved, f"移动 {len(moved)} 个节点")
+        return result
 
     @envelope
     def delete_many(self, params: dict) -> dict:

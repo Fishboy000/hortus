@@ -12,20 +12,25 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 import main as entry
-from app.platform import instance
+from app.platform import instance, instance_lock
 
 URL = "http://127.0.0.1:1234/index.html"
 
 
 class _Base(unittest.TestCase):
     def setUp(self) -> None:
+        instance_lock.release_lock()     # 隔离上个用例可能留下的互斥锁
+        self.addCleanup(instance_lock.release_lock)
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self._env = mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.root)})
@@ -174,6 +179,74 @@ class ClaimAndRelease(_Base):
         self.assertTrue(self.marker.exists())
 
 
+@unittest.skipUnless(os.name == "nt", "命名互斥锁只在 Windows 生效")
+class NamedLock(_Base):
+    """启动闸门必须是跨进程原子的，而不只是同进程里判断一下。"""
+
+    def test_second_process_is_blocked_and_lock_releases_on_exit(self) -> None:
+        repo = str(Path(__file__).resolve().parents[1])
+        code = (
+            "import sys, time\n"
+            f"sys.path.insert(0, r'{repo}')\n"
+            "from app.platform.instance_lock import acquire_lock\n"
+            "print(acquire_lock(), flush=True)\n"
+            "time.sleep(2)\n"
+        )
+        env = os.environ.copy()
+        env.pop("GARDEN_HOME", None)
+        child = subprocess.Popen(
+            [sys.executable, "-c", code], env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8")
+        try:
+            self.assertEqual(child.stdout.readline().strip(), "True")
+            # 子进程正拿着锁：父进程不能再抢到
+            self.assertFalse(instance_lock.acquire_lock())
+        finally:
+            child.terminate()
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+            child.stdout.close()
+            child.stderr.close()
+        # 进程退出（哪怕被 terminate）系统会自动释放；不能留下「打不开」的锁
+        for _ in range(20):
+            if instance_lock.acquire_lock():
+                break
+            time.sleep(0.1)
+        self.assertTrue(instance_lock._lock_handle is not None)
+        instance_lock.release_lock()
+
+
+class HomeIsolation(unittest.TestCase):
+    """标记目录怎么选：正式版落 LOCALAPPDATA，演示 / 测试实例落 GARDEN_HOME。"""
+
+    def test_home_puts_marker_under_runtime(self) -> None:
+        """设了 GARDEN_HOME 就不能再占正式版那份实例标记。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "demo"
+            env = {
+                "GARDEN_HOME": str(home),
+                "LOCALAPPDATA": str(Path(tmp) / "appdata"),
+            }
+            with mock.patch.dict(os.environ, env):
+                marker = instance.instance_file()
+            self.assertEqual(marker, home / ".runtime" / "instance.json")
+            self.assertTrue((home / ".runtime").is_dir())
+            # 正式版那份一个字节都不该被创建
+            self.assertFalse((Path(tmp) / "appdata" / "DigitalGardenV2").exists())
+
+    def test_no_home_falls_back_to_localappdata(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "appdata"
+            with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(base)}):
+                os.environ.pop("GARDEN_HOME", None)
+                marker = instance.instance_file()
+            self.assertEqual(marker, base / "DigitalGardenV2" / "instance.json")
+
+
 class LaunchGate(_Base):
     """main.guard_instance：决定「继续启动 / 亮窗 / 拦下」。"""
 
@@ -186,6 +259,12 @@ class LaunchGate(_Base):
         p2 = mock.patch.object(entry, "_alert")
         self.alert = p2.start()
         self.addCleanup(p2.stop)
+        p3 = mock.patch.object(entry, "acquire_lock", return_value=True)
+        self.acquire = p3.start()
+        self.addCleanup(p3.stop)
+        p4 = mock.patch.object(entry, "release_lock")
+        self.release = p4.start()
+        self.addCleanup(p4.stop)
 
     def guard(self, running=None, stuck=None) -> int | None:
         with mock.patch.object(entry, "find_running", return_value=running), \
@@ -195,6 +274,24 @@ class LaunchGate(_Base):
     def test_nothing_running_starts(self) -> None:
         self.assertIsNone(self.guard())
         self.reopen.assert_not_called()
+        self.release.assert_not_called()     # 继续启动时必须一直握着闸门
+
+    def test_second_launch_blocked_while_first_is_starting(self) -> None:
+        """第一次还没写完 marker，第二次也不能再起一套。"""
+        self.acquire.return_value = False
+        self.assertEqual(self.guard(), 1)
+        self.reopen.assert_not_called()
+        self.alert.assert_called_once()
+
+    def test_running_releases_start_lock(self) -> None:
+        info = {"pid": 7, "url": URL, "mode": "native"}
+        self.assertEqual(self.guard(running=info), 0)
+        self.release.assert_called_once()
+
+    def test_stuck_releases_start_lock(self) -> None:
+        stuck = {"pid": 9, "url": URL, "mode": "native"}
+        self.assertEqual(self.guard(stuck=stuck), 1)
+        self.release.assert_called_once()
 
     def test_running_opens_existing_and_exits_zero(self) -> None:
         info = {"pid": 7, "url": URL, "mode": "native"}

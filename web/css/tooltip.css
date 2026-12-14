@@ -1,0 +1,62 @@
+/* 全局悬停提示：接管原生 title 的系统方框（Windows 上是一块直角白底，
+   和界面完全两个世界），换成与右键菜单 / 图谱提示同一族的浮层——
+   panel 底、1px line 描边、8px 圆角、12px 字、120ms 淡入上浮。
+   颜色全部走 tokens，深色主题与三种强调色自动跟随，不在本文件写死任何色值。
+   单例元素由 js/components/tooltip.js 创建并定位，本文件只管样子。 */
+
+.tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-tip);
+  max-width: 260px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  /* 起始页是独立文档，变量名是 --font 不是 --font-sans；两级 fallback 两边都成立 */
+  font-family: var(--font-sans, var(--font, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif));
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  /* 有 reset 的页面是 border-box，独立页面默认 content-box；统一成前者，
+     max-width 才真的等于眼睛看到的宽 */
+  box-sizing: border-box;
+  /* tokens 的 --shadow 只有 .10，白底浮在 #f6f6f4 上几乎看不出轮廓，
+     所以就近取一层细硬影 + 一层扩散影，力度仍在 ctxmenu 的 .22 之下 */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 22px rgba(0, 0, 0, .15);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
+  /* 隐藏延时到淡出之后：visibility 立刻改会让过渡看不见 */
+  transition:
+    opacity var(--dur-fast, 120ms) var(--ease-std, cubic-bezier(.4, 0, .2, 1)),
+    transform var(--dur-fast, 120ms) var(--ease-std, cubic-bezier(.4, 0, .2, 1)),
+    visibility 0s linear 120ms;
+}
+
+.tip.on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    opacity var(--dur-fast, 120ms) var(--ease-std, cubic-bezier(.4, 0, .2, 1)),
+    transform var(--dur-fast, 120ms) var(--ease-std, cubic-bezier(.4, 0, .2, 1)),
+    visibility 0s;
+}
+
+/* 深色底上浅影看不见，气泡会糊成一片；换成重影把边缘托出来。
+   不用 --shadow：它是全站共用的一档，改这里会波及卡片和抽屉。 */
+[data-theme="dark"] .tip {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .40), 0 10px 26px rgba(0, 0, 0, .55);
+}
+
+/* 关闭动态：只留显隐，不做位移 */
+@media (prefers-reduced-motion: reduce) {
+  .tip,
+  .tip.on { transform: none; transition: opacity 0s, visibility 0s; }
+}

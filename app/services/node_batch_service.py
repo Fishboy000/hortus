@@ -16,7 +16,7 @@ import logging
 
 from app.core import canvas_ref
 from app.core.trash import snapshot_subtree
-from app.core.tree import build_index, is_ancestor
+from app.core.tree import build_index, insert_ordered, is_ancestor
 from app.data.repository import now_str
 from app.errors import CYCLE_DETECTED, NODE_NOT_FOUND, AppError, invalid_arg
 from app.events import emit
@@ -48,6 +48,81 @@ class NodeBatchService:
         emit("tree:reloaded", {})
         logger.info("批量移动 %d 个节点到父级 %s", len(moved), new_parent)
         return {"moved": [n.id for n in moved], "parent_id": new_parent}
+
+    def apply_placements(self, placements, move_files: bool = True) -> dict:
+        """按「每个节点回到某父级的第几位」一次落盘，供撤销 / 重做使用。
+
+        与 `move_nodes` 的差别：目标不是同一个父级，而是逐节点各自的最终位置。
+        先把所有节点的 parent_id 改好，再按父级分组重排；同一层内按记录顺序
+        逐个 `insert_ordered`，所以批量搬走再搬回时相对先后不会丢。
+        """
+        clean = self._clean_placements(placements)
+        index_map = build_index(self.nodes.all())
+        for item in clean:
+            parent = item["parent_id"]
+            if item["id"] not in index_map:
+                raise AppError(NODE_NOT_FOUND, f"节点不存在：{item['id']}")
+            if parent is not None and parent not in index_map:
+                raise AppError(NODE_NOT_FOUND, f"目标父节点不存在：{parent}")
+            if parent == item["id"]:
+                raise invalid_arg("目标不能是被移动的节点自己")
+            if parent is not None and is_ancestor(index_map, item["id"], parent):
+                raise AppError(CYCLE_DETECTED, "不能把节点移动到它自己的子节点下")
+        by_id = {n.id: n for n in self.nodes.all()}
+        old_parts = ({item["id"]: self._dir_parts(item["id"]) for item in clean}
+                     if move_files else {})
+        touched: set = set()
+        for item in clean:
+            node = by_id[item["id"]]
+            touched.update((node.parent_id, item["parent_id"]))
+            node.parent_id = item["parent_id"]
+            node.updated_at = now_str()
+        groups: dict = {}
+        for item in clean:
+            groups.setdefault(item["parent_id"], []).append(item)
+        moving = {item["id"] for item in clean}
+        for parent, group in groups.items():
+            rest = [n for n in self.nodes.children_of(parent) if n.id not in moving]
+            for item in sorted(group, key=lambda row: row["index"]):
+                rest, _pos = insert_ordered(rest, by_id[item["id"]], item["index"])
+            for pos, node in enumerate(rest):
+                node.order = pos
+        for parent in touched - set(groups):
+            for pos, node in enumerate(self.nodes.children_of(parent)):
+                node.order = pos
+        self.nodes.drop_from_disk()
+        if move_files:
+            for item in clean:
+                self._sync_dir(old_parts.get(item["id"], ()), item["id"])
+        emit("tree:reloaded", {})
+        logger.info("按位置恢复 %d 个节点", len(clean))
+        return {"moved": [item["id"] for item in clean], "count": len(clean)}
+
+    def _clean_placements(self, placements) -> list[dict]:
+        """校验撤销描述：id 去重、父级允许 None、index 缺省按 0 处理。"""
+        if not isinstance(placements, (list, tuple)):
+            raise invalid_arg("placements 必须是数组")
+        clean: list[dict] = []
+        seen: set[int] = set()
+        for raw in placements:
+            if not isinstance(raw, dict):
+                raise invalid_arg("placements 的每一项必须是对象")
+            try:
+                nid = int(raw.get("id"))
+                parent = raw.get("parent_id")
+                parent = None if parent is None else int(parent)
+                index = int(raw.get("index") or 0)
+            except (TypeError, ValueError):
+                raise invalid_arg("placements 的 id / parent_id / index 必须是整数") from None
+            if nid in seen:
+                continue
+            seen.add(nid)
+            clean.append({"id": nid, "parent_id": parent, "index": max(index, 0)})
+        if not clean:
+            raise invalid_arg("没有要恢复的节点")
+        if len(clean) > MAX_BATCH:
+            raise invalid_arg(f"一次最多恢复 {MAX_BATCH} 个节点")
+        return clean
 
     def _check_target(self, clean: list[int], new_parent, index_map) -> None:
         """目标合法性：存在、不是被搬的成员自己、不是任一成员的子孙。"""

@@ -23,6 +23,9 @@ class DataCalls:
     def backup_delete(self, params: dict | None = None) -> dict:
         return self._backup.delete(params or {})
 
+    def backup_fold(self, params: dict | None = None) -> dict:
+        return self._backup.fold(params or {})
+
     def backup_restore(self, params: dict | None = None) -> dict:
         return self._backup.restore(params or {})
 

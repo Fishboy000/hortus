@@ -32,10 +32,10 @@ FOLDER_KINDS = ("full", "incr")
 STAMP_FMT = "%Y%m%d_%H%M%S"
 STAMP_LEN = len("20261030_120000")
 
-# 单类备份（full / incr 各自）允许占用的磁盘上限。全量会把整个附件库再打一份，
-# 活库 17 GiB 时一份就顶满，而 backup_keep_full=2 只按份数轮转，两份能堆到 33 GiB。
-# 想在配置里改就加 CONFIG["backup_max_bytes"]，不用动这里。
-DEFAULT_MAX_BYTES = 8 * 1024 ** 3
+# 单类备份（full / incr 各自）上限。旧 8 GiB 时一份 15.5 GiB 全量就顶满，
+# 只剩「唯一恢复点不删」的警告；2026-12-13 按用户决定调到 20 GiB，留约 4.5 GiB 余量。
+# 想改就加 CONFIG["backup_max_bytes"]，不用动这里。
+DEFAULT_MAX_BYTES = 20 * 1024 ** 3
 
 
 def scan_attachments(root: Path) -> dict:

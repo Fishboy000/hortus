@@ -11,6 +11,7 @@ const DEFAULTS = {
   lightColors: { dark: '#ffd08a', light: '#fff0c8' },
   shadowColors: { dark: '#4a351d', light: '#52613b' },
   windowSize: 0.52,
+  leafSize: 1,
   softness: 0.62,
   wind: 0.7,
 };
@@ -33,6 +34,13 @@ function amount(value, fallback) {
     ? Math.min(1, Math.max(0, value)) : fallback;
 }
 
+/* 叶片倍率：1 是当前几何（叶片长度已含窗口宽高比那层 scale），
+   上下留 0.5–2 倍，再大叶片会整块糊在一起、看不出形状。 */
+function ratio(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(2, Math.max(0.5, value)) : fallback;
+}
+
 function palette(value, fallback) {
   const source = value && typeof value === 'object' ? value : {};
   return {
@@ -49,6 +57,7 @@ function normalize(value) {
     lightColors: palette(source.lightColors, DEFAULTS.lightColors),
     shadowColors: palette(source.shadowColors, DEFAULTS.shadowColors),
     windowSize: amount(source.windowSize, DEFAULTS.windowSize),
+    leafSize: ratio(source.leafSize, DEFAULTS.leafSize),
     softness: amount(source.softness, DEFAULTS.softness),
     wind: amount(source.wind, DEFAULTS.wind),
   };

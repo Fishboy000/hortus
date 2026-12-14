@@ -120,6 +120,34 @@ const nested = r('- 一\n  - 一二\n- 二');
 ok(count(nested, /<ul/g) === 2 && count(nested, /<li>/g) === 3,
   '多级嵌套列表不受影响', nested);
 
+/* ---- 回归：任务项勾选（2026-12-13）----
+   预览态复选框要能点：渲染时把**原文行号**写进 data-line，点一下按行翻转 [ ] / [x]。
+   两条容易错的地方：① 代码块折叠会把后面的行号整体前移，占位符必须补齐换行；
+   ② 嵌套列表的每个任务项要记自己那一行，不是列表起始行。 */
+const tasks = r('- [ ] 待办\n- [x] 已办');
+ok(tasks.includes('class="tbox" data-line="0"') && tasks.includes('class="tbox on" data-line="1"'),
+  '任务项带原文行号 data-line，勾选态照旧', tasks);
+
+const nestedTasks = r('- 父项\n  - [ ] 子项\n- [x] 尾项');
+ok(nestedTasks.includes('data-line="1"') && nestedTasks.includes('data-line="2"'),
+  '嵌套任务各记自己那一行', nestedTasks);
+
+const afterFence = r('```\n- [ ] 不是任务\n```\n\n- [ ] 真任务');
+ok(afterFence.includes('data-line="4"') && !afterFence.includes('data-line="1"'),
+  '代码块折叠后行号不乱（占位补齐换行）', afterFence);
+
+const on = md.toggleTask('- [ ] 待办\n- [x] 已办', 0);
+ok(on && on.done === true && on.text === '- [x] 待办\n- [x] 已办',
+  'toggleTask 把 [ ] 勾上，只改这一行', on && on.text);
+const off = md.toggleTask(on ? on.text : '', 1);
+ok(off && off.done === false && off.text === '- [x] 待办\n- [ ] 已办',
+  'toggleTask 把 [x] 取消', off && off.text);
+const crlf = md.toggleTask('- [ ] a\r\n- [ ] b', 1);
+ok(crlf && crlf.text === '- [ ] a\r\n- [x] b',
+  'CRLF 行尾原样保留，不把整篇洗成 LF', crlf && JSON.stringify(crlf.text));
+ok(md.toggleTask('- 普通列表项', 0) === null, '不是任务项的行返回 null，不瞎改');
+ok(md.toggleTask('- [ ] 只有一行', 9) === null, '行号越界返回 null');
+
 /* ---- 安全回归：正文里的引号不能逃出属性 ----
    esc 以前只转义 & < >，`[[x" onmouseover="alert(1)]]` 会渲染成
    `<a data-wiki="x" onmouseover="alert(1)">`，在本页直接执行脚本。 */

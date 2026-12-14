@@ -9,6 +9,7 @@
   'use strict';
 
   var REQUIRED = {
+    textstat: 'js/textstat.js',
     ui: 'js/ui.js',
     bus: 'js/bus.js',
     store: 'js/store.js',
@@ -20,6 +21,7 @@
     keys: 'js/keys-map.js',
     persist: 'js/components/persist.js',
     editor: 'js/components/editor.js',
+    headcount: 'js/components/headcount.js',
     focustrap: 'js/components/focustrap.js',
     titlebar: 'js/components/titlebar.js',
     shell: 'js/app-shell.js',

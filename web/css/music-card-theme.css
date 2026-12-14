@@ -24,17 +24,26 @@
   /* 强调：选中来源 / 模式图标 / 进度条，浅色下直接跟界面色调 */
   --mcard-accent: var(--accent);
   --mcard-range: var(--accent);
-  /* 主播放键：浅色用深墨、深色用浅白，正好互为反色 */
-  --mcard-raised-bg: var(--text);
-  --mcard-raised-fg: var(--panel);
+  /* 主播放键与上一首/下一首：浅色下用淡灰底 + 深字，避免近黑按钮压在白卡上；
+     深色主题仍走下面的浅色 raised / 透明小按钮。 */
+  --mcard-control-bg: #f1f0ed;
+  --mcard-control-hover: #e7e5e0;
+  --mcard-raised-bg: var(--mcard-control-bg);
+  --mcard-raised-fg: var(--text);
   --mcard-dot-fg: var(--panel);
+  /* 音量/进度拖动气泡：浅色用强调色的淡底 + 深青字，别再用深青底配深字 */
+  --mcard-bubble-bg: var(--accent-soft);
+  --mcard-bubble-fg: var(--accent);
+  /* 让卡片里的 elastic-slider 直接继承气泡配色 */
+  --elastic-slider-bubble-bg: var(--mcard-bubble-bg);
+  --elastic-slider-fill-content: var(--mcard-bubble-fg);
   /* 阴影：卡片 / 浮层 / 分段滑块 / 主键各一档 */
   --mcard-shadow: 0 18px 48px rgba(0, 0, 0, .10);
   --mcard-inset: inset 0 1px 0 rgba(255, 255, 255, .6);
   --mcard-pop-shadow: 0 18px 44px rgba(0, 0, 0, .16);
   --mcard-thumb-shadow: 0 1px 4px rgba(0, 0, 0, .14);
-  --mcard-raised-shadow: 0 6px 16px rgba(0, 0, 0, .18);
-  --mcard-raised-press: 0 3px 9px rgba(0, 0, 0, .12);
+  --mcard-raised-shadow: 0 2px 6px rgba(0, 0, 0, .06);
+  --mcard-raised-press: 0 1px 2px rgba(0, 0, 0, .04);
   --mcard-scroll: rgba(31, 31, 31, .18);
   --mcard-scroll-hover: rgba(31, 31, 31, .3);
   /* 换主题时整卡软切一档，别硬闪 */
@@ -58,6 +67,13 @@ html[data-theme="dark"] .mcard {
   --mcard-track: rgba(255, 255, 255, .16);
   --mcard-accent: #a7e6dc;
   --mcard-range: #e7e4ee;
+  --mcard-control-bg: transparent;
+  --mcard-control-hover: var(--mcard-hover);
+  /* 深色下气泡仍是浅底，但字必须是深色，否则白字叠浅底看不清 */
+  --mcard-bubble-bg: var(--mcard-range);
+  --mcard-bubble-fg: #17161b;
+  --elastic-slider-bubble-bg: var(--mcard-bubble-bg);
+  --elastic-slider-fill-content: var(--mcard-bubble-fg);
   --mcard-raised-bg: #e7e4ee;
   --mcard-raised-fg: #17161b;
   --mcard-dot-fg: #141319;

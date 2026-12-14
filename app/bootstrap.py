@@ -38,6 +38,7 @@ from app.services.attachment_maintenance import AttachmentMaintenance
 from app.services.attachment_ops import AttachmentOps
 from app.services.attachment_refs import AttachmentRefs
 from app.services.attachment_service import AttachmentService
+from app.services.move_undo_service import MoveUndoService
 from app.data.media_done import MediaDoneStore
 from app.data.media_scan_cache import MediaScanCache
 try:                                    # 音乐扩展可整块摘掉：缺文件不算启动失败
@@ -166,23 +167,22 @@ def _build_services(store: GardenStore) -> Services:
     content_repo = ContentRepo(store)
     attachments = _build_attachments(store)
     encryption = _build_encryption(store, node_repo, content_repo)
-    node_service = NodeService(node_repo, content_repo,
-                               attachments["dir_sync"], encryption)
+    node_service = NodeService(node_repo, content_repo, attachments["dir_sync"], encryption)
     parts = {"store": store, "node_repo": node_repo, "content_repo": content_repo,
              "attachments": attachments, "encryption": encryption}
     fields = _node_fields(node_repo, content_repo, node_service, attachments)
     fields.update(_side_fields(dict(parts, node_service=node_service)))
+    fields["move_undo"] = MoveUndoService(
+        fields["node_batch"], fields["attachments_ops"], fields["attachments_refs"])
     fields["history"] = _build_history(content_repo, node_repo, fields["settings"])
     node_service.history = fields["history"]      # 挂载而非加构造参数（参数红线）
     fields.update(_build_ai({"deps": fields, "store": store}))
     return Services(**fields)
 
-
 def _build_history(content_repo, node_repo, settings_service):
     """历史服务只读 settings，不反向依赖 SettingsService 类型（R3 service 互引禁令）。"""
-    service = NodeHistoryService(
-        NodeHistoryStore(data_path("history_dir")), content_repo,
-        lambda: settings_service.read()["settings"])
+    service = NodeHistoryService(NodeHistoryStore(data_path("history_dir")), content_repo,
+                                 lambda: settings_service.read()["settings"])
     service.nodes = node_repo
     # 节点转加密时抹掉加密前的明文历史，避免旧版本把用户刚加密的内容留在盘上
     subscribe("node:updated", service.guard)

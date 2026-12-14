@@ -156,9 +156,10 @@
 }
 
 /* ---- 控件状态：hover / focus-visible / active ---- */
+/* 分段（互动时长 / 替换·插入）的 focus 环在 settings.css 里统一内缩，
+   这里不再重复给 offset:2 —— 那条会被轨道的 overflow:hidden 切掉。 */
 .settings .set-pane[data-pane="pet"] .switch:focus-visible,
 .settings .set-pane[data-pane="pet"] .stepper button:focus-visible,
-.settings .set-pane[data-pane="pet"] .seg button:focus-visible,
 .settings .set-pane[data-pane="pet"] .btn:focus-visible,
 .settings .set-pane[data-pane="pet"] .petset-range:focus-visible {
   outline: var(--focus-ring);
@@ -173,10 +174,14 @@
               background var(--dur-fast) var(--ease-std);
 }
 
-/* 步进按钮与数值同一 32px 行高，数字等宽对齐 */
+/* 步进按钮与数值同一 32px 行高，数字等宽对齐。
+   按下给一次同款回弹（和开关 .97 同口径）：连点 ± 时手感一致，不再只有换色。 */
 .settings .set-pane[data-pane="pet"] .stepper button {
   width: 32px;
   height: 32px;
+  transition: background var(--dur-fast) var(--ease-std),
+              color var(--dur-fast) var(--ease-std),
+              transform var(--dur-fast) var(--ease-std);
 }
 .settings .set-pane[data-pane="pet"] .stepper span {
   min-width: 44px;
@@ -187,6 +192,7 @@
 .settings .set-pane[data-pane="pet"] .stepper button:active {
   background: var(--accent-soft);
   color: var(--accent);
+  transform: scale(.94);
 }
 
 /* ---- 滑块：连续范围值（尺寸 / 音量）----
@@ -254,17 +260,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 分段控件在行内与标签垂直居中（抹掉通用的 margin-top:8px）；
-   选中态靠表面 + 文字色，不再叠一层阴影 */
+/* 分段控件在行内与标签垂直居中（抹掉通用的 margin-top:8px）。
+   底片 / 滑动 / 焦点环全在 settings.css 的 .seg 里，这里只解决本页的行内对齐。 */
 .settings .set-pane[data-pane="pet"] .set-look-ctl .seg {
   margin-top: 0;
 }
-.settings .set-pane[data-pane="pet"] .seg button {
+
+/* 面板里的按钮（试听 / 花瓣恢复默认 / 恢复默认）：补上过渡与按下回弹，
+   原来只有瞬时换色，和上面开关、步进的按动手感不统一 */
+.settings .set-pane[data-pane="pet"] .btn {
   transition: background var(--dur-fast) var(--ease-std),
-              color var(--dur-fast) var(--ease-std);
+              border-color var(--dur-fast) var(--ease-std),
+              color var(--dur-fast) var(--ease-std),
+              transform var(--dur-fast) var(--ease-std);
 }
-.settings .set-pane[data-pane="pet"] .seg button.on {
-  box-shadow: none;
+.settings .set-pane[data-pane="pet"] .btn:active:not(:disabled) {
+  transform: scale(.97);
 }
 
 /* 试听按钮：比通用 .btn 小一号，音量拖到 0 时置灰（已静音，试听无意义） */

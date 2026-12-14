@@ -178,18 +178,62 @@
   gap: 12px;
 }
 
-/* ---- 主题分段控件 ---- */
+/* ---- 分段控件：一条轨道 + 一块跟着滑的底片 ----
+   动作照抄主界面标题栏的「编辑/预览」开关（content.css 的 .mode-toggle）：
+   只动 translate，全程走合成层；240ms 上那条 snap 曲线先冲过去再收回来
+   —— 过冲得先有空间再收，200ms 塞不下这段尾巴，故比 --dur-base 多 40ms。
+   底片宽度按格数均分（--seg-n），落在第几格看 .on 长在第几个按钮（--seg-i）；
+   两者都由 :has() 从 DOM 自己读，JS 不用记下标，也不会跟 .on 的两处写入口失同步。
+   前提是同一条 seg 里各格等宽 —— 厂里只「短/中/长」与「替换/插入」两种，
+   字数相同、内边距同一套，天然等宽。 */
 .seg {
+  --seg-n: 2;
+  --seg-i: 0;
+  --seg-slide: 240ms;
+  --seg-snap: cubic-bezier(.34, 1.56, .64, 1);
+  position: relative;
   display: inline-flex;
-  gap: 2px;
+  gap: 0;
   margin-top: 8px;
-  padding: 2px;
+  padding: 3px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;
+  overflow: hidden;              /* 外圈那 1px 边框由它裁掉，底片过冲也留在轨道内 */
+  isolation: isolate;
 }
 
+/* 底片只是背景：压在文字下面，也不接点击 */
+.seg::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-n));
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+  translate: calc(var(--seg-i) * 100%) 0;
+  transition: translate var(--seg-slide) var(--seg-snap);
+  pointer-events: none;
+}
+
+/* 格数：多一格就把 --seg-n 抬一档（现在最多用到 3 格，多留两档不写死） */
+.seg:has(button:nth-of-type(3)) { --seg-n: 3; }
+.seg:has(button:nth-of-type(4)) { --seg-n: 4; }
+.seg:has(button:nth-of-type(5)) { --seg-n: 5; }
+
+/* 格位：哪一格带 .on，底片就滑到哪一格。位移是底片自身宽度的整数倍，即整格 */
+.seg:has(button:nth-of-type(1).on) { --seg-i: 0; }
+.seg:has(button:nth-of-type(2).on) { --seg-i: 1; }
+.seg:has(button:nth-of-type(3).on) { --seg-i: 2; }
+.seg:has(button:nth-of-type(4).on) { --seg-i: 3; }
+.seg:has(button:nth-of-type(5).on) { --seg-i: 4; }
+
 .seg button {
+  position: relative;
+  z-index: var(--z-inner);       /* 压在底片之上，点击才落在按钮上 */
   padding: 4px 14px;
   border: none;
   background: none;
@@ -197,17 +241,23 @@
   font-size: 12px;
   color: var(--muted);
   cursor: pointer;
+  transition: color var(--dur-base) var(--ease-std);
 }
 
 .seg button:hover {
   color: var(--text);
 }
 
+/* 选中态只留文字：底色交给底片，原来那块灰底连同阴影一起撤掉 */
 .seg button.on {
-  background: var(--panel);
   color: var(--text);
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+/* 容器的 overflow:hidden 会把外扩的焦点环切掉，这一处改成内缩 */
+.seg button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 /* ---- 外观页：左侧「标题 + 一行说明」、右侧控件，四组同一条对齐基准 ----

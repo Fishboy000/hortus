@@ -161,6 +161,9 @@ const G = {
   },
   attachview: { reload: () => {} },
   editView: { renderPreview: () => {} },
+  // 首屏骨架屏只管观感，不参与这批断言：给它一套什么都不做的桩，
+  // 让 reload 走到真实列表逻辑（consume 恒 false = 当成「骨架没上过」）。
+  trashskel: { schedule() {}, clear() {}, consume: () => false, fadeIn() {} },
 };
 
 const refs = {};

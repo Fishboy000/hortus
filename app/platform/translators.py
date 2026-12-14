@@ -54,6 +54,10 @@ _COOLDOWN_UNTIL = 0.0
 _COOLDOWN_ROUND = 0
 _DISABLED = False
 _FAIL_LOCK = threading.Lock()
+# 网络抖动时同一句失败能连续刷几十行，日志里全是它，真正要看的东西被埋掉。
+# 只做减法：30 秒内第二次起降到 debug，不影响冷却与恢复的判定。
+FAIL_LOG_GAP = 30.0
+_LAST_FAIL_LOG = 0.0
 
 def ensure_translate_js() -> Path:
     """保证本地 translate.js 存在；缺失则从 npm 镜像拉取并解出入口文件。"""
@@ -149,6 +153,17 @@ def _warming_down() -> float:
         return max(0.0, _COOLDOWN_UNTIL - time.monotonic())
 
 
+def _log_failure(exc: object) -> None:
+    """失败日志按 30 秒一档收口：同一段时间内的重复失败降级到 debug。"""
+    global _LAST_FAIL_LOG
+    now = time.monotonic()
+    if now - _LAST_FAIL_LOG < FAIL_LOG_GAP:
+        logger.debug("翻译请求失败（紧随上一条）：%s", exc)
+        return
+    _LAST_FAIL_LOG = now
+    logger.info("翻译请求失败：%s", exc)
+
+
 def _note_failure() -> None:
     global _FAILS, _COOLDOWN_UNTIL, _COOLDOWN_ROUND, _DISABLED
     with _FAIL_LOCK:
@@ -197,7 +212,7 @@ def _fetch(url: str, method: str, body: str, headers: dict) -> tuple[int, str]:
         return exc.code, text
     except Exception as exc:                              # noqa: BLE001 - 网络失败交给页面兜底
         _note_failure()
-        logger.info("翻译请求失败：%s", exc)
+        _log_failure(exc)
         return 0, str(exc)
 
 

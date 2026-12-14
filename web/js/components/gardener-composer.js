@@ -51,7 +51,7 @@ function toolsHtml() {
     +     '</button>'
     +   '</div>'
     +   '<div class="gd-bar-right">'
-    +     `<button type="button" class="gd-bar-icon" id="gdMicBtn" title="语音输入（接口已预留）">${G.icons.html('mic', 18)}</button>`
+    +     `<button type="button" class="gd-bar-icon" id="gdMicBtn" title="语音输入（未接入）">${G.icons.html('mic', 18)}</button>`
     +     `<button type="button" class="gd-bar-send" id="gdSend" title="发送">${G.icons.html('arrow-up', 18)}</button>`
     +   '</div>'
     + '</div>';

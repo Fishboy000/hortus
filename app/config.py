@@ -18,9 +18,10 @@ def _app_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
-ROOT = _app_root()                                      # 可写根（data / logs / backups）
+APP_ROOT = _app_root()                                  # 源码/资源根：源码模式为 garden_v2/
+ROOT = Path(os.environ.get("GARDEN_HOME") or APP_ROOT)  # 可写根：data / logs / backups
 RESOURCE_ROOT = (Path(getattr(sys, "_MEIPASS", ROOT))
-                 if getattr(sys, "frozen", False) else ROOT)  # 只读资源根（web）
+                 if getattr(sys, "frozen", False) else APP_ROOT)  # 只读资源根（web）
 
 
 def env_path(name: str, default: str) -> Path:
@@ -135,8 +136,9 @@ CONFIG: dict = {
     # 手动备份（核心备份 zip）落点与保留份数。目录里是真实笔记，不进 git。
     "backups_dir": ROOT / "backups",
     "backup_keep_manual": 20,
-    # 全量带着 17GB 附件，每份都一样大，只留最近两份；增量很小，多留。
-    "backup_keep_full": 2,
+    # 全量带着 17GB 附件，每份都一样大：只留最新一份，旧包在写完新包后删掉。
+    # 曾留两份，实测盘上堆着一份 12-05 的旧全量（15.5 GiB），占掉 C 盘一半余量。
+    "backup_keep_full": 1,
     "backup_keep_incr": 10,
     # 全量 / 增量的还原落点：每份备份还原成 restore/<备份名>/，不覆盖现用数据，
     # 也不写 legacy 附件目录（那边只读）。目录是运行时产物，不进 git。

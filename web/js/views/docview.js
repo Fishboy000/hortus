@@ -9,12 +9,13 @@ window.Garden = window.Garden || {};
 
 const { esc } = G.ui;
 
-function render(bodyEl, node, text, onWrite) {
+function render(bodyEl, node, text, onWrite, onTask) {
   const kids = node && node.children ? node.children.length : 0;
   if (text) {
     bodyEl.innerHTML = `<div class="md">${G.markdown.renderMarkdown(text)}</div>`
       + (kids ? kidsStrip(node) : '');
     bindKidsStrip(bodyEl);
+    bindTasks(bodyEl, onTask);
     return;
   }
   if (node && kids) {
@@ -74,6 +75,46 @@ function bindKidsStrip(host) {
     body.hidden = !body.hidden;
     head.textContent = head.textContent.replace(body.hidden ? '▾' : '▸', body.hidden ? '▸' : '▾');
   });
+}
+
+/* 任务项的勾选框：预览态里点一下就能改正文源码（[ ] ↔ [x]），再走编辑器同一条防抖保存。
+   行号来自 markdown.js 写下的 data-line（原文行号，代码块已补齐），docview 不自己数行。
+
+   role / tabindex 只在这一层加：同一份 markdown HTML 在文件预览页、AI 气泡里都是只读的，
+   那些地方不该冒出能 Tab 停住的假复选框。事件挂在本次新生成的 .md 上，重画即换新，不累积。 */
+function bindTasks(host, onTask) {
+  if (typeof onTask !== 'function') return;
+  const md = host.querySelector('.md');
+  if (!md) return;
+  md.querySelectorAll('.tbox[data-line]').forEach((box) => {
+    box.classList.add('live');
+    box.tabIndex = 0;
+    box.setAttribute('role', 'checkbox');
+    box.setAttribute('aria-checked', box.classList.contains('on') ? 'true' : 'false');
+  });
+  md.addEventListener('click', (event) => {
+    const box = event.target.closest('.tbox[data-line]');
+    if (!box) return;
+    event.preventDefault();
+    event.stopPropagation();           // 别让正文的取消选择 / 双击进下一层顺手接走
+    flip(box, onTask);
+  });
+  md.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const box = event.target.closest('.tbox[data-line]');
+    if (!box) return;
+    event.preventDefault();
+    flip(box, onTask);
+  });
+}
+
+function flip(box, onTask) {
+  const line = Number(box.dataset.line);
+  if (!Number.isInteger(line)) return;
+  const done = onTask(line);
+  if (typeof done !== 'boolean') return;   // 源码对不上：这次点不动，别假装勾上了
+  box.classList.toggle('on', done);
+  box.setAttribute('aria-checked', done ? 'true' : 'false');
 }
 
 G.docview = { render };

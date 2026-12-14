@@ -65,7 +65,7 @@ function colorRow() {
   return { row, note, inputs, wraps };
 }
 
-function rangeRow(id, label, hint) {
+function rangeRow(id, label, hint, span) {
   const row = el('div', 'wlb-range');
   const head = el('div', 'wlb-range-head');
   const title = el('label', 'wlb-label', label);
@@ -76,9 +76,10 @@ function rangeRow(id, label, hint) {
   const input = el('input', '');
   input.type = 'range';
   input.id = id;
-  input.min = '0';
-  input.max = '100';
-  input.step = '1';
+  const [min, max, step] = span || [0, 100, 1];
+  input.min = String(min);
+  input.max = String(max);
+  input.step = String(step);
   row.append(head, input, el('div', 'wlb-hint', hint));
   return { row, input, output: value };
 }
@@ -99,7 +100,7 @@ function save() {
   controls.enabled.setAttribute('aria-checked', String(settings.enabled));
   controls.enabled.title = settings.enabled ? '关闭欢迎页背景' : '开启欢迎页背景';
   for (const input of [controls.plant, ...Object.values(controls.colors),
-    controls.size.input, controls.softness.input, controls.wind.input]) {
+    controls.leaf.input, controls.size.input, controls.softness.input, controls.wind.input]) {
     input.disabled = !settings.enabled;
   }
   if (G.welcomeLight) G.welcomeLight.refresh();
@@ -141,7 +142,8 @@ function sync() {
   controls.colorNote.textContent = dark
     ? '底色跟随软件主题，不单独设置'
     : '底色跟随软件主题；浅色只有枝叶投影，没有窗光';
-  const values = [[controls.size, settings.windowSize], [controls.softness, settings.softness], [controls.wind, settings.wind]];
+  const values = [[controls.leaf, settings.leafSize], [controls.size, settings.windowSize],
+    [controls.softness, settings.softness], [controls.wind, settings.wind]];
   for (const [control, value] of values) {
     control.input.value = Math.round(value * 100);
     control.output.textContent = `${control.input.value}%`;
@@ -153,6 +155,7 @@ function bind() {
   controls.enabled.addEventListener('click', () => change('enabled', !prefs.get().enabled));
   controls.plant.addEventListener('change', () => change('plant', controls.plant.value));
   for (const input of Object.values(controls.colors)) input.addEventListener('input', () => colorChange(input));
+  controls.leaf.input.addEventListener('input', () => rangeChange(controls.leaf.input, controls.leaf.output, 'leafSize'));
   controls.size.input.addEventListener('input', () => rangeChange(controls.size.input, controls.size.output, 'windowSize'));
   controls.softness.input.addEventListener('input', () => rangeChange(controls.softness.input, controls.softness.output, 'softness'));
   controls.wind.input.addEventListener('input', () => rangeChange(controls.wind.input, controls.wind.output, 'wind'));
@@ -182,12 +185,13 @@ function open(callback) {
   const enabled = switchRow();
   const plant = selectRow();
   const color = colorRow();
+  const leaf = rangeRow('wlbLeafSize', '叶片大小', '调整叶片长度，枝干与窗光不跟着变', [50, 200, 5]);
   const size = rangeRow('wlbLightSize', '光影尺寸', '调整窗光与枝叶投影的范围');
   const softness = rangeRow('wlbSoftness', '柔和度', '调整叶片边缘、阴影与窗光的柔化程度');
   const wind = rangeRow('wlbWind', '风', '调整枝叶摆动与鼠标掠过时的响应');
   controls = { enabled: enabled.button, plant: plant.select, colors: color.inputs,
-    colorWraps: color.wraps, colorNote: color.note, size, softness, wind };
-  body.append(enabled.row, plant.row, color.row, color.note, size.row, softness.row, wind.row);
+    colorWraps: color.wraps, colorNote: color.note, leaf, size, softness, wind };
+  body.append(enabled.row, plant.row, color.row, color.note, leaf.row, size.row, softness.row, wind.row);
   document.body.appendChild(mask);
   bind();
   sync();

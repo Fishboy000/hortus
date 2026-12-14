@@ -88,6 +88,10 @@ function setSize(n) {
   if (next === (Number(cur().size) || 100)) return done('尺寸还是 ' + next + '%');
   return save({ size: next }, '尺寸调到 ' + next + '%');
 }
+/* 「变到最大 / 调到最小」是绝对目标，不是再大一点：走精确 setSize，
+   不要复用 bigger / smaller（那两个一次只挪 10%）。 */
+function maxSize() { return setSize(150); }
+function minSize() { return setSize(50); }
 
 /* ---------------- 回原位 ----------------
    走 pet-react.toIdle(false)：清计时器 → curState=idle → phase=none →
@@ -121,7 +125,8 @@ function corner() {
    执行逻辑仍然只有一份，这里只是别名，别往里加新行为。 */
 const CANON = {
   quiet: '安静点', loud: '开开音效', still: '别动了', lively: '动起来',
-  hide: '藏起来', show: '出来吧', bigger: '变大一点', smaller: '缩小一点', corner: '回原位',
+  hide: '藏起来', show: '出来吧', bigger: '变大一点', smaller: '缩小一点',
+  max: '最大', min: '最小', corner: '回原位',
 };
 const MAP = {
   安静点: quiet, 安静一点: quiet, 小声点: quiet, 别出声: quiet, 别响了: quiet,
@@ -137,7 +142,11 @@ const MAP = {
 
   变大一点: bigger, 大一点: bigger, 变大: bigger, 放大: bigger,
   长大一点: bigger, 长胖点: bigger,
+  最大: maxSize, 最大号: maxSize, 最大尺寸: maxSize, 放到最大: maxSize,
+  调到最大: maxSize, 变到最大: maxSize, 改到最大: maxSize, 撑到最大: maxSize,
   缩小一点: smaller, 小一点: smaller, 缩小: smaller, 变小: smaller,
+  最小: minSize, 最小号: minSize, 最小尺寸: minSize, 放到最小: minSize,
+  调到最小: minSize, 变到最小: minSize, 改到最小: minSize, 缩到最小: minSize,
 
   回原位: corner, 回到原位: corner, 回角落: corner, 回到角落: corner,
   回老地方: corner, 回到老地方: corner, 回待机位: corner, 回到待机位: corner,

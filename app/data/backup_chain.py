@@ -66,6 +66,64 @@ def require_sources(plan: dict) -> None:
                                  f"（如 {_head(missing)}），无法完整还原{detail}")
 
 
+def bases_map(backups_dir: Path) -> dict[str, str]:
+    """{包名: 基点名}。全量给空串；清单读不出来或文件名认不出的包不在表里。"""
+    out: dict[str, str] = {}
+    root = Path(backups_dir)
+    if not root.is_dir():
+        return out
+    for path in root.glob("*.zip"):
+        if not path.is_file() or parse_name(path.stem)[0] not in FOLDER_KINDS:
+            continue
+        try:
+            manifest = _manifest(path)
+        except AppError:
+            continue
+        base = manifest.get("base")
+        out[path.name] = base if isinstance(base, str) else ""
+    return out
+
+
+def _children_map(backups_dir: Path) -> tuple[dict[str, list[str]], dict[str, str]]:
+    bases = bases_map(backups_dir)
+    children: dict[str, list[str]] = {}
+    for child, base in bases.items():
+        if base:
+            children.setdefault(base, []).append(child)
+    return children, bases
+
+
+def _descend(children: dict[str, list[str]], name: str) -> set[str]:
+    """直接或间接依赖 `name` 的包名集合。"""
+    seen, stack = set(), list(children.get(name, []))
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        stack.extend(children.get(cur, []))
+    seen.discard(name)
+    return seen
+
+
+def chain_index(backups_dir: Path) -> dict[str, dict]:
+    """每份包在链上的位置：{名字: {base, dependents}}。
+
+    `dependents` 是直接或间接依赖它的包数（不含自己）：删除入口与列表展示共用
+    这一份口径，避免「界面说 2 份、后端拦 3 份」。
+    """
+    children, bases = _children_map(backups_dir)
+    return {name: {"base": base, "dependents": len(_descend(children, name))}
+            for name, base in bases.items()}
+
+
+def descendants(backups_dir: Path, name: str) -> list[str]:
+    """直接或间接依赖 `name` 的包名，最新的在前——删链只能从最新往回删。"""
+    children, _bases = _children_map(backups_dir)
+    return sorted(_descend(children, name),
+                  key=lambda n: parse_name(Path(n).stem)[1:], reverse=True)
+
+
 def _head(rels: list) -> str:
     return "、".join(rels[:3])
 

@@ -278,6 +278,21 @@ WRITABLE = {
 }
 
 
+def _brief(value, limit: int = 40) -> str:
+    """日志里只留个样子：对象打子键名，长串截断。
+
+    理由：`browser_plugins` 这类嵌套设置整包打出来有 200 多字符，
+    一次保存一行，长年累月把日志刷满，真出事时反而不好翻。
+    """
+    if isinstance(value, dict):
+        keys = list(value)[:4]
+        return "<dict %s>" % "/".join(str(k) for k in keys)
+    if isinstance(value, (list, tuple)):
+        return "<%s %d 项>" % (type(value).__name__, len(value))
+    text = str(value)
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
 class SettingsService:
     def __init__(self, store: SettingsStore):
         self.store = store
@@ -301,5 +316,5 @@ class SettingsService:
             raise invalid_arg(f"不支持写入这些设置项：{'、'.join(unknown)}")
         clean = {key: WRITABLE[key](value) for key, value in patch.items()}
         self.store.write(clean)
-        logger.info("设置已更新：%s", "、".join(f"{k}={v}" for k, v in clean.items()))
+        logger.info("设置已更新：%s", "、".join(f"{k}={_brief(v)}" for k, v in clean.items()))
         return {"updated": sorted(clean), **self.read()}

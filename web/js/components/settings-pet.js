@@ -71,14 +71,19 @@ function mkSwitch(getVal, apply) {
   return sw;
 }
 
-/* 分段：互斥短选项 */
+/* 分段：互斥短选项。选中块由一条轨道上的底片跟着滑（settings.css 的 .seg），
+   底片只认哪个按钮带 .on —— 所以点击先把 .on 就地翻过去，不等写库回来的那一次
+   refresh，否则手指已经落下、底片还在原地等着（IPC 往返看得见）。 */
 function mkSeg(apply) {
   const box = el('div', 'seg');
   for (const key of ['short', 'normal', 'long']) {
     const btn = el('button', '', LEN_LABEL[key].split('（')[0]);
     btn.type = 'button';
     btn.dataset.len = key;
-    btn.addEventListener('click', () => apply(key));
+    btn.addEventListener('click', () => {
+      for (const b of box.children) b.classList.toggle('on', b === btn);
+      apply(key);
+    });
     box.appendChild(btn);
   }
   return box;

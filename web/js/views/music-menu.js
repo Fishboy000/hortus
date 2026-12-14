@@ -82,7 +82,6 @@ function paintSources(playlists, onPick) {
   /* 来源多时按关键词过滤；「整个曲库」常驻第一行，搜索只管歌单。
      currentId 每次重画都现取：桌宠在面板开着时换来源，也要跟着高亮。 */
   function render(query) {
-    const currentId = (P() && P().source) ? P().source().id : '';
     box.innerHTML = '';
     box.appendChild(sourceBtn('整个曲库', ''));
     const q = String(query || '').trim().toLowerCase();
@@ -98,12 +97,7 @@ function paintSources(playlists, onPick) {
       empty.textContent = '没有匹配的歌单';
       box.appendChild(empty);
     }
-    let on = null;
-    box.querySelectorAll('.mcard-source').forEach(function (b) {
-      if (b.dataset.src === currentId) { b.classList.add('on'); on = b; }
-    });
-    if (!on && !q) box.querySelector('.mcard-source').classList.add('on');   // 来源被删时回落到整个曲库
-    if (on) on.scrollIntoView({ block: 'nearest' });
+    markCurrent(box, search, !q, q);
   }
 
   render('');
@@ -120,6 +114,26 @@ function paintSources(playlists, onPick) {
     onPick(btn.dataset.src, btn.querySelector('.mcard-src-name').textContent);
   };
   panel._repaintSources = function (query) { render(query); };
+  panel._markCurrent = function () { markCurrent(box, search, false); };
+}
+
+/* 播放器每秒会推好几次快照（timeupdate）。这里只改选中态，不重建按钮：
+   重建会把用户正按着的节点换掉，mousedown/up 跨过一次 timeupdate 就
+   永远等不到 click（「曲库点不了」就是这么来的）。 */
+function markCurrent(box, search, scroll, query) {
+  const currentId = (P() && P().source) ? P().source().id : '';
+  const q = String(query === undefined ? (search ? search.value : '') : query).trim().toLowerCase();
+  let on = null;
+  box.querySelectorAll('.mcard-source').forEach(function (b) {
+    const hit = b.dataset.src === currentId;
+    b.classList.toggle('on', hit);
+    if (hit) on = b;
+  });
+  if (!on && !q) {
+    const first = box.querySelector('.mcard-source');
+    if (first) first.classList.add('on');   // 来源被删时回落到整个曲库
+  }
+  if (on && scroll) on.scrollIntoView({ block: 'nearest' });
 }
 
 function bind(onPick) {
@@ -211,18 +225,36 @@ function open(anchor, onPick) {
     (P() && P().source) ? P().source().name : '整个曲库';
   paintModes();
   bind(onPick);
-  /* 播放器是状态的唯一出口：桌宠改模式 / 换来源时也得重画面板，
-     不能只在打开面板和自己点分段时画一次。 */
-  if (P() && P().subscribe) {
-    unsubPlayer = P().subscribe(function () {
-      if (!panel) return;
+  unsubPlayer = watchPlayer(box);
+}
+
+/* 播放器是状态的唯一出口：桌宠改模式 / 换来源时也得重画面板。
+   但 timeupdate 每秒会推好几次快照，只有模式或来源真的变了才重画；
+   来源切换只改选中态，不重建按钮（否则正按着的节点会被换掉）。 */
+function watchPlayer(box) {
+  if (!P() || !P().subscribe) return null;
+  let lastMode = P().mode ? P().mode() : '';
+  const firstSource = P().source ? P().source() : { id: '', name: '整个曲库' };
+  let lastSourceId = firstSource.id;
+  let lastSourceName = firstSource.name;
+  return P().subscribe(function () {
+    if (!panel) return;
+    const mode = (P() && P().mode) ? P().mode() : '';
+    if (mode !== lastMode) {
+      lastMode = mode;
       paintModes();
+    }
+    const source = (P() && P().source) ? P().source() : { id: '', name: '整个曲库' };
+    if (source.id !== lastSourceId) {
+      lastSourceId = source.id;
+      if (panel._markCurrent) panel._markCurrent();
+    }
+    if (source.name !== lastSourceName) {
+      lastSourceName = source.name;
       const label = box.querySelector('.mcard-src-trigger .mcard-src-name');
-      if (label) label.textContent = (P() && P().source) ? P().source().name : '整个曲库';
-      const search = box.querySelector('.mcard-src-search');
-      if (panel._repaintSources) panel._repaintSources(search ? search.value : '');
-    });
-  }
+      if (label) label.textContent = source.name;
+    }
+  });
 }
 
 G.musicMenu = { open: open, close: close, isOpen: function () { return !!panel; } };

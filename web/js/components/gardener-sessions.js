@@ -29,7 +29,7 @@ function barHtml() {
   return '<div class="gd-sessions" id="gdSessions">'
     + '<div class="gd-sess-tabs" id="gdSessTabs" role="tablist" aria-label="对话标签"></div>'
     + `<button class="gd-sess-add" id="gdSessAdd" type="button" title="新开一段对话">${G.icons.html('plus', 14)}</button>`
-    + `<button class="gd-sess-list" id="gdSessListBtn" type="button" title="全部对话：搜索 / 改名 / 归档">${G.icons.html('list', 14)}<span class="gd-sess-badge" id="gdSessArchBadge" hidden>0</span></button>`
+    + `<button class="gd-sess-list" id="gdSessListBtn" type="button" title="全部对话">${G.icons.html('list', 14)}<span class="gd-sess-badge" id="gdSessArchBadge" hidden>0</span></button>`
     + '</div>';
 }
 

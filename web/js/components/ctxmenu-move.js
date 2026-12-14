@@ -38,12 +38,14 @@ function open(node, handlers) {
 }
 
 function submitNode(node, pickId, close, handlers) {
-  api.move(node.id, pickId).then((res) => {
-    if (!res) return;
-    close();
-    toast(pickId === null ? '已移动到根目录' : '已移动');
-    if (handlers && handlers.onMoved) handlers.onMoved(pickId);
-  });
+  const where = pickId === null ? '根目录' : `「${nameOf(pickId)}」`;
+  // 单条右键也走 movecommit：它负责重拉树 + 重画 + 撤销气泡，别再直调 api.move
+  G.movecommit.run([node.id], pickId, undefined, `已把「${node.name}」移到${where}`)
+    .then((ok) => {
+      if (!ok) return;
+      close();
+      if (handlers && handlers.onMoved) handlers.onMoved(pickId);
+    });
 }
 
 /* ---------------- 多选 ---------------- */
@@ -107,7 +109,9 @@ function submitAttachment(item, pickId, close, fromNodeId) {
     // 树结构没变（只换了归属）：刷徽标 + 重画附件组 + 附件总览
     await G.appdata.refreshAttachmentCounts();
     if (G.attachview && G.attachview.reload) G.attachview.reload();   // 正文那块也得少一张
-    toast(`已把「${item.name || '附件'}」移到「${nameOf(pickId)}」`);
+    const message = `已把「${item.name || '附件'}」移到「${nameOf(pickId)}」`;
+    if (G.moveundo) G.moveundo.notify(message);
+    else toast(message);
     // 撞名被拒时 api 层已 toast，对话框不关，用户可以直接改选别的节点
   }).catch(() => {});
 }
@@ -131,17 +135,19 @@ function openAttachments(items, fromNodeId) {
 
 async function submitAttachments(list, pickId, close, fromNodeId) {
   if (close) close();
-  let done = 0;
-  for (const item of list) {
-    const res = await api.attachmentsMove(item.id, pickId, 'relocate', fromNodeId).catch(() => null);
-    if (res) done += 1;
+  const items = list.map((item) => ({
+    id: item.id, node_id: pickId, mode: 'relocate', from_node_id: fromNodeId,
+  }));
+  const res = await api.attachmentsMoveMany(items).catch(() => null);
+  if (!res || !(res.moved || []).length) {
+    return toast('一个也没搬动，请看控制台');
   }
-  if (!done) return toast('一个也没搬动，请看控制台');
   if (G.attmulti) G.attmulti.clear();
   if (G.attachpanel && G.attachpanel.refreshAll) G.attachpanel.refreshAll();
   if (G.attachinline && G.attachinline.refresh) G.attachinline.refresh();
-  const miss = done < list.length ? `，${list.length - done} 个没搬动` : '';
-  toast(`已把 ${done} 个附件移到「${nameOf(pickId)}」${miss}`);
+  const message = `已把 ${res.moved.length} 个附件移到「${nameOf(pickId)}」`;
+  if (G.moveundo) G.moveundo.notify(message);
+  else toast(message);
 }
 
 /* ---------------- 一键「移动到该节点下」 ---------------- */

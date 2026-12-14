@@ -5,18 +5,30 @@
    层级：--z-login(300) —— 高于 --z-toast(100) / --z-scope(90) / --z-menu(95) /
    --z-lightbox(110)；档位表见 tokens.css 的「层级阶梯」。
    代价是登录期间 #rz 缩放热区（60）被盖住；窗口拖动由本层自己的标题条负责，
-   登录完成后门禁整体移除，缩放热区照旧。 */
+   登录完成后门禁整体移除，缩放热区照旧。
+
+   —— 视觉口径（两条，改之前先读）——
+   1. 壁纸会换，所以卡片不能靠「固定深色底」压场。压暗靠 .lg-card::before：
+      一块与卡片同尺寸同圆角的暗块，blur(46px) 往外化开。同形才能让边界没有台阶，
+      换成 box-shadow 会立刻露边——阴影只能画在卡外，边缘必然有「从 0 跳到有暗」。
+   2. 参数分三档，由 JS 量出壁纸亮度后挂 data-wall-tone 选择：
+      亮壁纸加重遮罩，暗壁纸反过来靠 1px 亮边 + 微白卡面定形。
+      两头靠相反的手段，所以别把档位参数想成「同一个值的缩放」。 */
 
 .lg {
-  --lg-accent: #8f83f8;
-  --lg-accent-2: #6c5ce7;
-  --lg-text: #f5f6fa;
-  --lg-muted: rgba(245, 246, 250, .62);
-  --lg-faint: rgba(245, 246, 250, .42);
-  --lg-line: rgba(255, 255, 255, .14);
-  --lg-card: rgba(18, 20, 28, .55);
-  --lg-glow: 108, 92, 231;
-  --lg-focus: 143, 131, 248;
+  /* 细线专用色：只出现在锁章描边和输入框聚焦边两处。
+     比强调色本身柔一档，铺到 1px 上才不会发艳。 */
+  --lg-wire: 150, 143, 250;
+
+  --lg-text: #f6f4ef;
+  --lg-muted: rgba(246, 244, 239, .56);
+  --lg-faint: rgba(246, 244, 239, .42);
+
+  /* 壁纸适配四件套 —— 默认按中等亮度，JS 量完会换成对应档 */
+  --mask: .46;                    /* ::before 暗块浓度 */
+  --edge: .09;                    /* 卡片 1px 轮廓亮度 */
+  --sat: .82;                     /* 磨砂去色，压壁纸彩度透上来 */
+  --card: rgba(9, 13, 15, .10);   /* 卡面自身底色 */
 
   position: fixed;
   inset: 0;
@@ -29,19 +41,33 @@
   transition: opacity .28s ease, transform .28s ease;
 }
 
-/* 登录层始终是深色玻璃，直接取深色档的强调色 */
-html[data-accent="cyan"] .lg {
-  --lg-accent: #4fd1c5;
-  --lg-accent-2: #0a6f7a;
-  --lg-glow: 79, 209, 197;
-  --lg-focus: 79, 209, 197;
+/* 登录层始终是深色玻璃，直接取深色档的细线色 */
+html[data-accent="cyan"] .lg { --lg-wire: 140, 220, 205; }
+html[data-accent="gold"] .lg { --lg-wire: 235, 205, 130; }
+
+/* ---- 按壁纸亮度换档（data-wall-tone 由 login-gate.js 的 toneFromUri 挂上）----
+   亮：遮罩压到 .62、卡面压深、整幅 scrim 再加重一档，否则白字在亮底上永远不够；
+   暗：遮罩退回 .26、轮廓提到 .15，卡面改用微白 —— 在本来就黑的背景上再加黑，
+       卡片只会比壁纸更黑，等于消失。 */
+.lg[data-wall-tone="light"] {
+  --mask: .62;
+  --edge: .07;
+  --sat: .70;
+  --card: rgba(9, 13, 15, .19);
 }
 
-html[data-accent="gold"] .lg {
-  --lg-accent: #f0c860;
-  --lg-accent-2: #8a5a00;
-  --lg-glow: 240, 200, 96;
-  --lg-focus: 240, 200, 96;
+.lg[data-wall-tone="mid"] {
+  --mask: .46;
+  --edge: .09;
+  --sat: .80;
+  --card: rgba(9, 13, 15, .10);
+}
+
+.lg[data-wall-tone="dark"] {
+  --mask: .26;
+  --edge: .15;
+  --sat: .92;
+  --card: rgba(255, 255, 255, .05);
 }
 
 .lg.out {
@@ -115,12 +141,19 @@ html[data-locked] body { overflow: hidden; }
 
 .lg-photo.on { opacity: 1; }
 
+/* 纯暗角，不再压整幅亮度：卡片压哪儿，哪儿的亮度由卡片的 ::before 接管 */
 .lg-scrim {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(1100px 640px at 72% 18%, rgba(255, 255, 255, .10), transparent 62%),
-    linear-gradient(180deg, rgba(6, 8, 14, .34) 0%, rgba(6, 8, 14, .62) 100%);
+    radial-gradient(92% 78% at 50% 48%, transparent 26%, rgba(3, 8, 6, .30) 86%, rgba(2, 6, 5, .46) 100%),
+    linear-gradient(180deg, rgba(5, 10, 9, .22) 0%, rgba(4, 9, 7, .34) 100%);
+}
+
+.lg[data-wall-tone="light"] .lg-scrim {
+  background:
+    radial-gradient(92% 78% at 50% 48%, transparent 18%, rgba(3, 8, 6, .34) 84%, rgba(2, 6, 5, .50) 100%),
+    linear-gradient(180deg, rgba(5, 10, 9, .30) 0%, rgba(4, 9, 7, .44) 100%);
 }
 
 /* ---- 自绘标题条（仅原生宿主显示窗控） ---- */
@@ -129,18 +162,18 @@ html[data-locked] body { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 42px;
+  height: 40px;
   padding: 0 10px 0 14px;
   color: var(--lg-muted);
-  font-size: 12.5px;
-  letter-spacing: .2px;
+  font-size: 11px;
+  letter-spacing: .1em;
   user-select: none;
 }
 
 .lg-brand { display: flex; align-items: center; gap: 8px; }
 .lg-brand .lg-mark {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: block;
   flex: none;
 }
@@ -149,13 +182,13 @@ html[data-locked] body { overflow: hidden; }
 .lg-wb { display: flex; align-items: center; gap: 2px; }
 .lg-wb[hidden] { display: none; }
 .lg-wb button {
-  width: 34px;
-  height: 26px;
+  width: 32px;
+  height: 24px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: var(--lg-muted);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
 .lg-wb button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
@@ -167,42 +200,84 @@ html[data-locked] body { overflow: hidden; }
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 18px;
 }
 
 .lg-card {
-  width: 372px;
+  position: relative;
+  /* 局部层级：1 给 ::before 的 -1 立一个参照系，只在卡片内部生效，
+     不进 tokens.css 的全局阶梯。名字与数值登记在 tools/_layout_tokens.js::LOCAL_Z。 */
+  --z-lg-card: 1;
+  z-index: var(--z-lg-card);
+  width: 440px;
   max-width: 100%;
-  padding: 30px 30px 20px;
-  border: 1px solid var(--lg-line);
-  border-radius: 20px;
-  background: var(--lg-card);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: 0 28px 70px -24px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .07);
+  padding: 32px 38px 22px;
+  border: 1px solid rgba(255, 255, 255, var(--edge));
+  border-radius: 22px;
+  background:
+    radial-gradient(132% 74% at 50% -6%, rgba(255, 255, 255, .055), transparent 58%),
+    var(--card);
+  backdrop-filter: blur(16px) saturate(var(--sat));
+  -webkit-backdrop-filter: blur(16px) saturate(var(--sat));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .11),
+    0 40px 92px -48px rgba(0, 0, 0, .7);
   text-align: center;
+}
+
+/* 渐变遮罩：同尺寸同圆角的暗块，往外 blur 化开约 70px，
+   边界处内外同浓度，所以看不出「壁纸 → 遮罩」的接缝。 */
+.lg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --z-lg-card-under: -1;
+  z-index: var(--z-lg-card-under);
+  border-radius: inherit;
+  background: rgba(3, 8, 6, var(--mask));
+  filter: blur(46px);
+  pointer-events: none;
 }
 
 .lg-badge {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: 0 auto 14px;
-  border: 1px solid var(--lg-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, .07);
-  color: var(--lg-accent);
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 16px;
+  border: 1px solid rgba(var(--lg-wire), .30);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 26%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 72%);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, .018);
+  color: rgba(var(--lg-wire), .88);
+}
+.lg-badge svg { width: 18px; height: 18px; stroke-width: 1.35; }
+
+.lg-title {
+  margin: 0;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: .14em;
+  text-indent: .14em;             /* 字距会吃掉末字的右边距，补回来才是真居中 */
+  color: #fbf9f4;
 }
 
-.lg-title { font-size: 21px; font-weight: 600; letter-spacing: .5px; }
-.lg-sub { margin-top: 6px; font-size: 12.5px; color: var(--lg-muted); }
+.lg-sub {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  letter-spacing: 0;              /* 中文不加字距 */
+  color: var(--lg-muted);
+}
 
 .lg-label {
   display: block;
-  margin: 22px 0 7px 2px;
+  margin: 20px 0 7px 1px;
   color: var(--lg-faint);
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .06em;
   text-align: left;
 }
 
@@ -211,16 +286,18 @@ html[data-locked] body { overflow: hidden; }
   display: flex;
   align-items: center;
   height: 46px;
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .05);
-  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .065);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18);
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
 
 .lg-field:focus-within {
-  border-color: rgba(var(--lg-focus), .8);
-  background: rgba(255, 255, 255, .09);
-  box-shadow: 0 0 0 3px rgba(var(--lg-focus), .22);
+  border-color: rgba(var(--lg-wire), .58);
+  box-shadow:
+    0 0 0 3px rgba(var(--lg-wire), .10),
+    inset 0 1px 3px rgba(0, 0, 0, .18);
 }
 
 .lg-field.bad {
@@ -228,80 +305,95 @@ html[data-locked] body { overflow: hidden; }
   box-shadow: 0 0 0 3px rgba(255, 99, 99, .2);
 }
 
-.lg-field .lg-ico {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  color: var(--lg-faint);
-  flex: none;
-}
+/* 卡上已经有一个锁章了，框里再来一个就是重复；
+   留着 .lg-ico 的节点只为不改 HTML，回滚时删这一行即可。 */
+.lg-field .lg-ico { display: none; }
 
 .lg-field input {
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0 4px 0 16px;
   border: 0;
   background: transparent;
   color: var(--lg-text);
-  font-size: 14.5px;
-  letter-spacing: 1px;
+  font-size: 14px;
+  letter-spacing: 1.5px;
   outline: none;
 }
 
-.lg-field input::placeholder { color: rgba(255, 255, 255, .34); letter-spacing: 0; }
+.lg-field input::placeholder { color: rgba(246, 244, 239, .32); letter-spacing: .02em; }
 
 .lg-eye {
   flex: none;
-  width: 40px;
+  width: 44px;
   height: 100%;
   border: 0;
   background: transparent;
-  color: var(--lg-faint);
+  color: rgba(246, 244, 239, .32);
   cursor: pointer;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 11px 11px 0;
+  display: grid;
+  place-items: center;
 }
 .lg-eye:hover { color: var(--lg-text); background: rgba(255, 255, 255, .06); }
 
+/* 常态不留 26px 空位：按钮贴着输入框更紧凑，出错时再让位 */
 .lg-err {
-  min-height: 20px;
-  margin-top: 8px;
+  min-height: 0;
+  margin: 0;
   padding: 0 2px;
-  color: #ff9090;
+  color: #ff9c93;
   font-size: 12px;
-  line-height: 20px;
+  line-height: 18px;
   text-align: left;
   overflow-wrap: anywhere;
 }
+.lg-err:not(:empty) { margin-top: 10px; }
 
+/* 暖白瓷按钮：整张卡片只有这一块是亮的，视线自然落上去。
+   不再吃强调色，因为彩色按钮正是原来「满屏一个色」的帮凶之一。 */
 .lg-go {
   position: relative;
   width: 100%;
   height: 46px;
+  margin-top: 16px;
   border: 0;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--lg-accent-2), var(--lg-accent));
-  color: #fff;
-  font-size: 14.5px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #fdfcf9 0%, #ece8df 100%);
+  color: #1c2621;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 2px;
+  letter-spacing: .10em;
+  text-indent: .10em;
   cursor: pointer;
-  box-shadow: 0 12px 28px -14px rgba(var(--lg-glow), .9);
-  transition: filter .18s ease, transform .18s ease;
+  box-shadow:
+    0 14px 30px -16px rgba(0, 0, 0, .95),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(0, 0, 0, .10);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 
-.lg-go:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-.lg-go:active:not(:disabled) { transform: translateY(0); filter: brightness(.96); }
+.lg-go:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 36px -16px rgba(0, 0, 0, .95),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(0, 0, 0, .10);
+}
+.lg-go:active:not(:disabled) { transform: translateY(0); filter: brightness(.97); }
 .lg-go:disabled { opacity: .55; cursor: default; }
 
 .lg-go .lg-spin { display: none; }
+/* 深色 spinner —— 按钮换成浅底之后，原来那圈白线在按钮上是看不见的 */
 .lg-go.busy .lg-spin {
   display: inline-block;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   vertical-align: -3px;
   margin-right: 8px;
-  border: 2px solid rgba(255, 255, 255, .35);
-  border-top-color: #fff;
+  border: 2px solid rgba(28, 38, 33, .22);
+  border-top-color: #1c2621;
   border-radius: 50%;
   animation: lg-spin .8s linear infinite;
 }
@@ -311,11 +403,12 @@ html[data-locked] body { overflow: hidden; }
 .lg-foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 10px;
-  margin-top: 16px;
-  color: var(--lg-faint);
-  font-size: 11px;
+  margin-top: 13px;
+  color: rgba(246, 244, 239, .30);
+  font-size: 10.5px;
+  letter-spacing: .08em;
 }
 
 .lg-card.shake { animation: lg-shake .38s ease-in-out; }

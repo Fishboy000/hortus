@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>起始页 · 数字花园</title>
+<!-- 层级与动效档位（--z-tip / --dur-* / --ease-*）：起始页的颜色仍由 start.css
+     自己的同名变量接管，这里只补 tokens 里 start.css 没有的那批全局档位。 -->
+<link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/start.css">
 <link rel="stylesheet" href="css/start-wallpaper.css">
 <link rel="stylesheet" href="css/start-apps.css">
@@ -15,6 +18,8 @@
 <link rel="stylesheet" href="css/start-backgrounds.css">
 <link rel="stylesheet" href="css/start-backgrounds-rows.css">
 <link rel="stylesheet" href="css/start-backgrounds-controls.css">
+<!-- 悬停提示：接管原生 title 的系统方框，样式全在 tokens + tooltip.css -->
+<link rel="stylesheet" href="css/tooltip.css">
 </head>
 <body>
 <div class="wall" id="wall" hidden>
@@ -148,7 +153,7 @@
             <input id="shot-on" type="checkbox" checked>
             <span>聚焦时弱化背景</span>
           </label>
-          <label class="wall-range" title="聚焦时额外叠加的模糊；背景自身的模糊见上方">模糊
+          <label class="wall-range" title="聚焦时的额外模糊">模糊
             <input id="shot-blur" type="range" min="0" max="20" step="1" value="6">
           </label>
           <label class="wall-range" title="搜索框与背景一起放大">放大
@@ -162,8 +167,8 @@
           </label>
           <div class="cfg-row">
             <span>配置</span>
-            <button id="cfg-export" type="button" title="导出为 JSON 文件">导出</button>
-            <button id="cfg-import" type="button" title="从 JSON 文件导入">导入</button>
+            <button id="cfg-export" type="button" title="导出 JSON">导出</button>
+            <button id="cfg-import" type="button" title="导入 JSON">导入</button>
             <input id="cfg-file" type="file" accept="application/json,.json" hidden>
           </div>
         </div>
@@ -315,5 +320,6 @@
   });
 })();
 </script>
+<script src="js/components/tooltip.js" defer></script>
 </body>
 </html>

@@ -40,7 +40,13 @@ function createEditor() {
       G.appdata.scheduleStatsRefresh();
       return res;
     },
-    onStatus: (kind) => { if (kind === 'error') toast('保存失败，请查看后端日志'); },
+    onStatus: (kind) => {
+      // 标题下的字数跟正文走：打字时 150ms 合并重算，落盘后再对一次
+      if (kind === 'typing') G.editView.scheduleHead();
+      if (kind === 'saved') G.editView.refreshHead();
+      if (kind === 'error') toast('保存失败，请查看后端日志');
+    },
+    onSelect: () => G.editView.scheduleHead(),
     renderPreview: () => G.editView.renderPreview(),
   });
 }
@@ -78,6 +84,7 @@ function bindChrome() {
   G.appbind.bindOutsideClose();
   G.appbind.bindSidebarFilter();
   G.appkeys.bindKeys();
+  if (G.moveundo) G.moveundo.init();
   G.appbind.bindGlobalSearch();
   G.appbind.bindAttachmentEvents();
   G.deselect.bind();                               // 点空白取消选择（左树行外 / 正文块外的留白）

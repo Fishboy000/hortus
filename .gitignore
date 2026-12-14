@@ -57,6 +57,9 @@ reports/
 # 全量 / 增量的还原输出（核心 JSON + 附件副本），同样含真实笔记
 /restore/
 
+# 演示 / 测试实例的单实例标记（GARDEN_HOME 下自动生成 .runtime/）
+.runtime/
+
 # 手工改代码前的本地备份：*.bak-<原因>_<日期>
 *.bak-*
 

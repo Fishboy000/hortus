@@ -2,6 +2,7 @@
 
 判定依据是「pid 还活着 + 服务还能应答」，而不是锁文件是否存在——
 崩溃或强杀留下的僵尸标记必须能自愈，否则第二次双击就再也打不开了。
+启动期的互斥闸门在 `instance_lock.py`；这里只管标记与探活。
 
 放在 platform 层而不是 main.py：平台层只依赖标准库，入口只负责装配。
 """
@@ -25,8 +26,17 @@ STUCK_PROBES = 2
 
 
 def instance_dir() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
-    path = Path(base) / "DigitalGardenV2"
+    """单实例标记目录。
+
+    GARDEN_HOME 设置时（演示/测试实例）落在自己的 .runtime 下，
+    不和正式版共用 LOCALAPPDATA\\DigitalGardenV2 的 instance.json。
+    """
+    home = os.environ.get("GARDEN_HOME")
+    if home:
+        path = Path(home) / ".runtime"
+    else:
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+        path = Path(base) / "DigitalGardenV2"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

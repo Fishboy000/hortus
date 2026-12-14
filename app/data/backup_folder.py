@@ -20,7 +20,8 @@ from datetime import datetime
 from pathlib import Path
 
 from app.config import CONFIG
-from app.data.backup_archive import CORE_NAMES, MANIFEST_NAME, MANIFEST_VERSION
+from app.data import content_files
+from app.data.backup_archive import MANIFEST_NAME, MANIFEST_VERSION
 from app.data.backup_snapshot import (
     DEFAULT_MAX_BYTES, FOLDER_KINDS, chain_problem, core_files, latest_base, load_index,
     next_name, prune, scan_attachments,
@@ -33,6 +34,19 @@ DISPLAY_FMT = "%Y-%m-%d %H:%M:%S"
 CHUNK = 1024 * 1024
 SPACE_MARGIN = 512 * 1024 * 1024       # 写包之外还要留的余量：元数据 / 系统缓存 / 别的程序
 STALE_GLOB = ".*.zip.tmp"              # 上次进程被杀时没来得及换名的半截包
+
+
+def missing_core(data_dir: Path) -> list[str]:
+    """核心文件缺哪些。正文认分片目录，也认迁移前的 node_contents.json。
+
+    2026-12-09 起正文在 data/contents/ 分片里，磁盘上不再有 node_contents.json；
+    只按旧文件名点卯的话，全量备份会被一句「数据文件缺失」永久挡死（用户实测）。
+    """
+    missing = [] if (data_dir / "garden.json").is_file() else ["garden.json"]
+    if not content_files.is_ready(data_dir) \
+            and not (data_dir / "node_contents.json").is_file():
+        missing.append("node_contents.json（或分片目录 contents/）")
+    return missing
 
 
 class FolderBackup:
@@ -232,7 +246,7 @@ class FolderBackup:
 
     # ------------------------------------------------------------ 前置校验
     def _precheck(self, kind: str) -> None:
-        missing = [name for name in CORE_NAMES if not (self.data_dir / name).is_file()]
+        missing = missing_core(self.data_dir)
         if missing:
             raise AppError(STORE_FAILED, f"数据文件缺失：{'、'.join(missing)}")
         if not self.attachments_dir or not self.attachments_dir.is_dir():
@@ -346,7 +360,7 @@ def _warn_oversized(plan: dict, max_bytes: int) -> None:
         return
     logger.warning(
         "全量备份将打包 %.2f GiB 附件副本（单类上限 %.2f GiB）；"
-        "文件本体仍在活库，备份价值主要是历史快照，完成后轮转会按上限清理旧包",
+        "文件本体仍在活库，备份价值主要是历史快照；写完只留最新一份全量，旧包会被删掉",
         picked / 1024 ** 3, max_bytes / 1024 ** 3)
 
 

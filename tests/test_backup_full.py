@@ -19,6 +19,7 @@ from unittest import mock
 
 from app.api.handlers.backup import BackupApi
 from app.config import CONFIG
+from app.data import content_files
 from app.data.backup_folder import FolderBackup, _warn_oversized
 from app.data.backup_snapshot import prune
 from app.errors import AppError
@@ -212,6 +213,19 @@ class TestFolderBackup(unittest.TestCase):
         self.assertEqual(len(fulls), 1)
         self.assertEqual(sorted(incrs), sorted(made[-2:]))
 
+    def test_full_keeps_only_latest_by_default(self):
+        """全量默认只留最新一份：一份就是整个附件库的副本，留多了白占盘。"""
+        self.write_att("a.txt", "1")
+        first = self.make("full")["name"]
+        second = self.make("full")["name"]
+        self.assertNotEqual(first, second)
+        self.assertFalse((self.backups / first).exists())
+        self.assertTrue((self.backups / second).exists())
+
+        self.write_att("a.txt", "2")
+        third = self.make("full")["name"]
+        self.assertEqual([p.name for p in self.backups.glob("full_*.zip")], [third])
+
     def test_delete_folder_backup(self):
         self.write_att("a.txt", "AAA")
         made = self.make("full")
@@ -360,6 +374,43 @@ class TestPruneRetention(unittest.TestCase):
 
     def test_empty_dir_returns_zero(self):
         self.assertEqual(prune(self.dir, "full", keep=2, max_bytes=10), 0)
+
+
+class TestShardModeFull(unittest.TestCase):
+    """正文搬进 data/contents/ 分片后，全量备份不能还拿磁盘上的 node_contents.json 当门槛。
+
+    2026-12-13 用户实测：迁移把旧文件改成了 node_contents.legacy-*.json，前置校验
+    仍逐文件查 CORE_NAMES，于是全量备份直接报「数据文件缺失」，一次都做不成。
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.data, self.backups = root / "data", root / "backups"
+        self.attachments = root / "attachments"
+        self.data.mkdir()
+        self.attachments.mkdir()
+        (self.data / "garden.json").write_text('{"nodes": []}', encoding="utf-8")
+        (self.data / "node_contents.json").write_text(
+            '{"_version": 1, "1": {"c": "分片前的正文", "e": 0}}', encoding="utf-8")
+        content_files.migrate(self.data)
+        self.svc = BackupService(self.data, self.backups, self.attachments)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_full_packs_the_exported_legacy_copy(self):
+        self.assertFalse((self.data / "node_contents.json").exists())
+        result = self.svc._folder.run("full")
+        with zipfile.ZipFile(self.backups / result["name"]) as zf:
+            docs = json.loads(zf.read("node_contents.json"))
+        self.assertEqual(docs["1"]["c"], "分片前的正文")
+
+    def test_missing_shards_and_legacy_still_refuses(self):
+        shutil.rmtree(content_files.root_of(self.data))
+        with self.assertRaises(AppError) as ctx:
+            self.svc._folder.run("full")
+        self.assertIn("node_contents.json", ctx.exception.message)
 
 
 class TestOversizeWarning(unittest.TestCase):

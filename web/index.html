@@ -95,6 +95,8 @@
   <link rel="stylesheet" href="css/pet-quick.css">
   <!-- 树状展开箭头的统一命中区 / 悬停视觉盒，口径见 css/caret.css；放最后接管各组件的 caret 规则 -->
   <link rel="stylesheet" href="css/caret.css">
+  <!-- 悬停提示：接管原生 title 的系统方框，配色与圆角跟右键菜单同一族 -->
+  <link rel="stylesheet" href="css/tooltip.css">
 </head>
 
 <body>
@@ -127,7 +129,7 @@
         </svg>
       </div>
       <h1 class="lg-title">Hortus</h1>
-      <p class="lg-sub">数字花园 · 输入密码，继续进入你的花园</p>
+      <p class="lg-sub">数字花园 · 输入密码，回到你的花园</p>
       <label class="lg-label" for="lgPwd">密码</label>
       <div class="lg-field" id="lgField">
         <span class="lg-ico">
@@ -158,7 +160,7 @@
 <div class="app">
   <div class="topbar">
     <!-- 品牌区使用透明底花朵，让图标自然融入当前主题；花的生长动效在主区欢迎页。 -->
-    <div class="tb-brand" title="Hortus（数字花园）"><img class="logo" src="assets/flower.svg" width="24" height="24" alt="" draggable="false">Hortus</div>
+    <div class="tb-brand" title="数字花园"><img class="logo" src="assets/flower.svg" width="24" height="24" alt="" draggable="false">Hortus</div>
     <div class="tb-tabs">
       <!-- 选中态高亮块：一块定宽底色，位置由 css/layout.css 的
            .tb-tabs:has(.tab[data-tab=..].active) 纯 CSS 选出来，JS 不参与 -->
@@ -178,7 +180,7 @@
       </div>
       <button class="tb-icon" id="navBack" title="返回原文（Alt+←）" data-act="navBack" hidden><span data-icon="arrow-left" data-size="14"></span> 返回原文</button>
       <button class="tb-icon" id="backGraph" title="返回知识图谱" data-act="backGraph" hidden><span data-icon="graph" data-size="14"></span> 返回图谱</button>
-      <button class="tb-icon" id="aiBtn" title="AI 助手：检索 / 移动 / 标签，改动先出计划再确认"><span data-icon="leaf" data-size="18"></span></button>
+      <button class="tb-icon" id="aiBtn" title="AI 助手"><span data-icon="leaf" data-size="18"></span></button>
       <button class="tb-icon" id="settingsBtn" title="设置" data-act="settings"><span data-icon="gear" data-size="18"></span></button>
     </div>
   </div>
@@ -211,14 +213,14 @@
             <div class="side-head">
               <span class="st">附件</span>
               <span class="sc" id="attachCount"></span>
-              <button class="sh-btn" id="attachAuditBtn" title="对账：扫描磁盘变化，勾选后应用">对账</button>
+              <button class="sh-btn" id="attachAuditBtn" title="扫描磁盘变化">对账</button>
             </div>
             <div class="att-bar">
               <input class="att-filter" id="attachFilter" placeholder="搜索附件名…"
                      autocomplete="off" spellcheck="false">
-              <button class="att-scope" id="attachScope" title="切换：当前层级及其子节点 / 全部附件">当前层级</button>
+              <button class="att-scope" id="attachScope" title="切换附件范围">当前层级</button>
               <button class="att-ibtn" id="attachModeBtn" title="切换列表 / 网格"><span data-icon="grid" data-size="13"></span></button>
-              <button class="att-ibtn" id="attachImportBtn" title="从磁盘选择文件，导入到当前层级"><span data-icon="import" data-size="13"></span></button>
+              <button class="att-ibtn" id="attachImportBtn" title="从磁盘导入"><span data-icon="import" data-size="13"></span></button>
             </div>
             <div class="att-kinds" id="attachKinds"></div>
             <div class="side-list" id="attachList"></div>
@@ -247,8 +249,9 @@
             <div class="chead-right">
               <button class="star-btn" id="starBtn" data-act="star" title="加入收藏" style="display:none"><span class="star-ico" data-icon="star" data-size="15"></span></button>
               <div class="mode-toggle" id="modeToggle" style="display:none">
-                <button id="modeEdit" data-act="mode" data-mode="edit">编辑</button>
-                <button id="modePreview" class="on" data-act="mode" data-mode="preview">预览</button>
+                <span class="mode-thumb" aria-hidden="true"></span>
+                <button id="modeEdit" data-act="mode" data-mode="edit"><span class="mode-lb">编辑</span><span class="mode-lb-on" aria-hidden="true">编辑</span></button>
+                <button id="modePreview" class="on" data-act="mode" data-mode="preview"><span class="mode-lb">预览</span><span class="mode-lb-on" aria-hidden="true">预览</span></button>
               </div>
             </div>
           </div>
@@ -285,7 +288,7 @@
         <div class="rp-rail">
           <!-- 唤出箭头：两条折线（直线段）组成 «，展开时各绕自身中心 scaleX(1 → -1)，
                途中 scaleX=0 就是两条竖直直线，再张开成 »。不用替换字符，避免一帧跳变。 -->
-          <button class="rp-toggle open" id="rpToggle" title="折叠/展开大纲与反链" aria-label="折叠/展开大纲与反链">
+          <button class="rp-toggle open" id="rpToggle" title="折叠大纲与反链" aria-label="折叠大纲与反链">
             <svg class="rp-arrow" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
               <polyline class="rp-chev" points="9,3 5,8 9,13"></polyline>
               <polyline class="rp-chev" points="14,3 10,8 14,13"></polyline>
@@ -467,7 +470,9 @@
 </div>
 
 <script src="js/clientlog.js" defer></script>
+<script src="js/textstat.js" defer></script>
 <script src="js/ui.js" defer></script>
+<script src="js/components/feedback-toast.js" defer></script>
 <script src="js/bus.js" defer></script>
 <script src="js/store.js" defer></script>
 <script src="js/bridge.js" defer></script>
@@ -485,6 +490,7 @@
 <script src="js/keys-map.js" defer></script>
 <script src="js/components/hovercard.js" defer></script>
 <script src="js/components/editor.js" defer></script>
+<script src="js/components/headcount.js" defer></script>
 <script src="js/components/inlineanim.js" defer></script>
 <script src="js/components/sidebar.js" defer></script>
 <script src="js/components/treefilter.js" defer></script>
@@ -492,6 +498,7 @@
 <script src="js/components/treedrop.js" defer></script>
 <script src="js/components/treedrag.js" defer></script>
 <script src="js/components/movecommit.js" defer></script>
+<script src="js/components/moveundo.js" defer></script>
 <script src="js/components/encryption.js" defer></script>
 <script src="js/components/attachinline.js" defer></script>
 <script src="js/components/refinline.js" defer></script>
@@ -530,6 +537,8 @@
 <script src="js/components/settings-features.js" defer></script>
 <script src="js/components/settings-keys.js" defer></script>
 <script src="js/components/settings-quicknote.js" defer></script>
+<script src="js/components/settings-data-parts.js" defer></script>
+<script src="js/components/settings-data-fold.js" defer></script>
 <script src="js/components/settings-data-actions.js" defer></script>
 <script src="js/components/settings-data.js" defer></script>
 <script src="js/components/settings-petal-geom.js" defer></script>
@@ -706,10 +715,14 @@
 <script src="js/components/pet-manage.js" defer></script>
 <script src="js/components/pet-order-extra.js" defer></script>
 <script src="js/components/pet-order-acts.js" defer></script>
+<script src="js/components/pet-route.js" defer></script>
 <script src="js/components/pet-order.js" defer></script>
 <script src="js/components/pet-handoff.js" defer></script>
 <script src="js/components/pet-work.js" defer></script>
 <script src="js/components/pet-plandone.js" defer></script>
+<!-- 悬停提示：接管原生 title，必须在所有会产生按钮的组件之后（事件委托，早接也行，
+     放尾部是为了让初始 HTML 里的 title 也走同一套摘除逻辑） -->
+<script src="js/components/tooltip.js" defer></script>
 <script src="js/bootcheck.js" defer></script>
 </body>
 

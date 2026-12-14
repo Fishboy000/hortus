@@ -178,6 +178,13 @@ function writeBranch(model, branch, state, stemCount) {
 }
 
 function writeLeaves(model, branch, written, state, leafCount) {
+  /* 叶片倍率只在写入时乘。iLeaf.w 是叶片全长、iShape.x 是宽长比，
+     乘全长等于等比放大而形状不变；枝干长度和叶片挂点都不动，
+     所以变大的叶子会盖住枝干一点——这就是「更蓬」的观感来源。
+     不用重建模型：modelKey 只有 plant|aspect，拖滑轨是逐帧生效的。
+     `|| 1` 是防线：settings 若从别处裸传进来，undefined 会让 length 变 NaN，
+     整张叶片遮罩静默变空（同 §六 第 9 条摆动参数那条）。 */
+  const zoom = state.settings.leafSize || 1;
   for (const leaf of branch.leaves) {
     if (leafCount >= MAX_LEAVES) break;
     const node = written.nodes[Math.min(leaf.at, written.nodes.length - 1)];
@@ -186,9 +193,10 @@ function writeLeaves(model, branch, written, state, leafCount) {
     let angle = node[2] + (leaf.side === 0 ? leaf.tilt + 0.6 * flutter : leaf.side * (leaf.tilt + flutter));
     angle += wrapAngle(-Math.PI / 2 - angle) * leaf.droop * 0.35;
     const offset = leafCount * 4;
-    const distance = leaf.length * 0.55;
+    const length = leaf.length * zoom;
+    const distance = length * 0.55;
     model.leafData.set([node[0] + Math.cos(angle) * distance, node[1] + Math.sin(angle) * distance,
-      angle, leaf.length], offset);
+      angle, length], offset);
     model.leafShapeData.set([leaf.width, written.edge, written.opacity, 0], offset);
     leafCount += 1;
   }

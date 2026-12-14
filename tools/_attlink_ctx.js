@@ -54,6 +54,7 @@ const revealCalls = [];
 const copyCalls = [];
 const opened = [];
 const menuCalls = [];
+const exportCalls = [];
 const IMAGES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
 
 const sandbox = {
@@ -76,6 +77,7 @@ sandbox.window.Garden = {
   },
   ctxActions: { copy(text) { copyCalls.push(text); } },
   ctxmenu: { open(items, x, y) { menuCalls.push({ items, x, y }); } },
+  ctxmenuExport: { openAttachments(list) { exportCalls.push(list); return true; } },
 };
 sandbox.Garden = sandbox.window.Garden;
 
@@ -136,7 +138,7 @@ function ctxEvent(target) {
     menuCalls[0].x === 120 && menuCalls[0].y === 240,
     JSON.stringify([menuCalls[0].x, menuCalls[0].y]));
 
-  /* ---------- 2. 三项都真的做到事 ---------- */
+  /* ---------- 2. 四项都真的做到事 ---------- */
   opened.length = 0;
   items[0].run();
   await tick();
@@ -152,6 +154,12 @@ function ctxEvent(target) {
   items[2].run();
   ok('「复制」用真实文件名而不是正文别名',
     copyCalls.length === 1 && copyCalls[0] === '[径由菜单.html](att_7)', JSON.stringify(copyCalls));
+
+  exportCalls.length = 0;
+  items[3].run();
+  ok('「导出」把这一条交给导出面板',
+    exportCalls.length === 1 && !!exportCalls[0][0] && exportCalls[0][0].id === 'att_7',
+    JSON.stringify(exportCalls));
 
   // 老后端 / 解析回执没带 name：退回正文文字（`att_x` 这种 id 引用取不出文件名）
   const noName = el('A', { att: 'att_11', attid: 'att_11', suffix: 'pdf' }, '.md-attlink');

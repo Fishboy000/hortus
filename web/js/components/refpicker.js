@@ -120,12 +120,9 @@ function sayChanged(res, ok) {
 }
 
 /* 引用的「改挂」：从这一层摘掉、挂到目标节点。文件、主归属都不动。
-   先加后摘——万一第二步失败，最坏是多挂一处（还能再点一次），不会两头都丢。 */
+   后端一次落盘（rehang），不会出现「加成功、摘失败」留两份的中间态。 */
 async function rehangTo(item, fromNodeId, targetId) {
-  const added = await api.attachmentsAddRef(item.id, targetId).catch(() => null);
-  if (!added) return null;
-  const removed = await api.attachmentsRemoveRef(item.id, fromNodeId).catch(() => null);
-  return { added, removed };
+  return api.attachmentsRehang(item.id, fromNodeId, targetId).catch(() => null);
 }
 
 /* 引用条目上的「改挂到…」：和「移动到…」不是一回事——那个会搬文件、改主归属。
@@ -144,8 +141,10 @@ function rehangAttachmentRef(item, fromNodeId, after) {
       const res = await rehangTo(item, fromNodeId, pickId);
       if (!res) return;
       close();
-      toast(`已改挂到「${G.ctxmenuMove && G.ctxmenuMove.nameOf
-        ? G.ctxmenuMove.nameOf(pickId) : '目标节点'}」`);
+      const message = `已改挂到「${G.ctxmenuMove && G.ctxmenuMove.nameOf
+        ? G.ctxmenuMove.nameOf(pickId) : '目标节点'}」`;
+      if (G.moveundo) G.moveundo.notify(message);
+      else toast(message);
       if (after) after(pickId);
     },
   });
