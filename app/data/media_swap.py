@@ -17,11 +17,12 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import stat
 import time
 import uuid
 from pathlib import Path
+
+from app.data.filecopy import copy_any
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,7 @@ def stage(src, target) -> Path | None:
     except OSError:
         pass                                    # 跨盘 / FAT 之类没有硬链接
     try:
-        shutil.copy2(src, path)
+        copy_any(src, path)                     # 共享存储上 copy2 的元数据会被拒，copy_any 退回只拷字节
         return path
     except OSError:
         discard(path)

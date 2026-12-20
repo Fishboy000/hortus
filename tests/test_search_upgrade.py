@@ -8,7 +8,10 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from app.core.models import Node
 from app.services.search_service import SearchService
@@ -117,6 +120,30 @@ class TestPinyinFallback(unittest.TestCase):
                  Node(id=2, name="净化流程", type="note")]
         hits = make_search(nodes, {}).query("jhlc")
         self.assertEqual([h["id"] for h in hits], [1])   # 有严格命中就不混入拼音结果
+
+
+class TestLazyPinyinImport(unittest.TestCase):
+    def _run(self, code: str) -> str:
+        root = Path(__file__).resolve().parents[1]
+        out = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        )
+        return out.stdout.strip()
+
+    def test_search_text_does_not_import_pypinyin_on_load(self):
+        """启动路径不能为了拼音兜底提前导入 pypinyin。"""
+        code = "import sys; import app.core.search_text; print('pypinyin' in sys.modules)"
+        self.assertEqual(self._run(code), "False")
+
+    def test_bootstrap_does_not_import_pypinyin_on_load(self):
+        """整条装配链也不能把拼音依赖重新拖回启动路径。"""
+        code = "import sys; import app.bootstrap; print('pypinyin' in sys.modules)"
+        self.assertEqual(self._run(code), "False")
 
 
 class TestSnippet(unittest.TestCase):

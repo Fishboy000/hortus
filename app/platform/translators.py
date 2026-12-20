@@ -23,13 +23,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app.config import RESOURCE_ROOT
-
 logger = logging.getLogger(__name__)
 
 from app.platform.translator_boot import make_inject_script
 
-WEB_DIR = RESOURCE_ROOT / "web"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+WEB_DIR = PROJECT_ROOT / "web"
 # 第三方产物放 vendor：不参与前端体量检查（map_check 的扫描范围排除 vendor）
 VENDOR_DIR = WEB_DIR / "vendor"
 TRANSLATE_JS_FILE = VENDOR_DIR / "translator.js"

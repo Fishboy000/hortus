@@ -67,7 +67,8 @@ function refreshIdentity() {
   if (scope) scope.title = `工作范围：选择${m.name}可以查看和改动的范围`;
   // 自定义档的描述是「已选 N 个节点」的动态摘要，交给 refreshScope 重算，别写死旧文案
   if (K.scope) K.scope.refreshScope();
-  if (st.dom.input) st.dom.input.placeholder = `让${m.name}做点什么，例如：把 2026 年 6 月的日记按主题归到对应文件夹`;
+  // M13：手机端抽屉窄，长示例占位符会折行截断，与 gardener-composer.js 同口径换短句
+  if (st.dom.input) st.dom.input.placeholder = document.documentElement.getAttribute('data-host') === 'mobile' ? `让${m.name}做点什么…` : `让${m.name}做点什么，例如：把 2026 年 6 月的日记按主题归到对应文件夹`;
   st.dom.drawer.setAttribute('aria-label', `${m.name} AI 助手`);
 }
 

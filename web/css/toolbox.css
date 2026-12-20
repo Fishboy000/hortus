@@ -26,10 +26,10 @@
   font: inherit;
 }
 
-.tx-card:hover {
+@media (hover: hover) and (pointer: fine) { .tx-card:hover {
   border-color: var(--accent);
   background: var(--hover);
-}
+} }
 
 .tx-card:focus-visible {
   outline: var(--focus-ring);
@@ -49,9 +49,9 @@
   color: var(--muted);
 }
 
-.tx-card:hover .tx-ico {
+@media (hover: hover) and (pointer: fine) { .tx-card:hover .tx-ico {
   color: var(--accent);
-}
+} }
 
 .tx-name {
   min-width: 0;

@@ -59,9 +59,9 @@
   cursor: pointer;
 }
 
-.lb-close:hover {
+@media (hover: hover) and (pointer: fine) { .lb-close:hover {
   background: rgba(255, 255, 255, .24);
-}
+} }
 
 .lb-nav {
   position: absolute;
@@ -78,9 +78,9 @@
   cursor: pointer;
 }
 
-.lb-nav:hover {
+@media (hover: hover) and (pointer: fine) { .lb-nav:hover {
   background: rgba(255, 255, 255, .22);
-}
+} }
 
 .lb-prev {
   left: 18px;

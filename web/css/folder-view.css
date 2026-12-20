@@ -40,9 +40,15 @@
   color: var(--text);
 }
 
-.chip:hover {
+@media (hover: hover) and (pointer: fine) { .chip:hover {
   border-color: var(--accent);
   color: var(--accent);
+} }
+
+/* Ctrl/Shift 多选中的胶囊：与树行 .node.sel 同口径的选中反馈 */
+.chip.sel {
+  border-color: var(--accent);
+  background: var(--hover);
 }
 
 .chip-more {
@@ -71,10 +77,10 @@
   cursor: pointer;
 }
 
-.fo-write:hover {
+@media (hover: hover) and (pointer: fine) { .fo-write:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
-}
+} }
 
 /* 有正文时末尾那条「· N 个子项 ▸」：默认收起，点开才展开概览 */
 .fo-kids {
@@ -93,9 +99,9 @@
   cursor: pointer;
 }
 
-.fo-kids-head:hover {
+@media (hover: hover) and (pointer: fine) { .fo-kids-head:hover {
   color: var(--accent);
-}
+} }
 
 .fo-kids-body {
   margin-top: 10px;
@@ -138,9 +144,9 @@
   cursor: pointer;
 }
 
-.md-attach .att-more:hover {
+@media (hover: hover) and (pointer: fine) { .md-attach .att-more:hover {
   background: var(--accent-soft);
-}
+} }
 
 .md-attach .att-grid {
   display: flex;
@@ -251,4 +257,21 @@
 /* 被拖走的那张卡片留在原位当锚点（与树内附件行的 .node.td-src 同一个口径） */
 .md-attach .att-item.td-src {
   opacity: 0.45;
+}
+
+/* 从附件页「前往所属节点」跳来：滚到这张卡后描边闪一下（与 anchor-flash 同一套节奏，
+   但这个类挂在 .att-item 上、不在 .md 里，所以单独写一条） */
+.md-attach .att-item.att-focus {
+  animation: att-focus 1.6s ease-out;
+}
+
+@keyframes att-focus {
+  0%, 25% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft);
+  }
+  100% {
+    border-color: var(--line);
+    box-shadow: 0 0 0 0 transparent;
+  }
 }

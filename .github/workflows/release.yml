@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '仅构建、不发布；例如 0.2.3'
+        description: '仅构建、不发布；例如 0.3.6'
         required: true
         type: string
-        default: '0.2.3'
+        default: '0.3.6'
 
 permissions:
   contents: write
@@ -52,7 +52,7 @@ jobs:
           python tools/run_tests.py
           python tools/smoke_test.py
 
-      - name: 构建免安装包
+      - name: 构建 Windows 免安装包
         shell: pwsh
         env:
           PYTHON_EXE: ${{ steps.python.outputs.python-path }}
@@ -60,7 +60,7 @@ jobs:
         run: |
           $version = if ($env:VERSION_INPUT) { $env:VERSION_INPUT } else { $env:GITHUB_REF_NAME -replace '^v', '' }
           if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
-            throw "Version must look like 0.2.4 (got: $version)"
+            throw "Version must look like 0.3.6 (got: $version)"
           }
 
           $python = $env:PYTHON_EXE
@@ -77,33 +77,142 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
           $size = (Get-Item -LiteralPath $zip).Length
 
-          $body = @(
-            ('## Hortus {0} · Windows 免安装便携版' -f $version),
-            '',
-            ('下载 `Hortus-{0}-win64.zip`，解压到可写目录，双击 `启动 Hortus.bat` 或 `Hortus.exe`。首次启动会在程序旁创建 `data/`、`logs/`；笔记和附件都在 `data/` 里。' -f $version),
-            '',
-            ('- 文件大小：`{0}` 字节' -f $size),
-            ('- SHA-256：`{0}`' -f $hash),
-            '- 环境要求：Windows 11 + WebView2 Runtime；未签名 exe 可能触发 SmartScreen。',
-            '- 许可：源码可见（source-available）+ 非商业主授权，商业使用需单独许可；桌宠素材不随包分发。',
-            '',
-            '详细说明见仓库 README 与 `docs/`。'
-          ) -join "`n"
-          $body | Set-Content -LiteralPath release-body.md -Encoding utf8
-
           "VERSION=$version" >> $env:GITHUB_ENV
           "ZIP_PATH=$zip" >> $env:GITHUB_ENV
           "ZIP_SHA=$hash" >> $env:GITHUB_ENV
           "ZIP_SIZE=$size" >> $env:GITHUB_ENV
 
-      - name: 创建 Release 并上传便携包
+      - name: 准备 Android 构建环境
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 Android SDK 组件
+        shell: pwsh
+        run: |
+          $sdkmanager = Get-Command sdkmanager -ErrorAction SilentlyContinue
+          if (-not $sdkmanager) { throw "sdkmanager not found in PATH" }
+          & $sdkmanager.Source "platforms;android-35" "build-tools;35.0.0"
+
+      - name: 准备 Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: 构建 Android 一键安装 APK
+        shell: pwsh
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+          KEYSTORE_B64: ${{ secrets.HORTUS_KEYSTORE_BASE64 }}
+          KEYSTORE_PWD: ${{ secrets.HORTUS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HORTUS_KEY_ALIAS }}
+          KEY_PWD: ${{ secrets.HORTUS_KEY_PASSWORD }}
+        run: |
+          $version = $env:VERSION -replace '^v', ''
+          $gradleText = Get-Content android/app/build.gradle.kts -Raw
+          if ($gradleText -notmatch 'appVersionName:\s*String\s*=\s*.*?\?:\s*"([^"]+)"') {
+            throw "无法从 android/app/build.gradle.kts 读取默认 appVersionName"
+          }
+          $repoVersion = $Matches[1]
+          if ($repoVersion -ne $version) {
+            throw "tag/输入版本 $version 与 android/app/build.gradle.kts 的 appVersionName ($repoVersion) 不一致，请先同步版本号"
+          }
+          if ($gradleText -notmatch 'appVersionCode:\s*Int\s*=\s*.*?\?:\s*"(\d+)"') {
+            throw "无法从 android/app/build.gradle.kts 读取默认 appVersionCode"
+          }
+          $versionCode = $Matches[1]
+
+          if ($env:KEYSTORE_B64) {
+            $ks = Join-Path $env:RUNNER_TEMP 'hortus-release.jks'
+            [IO.File]::WriteAllBytes($ks, [Convert]::FromBase64String($env:KEYSTORE_B64))
+            "HORTUS_KEYSTORE_FILE=$ks" >> $env:GITHUB_ENV
+            "HORTUS_KEYSTORE_PASSWORD=$($env:KEYSTORE_PWD)" >> $env:GITHUB_ENV
+            "HORTUS_KEY_ALIAS=$($env:KEY_ALIAS)" >> $env:GITHUB_ENV
+            "HORTUS_KEY_PASSWORD=$($env:KEY_PWD)" >> $env:GITHUB_ENV
+            Write-Host "Android release 签名：使用仓库 Secrets 中的 keystore"
+          } else {
+            Write-Host "::warning::未配置 HORTUS_KEYSTORE_BASE64，APK 使用 debug 签名；正式发布请配置 Secrets"
+          }
+
+          python -m venv .venv
+          $buildPython = (Resolve-Path '.venv\Scripts\python.exe').Path
+          $env:HORTUS_BUILD_PYTHON = $buildPython
+          $updateUrl = "https://github.com/$($env:REPO)/releases/latest/download/latest-android.json"
+          gradle --no-daemon --console=plain -p android assembleRelease `
+            "-PhortusAbi=arm64-v8a" `
+            "-PhortusVersionName=$version" `
+            "-PhortusVersionCode=$versionCode" `
+            "-PhortusUpdateUrl=$updateUrl"
+          if ($LASTEXITCODE -ne 0) { throw "Android assembleRelease 失败" }
+
+          $apk = 'android/app/build/outputs/apk/release/app-release.apk'
+          if (-not (Test-Path -LiteralPath $apk)) { throw "APK 未生成：$apk" }
+          $outDir = 'release-assets'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $apkOut = Join-Path $outDir "Hortus-$version-android-arm64.apk"
+          Copy-Item -LiteralPath $apk -Destination $apkOut -Force
+          $apkSize = (Get-Item -LiteralPath $apkOut).Length
+          $apkSha = (Get-FileHash -LiteralPath $apkOut -Algorithm SHA256).Hash.ToLower()
+
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v$version" }
+          $manifest = [ordered]@{
+            versionCode = [int]$versionCode
+            versionName = $version
+            url = "https://github.com/$($env:REPO)/releases/download/$tag/Hortus-$version-android-arm64.apk"
+            size = [int]$apkSize
+            notes = "Hortus $version Android 客户端：与桌面端共用同一份笔记库格式，支持局域网配对同步与 App 内检查更新。"
+          }
+          $manifestPath = Join-Path $outDir 'latest-android.json'
+          $manifest | ConvertTo-Json -Compress | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+
+          "APK_PATH=$apkOut" >> $env:GITHUB_ENV
+          "APK_SHA=$apkSha" >> $env:GITHUB_ENV
+          "APK_SIZE=$apkSize" >> $env:GITHUB_ENV
+          "ANDROID_MANIFEST=$manifestPath" >> $env:GITHUB_ENV
+
+      - name: 写 Release 正文
+        shell: pwsh
+        run: |
+          $version = $env:VERSION
+          $body = @(
+            ('## Hortus {0} · Windows 免安装便携版 + Android 一键安装包' -f $version),
+            '',
+            ('### Windows：`Hortus-{0}-win64.zip`' -f $version),
+            ('解压到可写目录，双击 `启动 Hortus.bat` 或 `Hortus.exe`。首次启动会在程序旁创建 `data/`、`logs/`；笔记和附件都在 `data/` 里。' -f $version),
+            '',
+            ('- 文件大小：`{0}` 字节' -f $env:ZIP_SIZE),
+            ('- SHA-256：`{0}`' -f $env:ZIP_SHA),
+            '- 环境要求：Windows 11 + WebView2 Runtime；未签名 exe 可能触发 SmartScreen。',
+            '',
+            ('### Android：`Hortus-{0}-android-arm64.apk`' -f $version),
+            '- 直接下载右侧 APK 安装即可（arm64-v8a，Android 8.0+）；也可下载 `latest-android.json` 填进 App「设置 → 关于 → 更新地址」使用 App 内更新。',
+            ('- 文件大小：`{0}` 字节' -f $env:APK_SIZE),
+            ('- SHA-256：`{0}`' -f $env:APK_SHA),
+            ('- 更新清单固定地址：`https://github.com/{0}/releases/latest/download/latest-android.json`' -f $env:GITHUB_REPOSITORY),
+            '- 签名说明：正式版由仓库 Secrets 中的 release keystore 签名；未配置时构建会回退 debug 签名（仅建议用于验证，不适合跨版本覆盖升级）。',
+            '',
+            '- 许可：源码可见（source-available）+ 非商业主授权，商业使用需单独许可；桌宠素材不随包分发。',
+            '',
+            '详细说明见仓库 README 与 `docs/`。'
+          ) -join "`n"
+          $body | Set-Content -LiteralPath release-body.md -Encoding utf8NoBOM
+
+      - name: 创建 Release 并上传 Windows + Android 包
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Hortus ${{ env.VERSION }} — Windows 免安装便携版
+          name: Hortus ${{ env.VERSION }} — Windows 免安装版 + Android 安装包
           body_path: release-body.md
-          files: ${{ env.ZIP_PATH }}
+          files: |
+            ${{ env.ZIP_PATH }}
+            ${{ env.APK_PATH }}
+            ${{ env.ANDROID_MANIFEST }}
           fail_on_unmatched_files: true
           draft: false
           prerelease: false

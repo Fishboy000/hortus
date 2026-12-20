@@ -23,7 +23,7 @@ function renderMarkdown(text) {
   if (cached) return cached;
   const { src, blocks } = extractFences(text);
   const html = parseBlocks(src)
-    .map((token) => (token.code !== undefined ? blocks[token.code] || '' : token.html))
+    .map((token) => (token.code !== undefined ? (blocks[token.code] || {}).html || '' : token.html))
     .join('\n');
   remember(text, html);
   return html;
@@ -50,8 +50,11 @@ function remember(text, html) {
 // 代码块一折叠，后面所有行号都会整体前移，复选框就会改到别的行上。
 function extractFences(text) {
   const blocks = [];
-  const src = text.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (match, code) => {
-    blocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`);
+  const src = text.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (match, code, offset, whole) => {
+    const startLine = (whole.slice(0, offset).match(/\n/g) || []).length;
+    const count = (match.match(/\n/g) || []).length + 1;
+    // data-src / data-src-count 给预览↔编辑滚动定位用：原文起始行 + 代码块占几行
+    blocks.push({ line: startLine, count, html: `<pre data-src="${startLine}" data-src-count="${count}"><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>` });
     const pad = '\n'.repeat((match.match(/\n/g) || []).length);
     return `\u0000${blocks.length - 1}\u0000${pad}`;
   });
@@ -220,8 +223,10 @@ function parseBlocks(src) {
 
   const flushPara = () => {
     if (!para.length) return;
-    // 段内换行保留成 <br>：笔记里一行一条是常态，拼成空格会读成一整段
-    tokens.push({ html: `<p>${para.map(inline).join('<br>')}</p>` });
+    // 段内换行保留成 <br>：笔记里一行一条是常态，拼成空格会读成一整段。
+    // 每个原文行包一层 span[data-src]：滚动定位时能精确对应回编辑区第几行。
+    const inner = para.map((it) => `<span data-src="${it.line}">${inline(it.text)}</span>`).join('<br>');
+    tokens.push({ html: `<p>${inner}</p>` });
     para = [];
   };
 
@@ -244,13 +249,13 @@ function parseBlocks(src) {
       const table = G.markdownTable.collect(lines, i);
       if (table) {
         flushPara();
-        tokens.push({ html: table.html });
+        tokens.push({ html: table.html.replace('<div class="md-table">', `<div class="md-table" data-src="${i}" data-src-count="${table.next - i}">`) });
         i = table.next - 1;
         continue;
       }
     }
     if (token.type === 'text') {
-      para.push(token.text);
+      para.push({ text: token.text, line: token.line });
       continue;
     }
 
@@ -327,7 +332,7 @@ function renderList(items, idx) {
     const cls = isTask ? ' class="task"' : '';
     const mark = isTask
       ? `<span class="tbox${it.done ? ' on' : ''}" data-line="${it.line}"></span>` : '';
-    html += `<li${cls}>${mark}${inline(it.text)}</li>`;
+    html += `<li${cls}>${mark}<span data-src="${it.line}">${inline(it.text)}</span></li>`;
     i += 1;
   }
   return { html: `${html}</${tag}>`, next: i };
@@ -338,12 +343,12 @@ function pushBlock(tokens, token) {
     tokens.push({ code: token.index });
   } else if (token.type === 'heading') {
     const id = slug(token.text);
-    tokens.push({ html: `<h${token.level} id="${id}">${inline(token.text)}</h${token.level}>` });
+    tokens.push({ html: `<h${token.level} id="${id}" data-src="${token.line}">${inline(token.text)}</h${token.level}>` });
   } else if (token.type === 'hr') {
-    tokens.push({ html: '<hr>' });
+    tokens.push({ html: `<hr data-src="${token.line}">` });
   } else if (token.type === 'quote' && token.text.trim()) {
     // 空 `>` 只是排版占位（笔记里常跟在列表项后面），别渲染成一条空竖线
-    tokens.push({ html: `<blockquote>${inline(token.text)}</blockquote>` });
+    tokens.push({ html: `<blockquote data-src="${token.line}">${inline(token.text)}</blockquote>` });
   }
 }
 

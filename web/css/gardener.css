@@ -124,10 +124,10 @@
   flex: none;
 }
 
-.gd-icon:hover {
+@media (hover: hover) and (pointer: fine) { .gd-icon:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 「新开对话」已由标签栏的 ＋ 取代，这里不再放头部按钮。
    清理入口也收敛到标签 × / 设置里的「清理当前对话」。 */

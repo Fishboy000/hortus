@@ -26,6 +26,12 @@ class FakeContents:
     def all_texts(self) -> dict:
         return self.texts
 
+    def is_encrypted(self, node_id: int) -> bool:
+        return False
+
+    def get(self, node_id: int):
+        return self.texts.get(node_id)
+
 
 def make_search(nodes: list, texts: dict, store=None) -> SearchService:
     return SearchService(FakeNodes(nodes, store), FakeContents(texts))

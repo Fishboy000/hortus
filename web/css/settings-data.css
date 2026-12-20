@@ -201,9 +201,9 @@
   cursor: pointer;
 }
 
-.settings .set-pane[data-pane="data"] .bk-row-h:hover {
+@media (hover: hover) and (pointer: fine) { .settings .set-pane[data-pane="data"] .bk-row-h:hover {
   background: var(--hover);
-}
+} }
 
 /* 记录类型标签：中性描边小标，不用 accent pill（accent 留给统计主数字） */
 .settings .set-pane[data-pane="data"] .bk-badge {
@@ -355,10 +355,8 @@
   width: 52px;
   height: 28px;
   padding: 0;
-  border: none;
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  background: var(--panel);
+  border: none;   /* 左右分隔线由 .stepper button 的内缘伪元素画，缩放数值格时不会跟着移位 */
+  background: transparent;   /* 容器已是 --panel；透明才能让回弹缩放只露字形、不盖住旁边的按下底色 */
   color: var(--text);
   font-size: 12px;
   font-family: var(--font-mono);

@@ -56,10 +56,10 @@
   padding: 0;
 }
 
-.set-x:hover {
+@media (hover: hover) and (pointer: fine) { .set-x:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* ---- 左导航 + 右内容 ---- */
 .set-wrap {
@@ -92,10 +92,10 @@
   white-space: nowrap;
 }
 
-.set-nav-item:hover {
+@media (hover: hover) and (pointer: fine) { .set-nav-item:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .set-nav-item.on {
   background: var(--accent-soft);
@@ -130,9 +130,9 @@
   cursor: pointer;
 }
 
-.set-back:hover {
+@media (hover: hover) and (pointer: fine) { .set-back:hover {
   color: var(--accent);
-}
+} }
 
 .set-main::-webkit-scrollbar,
 .set-nav::-webkit-scrollbar,
@@ -244,9 +244,9 @@
   transition: color var(--dur-base) var(--ease-std);
 }
 
-.seg button:hover {
+@media (hover: hover) and (pointer: fine) { .seg button:hover {
   color: var(--text);
-}
+} }
 
 /* 选中态只留文字：底色交给底片，原来那块灰底连同阴影一起撤掉 */
 .seg button.on {

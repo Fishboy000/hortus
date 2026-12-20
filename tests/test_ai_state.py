@@ -31,8 +31,8 @@ class TestStateBlock(unittest.TestCase):
 
     def test_focus_only_states_location(self):
         text = ai_state.state_block({"scope": "全库",
-                                     "focus": "人格库 / 小岚（id 42）"})
-        self.assertIn("- 他正开着这一页：人格库 / 小岚（id 42）", text)
+                                     "focus": "人格库 / 小葵花（id 42）"})
+        self.assertIn("- 他正开着这一页：人格库 / 小葵花（id 42）", text)
         # 只告知位置，不额外要求：别在这里长出「请优先处理这个节点」之类
         self.assertEqual(len(text.splitlines()), 3)
 
@@ -100,7 +100,7 @@ class TestPlanChange(unittest.TestCase):
 
 class TestContextMessages(unittest.TestCase):
     def test_summary_goes_before_history(self):
-        window = {"summary": "他提过小岚", "messages": [
+        window = {"summary": "他提过小葵花", "messages": [
             {"role": "user", "content": "后来呢"}]}
         rows = ai_state.context_messages(window)
         self.assertEqual(rows[0]["role"], "system")

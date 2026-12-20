@@ -9,7 +9,6 @@ from __future__ import annotations
 import ctypes
 import logging
 import os
-import shutil
 import sys
 import threading
 from datetime import datetime
@@ -17,6 +16,7 @@ from pathlib import Path
 
 from app.core import canvas_paths, canvas_ref
 from app.core.attachment import dup_tag, normalize_rel
+from app.data.filecopy import copy_any
 from app.data.json_store import atomic_text_write, atomic_write, load_json
 from app.errors import ATTACHMENT_NOT_FOUND, STORE_FAILED, AppError
 
@@ -102,7 +102,7 @@ def probe_readable(path: Path) -> str:
 
 def copy_file(src: Path, dst: Path) -> str:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dst)
+    copy_any(src, dst)                      # 共享存储上 copy2 的元数据会被拒，copy_any 退回只拷字节
     return "copied"
 
 
@@ -119,7 +119,7 @@ def move_file(src: Path, dst: Path) -> str:
         if not src.is_file():                      # TOCTOU：校验后被外部删了
             raise AppError(ATTACHMENT_NOT_FOUND, f"附件文件已经不在了：{src}")
         try:
-            shutil.copy2(src, dst)
+            copy_any(src, dst)
             if dst.stat().st_size != src.stat().st_size:
                 raise OSError("复制校验失败（大小不一致）")
             src.unlink()

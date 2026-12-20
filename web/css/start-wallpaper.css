@@ -117,11 +117,15 @@ html.has-wall form.search {
   transition: opacity .15s ease, color .15s ease;
 }
 
-.wall-btn:hover,
+
 .wall-btn:focus-visible {
   opacity: 1;
   color: var(--accent);
 }
+@media (hover: hover) and (pointer: fine) { .wall-btn:hover{
+  opacity: 1;
+  color: var(--accent);
+} }
 
 html.has-wall .wall-btn {
   backdrop-filter: blur(12px);
@@ -182,10 +186,10 @@ html.has-wall .wall-btn {
   transition: border-color .15s ease, color .15s ease;
 }
 
-.wall-pick span:hover {
+@media (hover: hover) and (pointer: fine) { .wall-pick span:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .wall-range {
   display: grid;
@@ -251,10 +255,10 @@ html.has-wall .wall-btn {
   cursor: pointer;
 }
 
-.wall-pop-foot button:hover {
+@media (hover: hover) and (pointer: fine) { .wall-pop-foot button:hover {
   color: #e06c6c;
   border-color: #e06c6c;
-}
+} }
 
 #wall-hint {
   flex: 1 1 auto;

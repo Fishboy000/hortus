@@ -58,6 +58,30 @@ class MusicApi:
         return self._online_service().import_track(params)
 
     @envelope
+    def online_playlist_search(self, params: dict) -> dict:
+        return self._online_service().search_playlists(params)
+
+    @envelope
+    def online_playlist_detail(self, params: dict) -> dict:
+        return self._online_service().playlist_detail(params)
+
+    @envelope
+    def online_playlist_pin(self, params: dict) -> dict:
+        return self._online_service().pin_playlist(params)
+
+    @envelope
+    def online_playlist_unpin(self, params: dict) -> dict:
+        return self._online_service().unpin_playlist(params)
+
+    @envelope
+    def online_playlist_rename(self, params: dict) -> dict:
+        return self._online_service().rename_playlist(params)
+
+    @envelope
+    def online_playlist_refresh(self, params: dict) -> dict:
+        return self._online_service().refresh_playlist(params)
+
+    @envelope
     def dirs(self, params: dict | None = None) -> dict:
         return self._service.dirs()
 
@@ -72,6 +96,10 @@ class MusicApi:
     @envelope
     def rescan(self, params: dict | None = None) -> dict:
         return self._service.rescan(params)
+
+    @envelope
+    def scan_status(self, params: dict | None = None) -> dict:
+        return self._service.scan_status()
 
     @envelope
     def tracks(self, params: dict | None = None) -> dict:

@@ -36,6 +36,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-si
              padding:2px 6px;border-radius:4px}
 .notice .warn{display:block;margin-top:8px;color:var(--muted)}
 
+/* 档位选择：轨道复用下方筛选条那套（.filters + .chip），这里只管行内对齐与说明；
+   三格字数 4/2/4 不等宽，故不做滑行底片——按内容宽度排，读起来反而更稳 */
+.modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.modes-label{color:var(--text);flex:none}
+.modes .filters{padding:3px}
+.modes .chip{padding:6px 14px}
+.modes-tip{font-size:12px;color:var(--muted)}
+
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
 .card .k{font-size:12px;color:var(--muted)}

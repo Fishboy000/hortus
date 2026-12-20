@@ -109,10 +109,10 @@
   flex: none;
 }
 
-.gd-bar-icon:hover {
+@media (hover: hover) and (pointer: fine) { .gd-bar-icon:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .gd-bar-pill {
   display: inline-flex;
@@ -132,10 +132,10 @@
   flex: none;
 }
 
-.gd-bar-pill:hover {
+@media (hover: hover) and (pointer: fine) { .gd-bar-pill:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .gd-bar-pill.on {
   background: var(--accent-soft);
@@ -174,9 +174,9 @@
   transition: transform .12s ease, filter .12s ease, opacity .12s ease;
 }
 
-.gd-bar-send:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) { .gd-bar-send:hover:not(:disabled) {
   filter: brightness(1.08);
-}
+} }
 
 .gd-bar-send:active:not(:disabled) {
   transform: scale(.94);
@@ -241,9 +241,9 @@
   cursor: pointer;
 }
 
-.gd-menu-row:hover {
+@media (hover: hover) and (pointer: fine) { .gd-menu-row:hover {
   background: var(--hover);
-}
+} }
 
 .gd-menu-row.on {
   background: var(--accent-soft);

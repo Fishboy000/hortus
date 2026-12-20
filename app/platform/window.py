@@ -18,14 +18,12 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from app.config import RESOURCE_ROOT
-
 logger = logging.getLogger(__name__)
 
 # 应用图标（web/assets/app.ico，由 tools/make_brand_icon.py 生成）。
 # 不传的话 pywebview 走 ExtractIconW(sys.executable)，任务栏 / Alt-Tab 上是
 # 蓝黄双色的 pythonw.exe 图标，一眼看不出这是 Hortus。
-APP_ICON = RESOURCE_ROOT / "web" / "assets" / "app.ico"
+APP_ICON = Path(__file__).resolve().parents[2] / "web" / "assets" / "app.ico"
 
 # 任务栏认的「应用身份」。没有它，pythonw.exe 起的窗口在 Win11 任务栏上
 # 一律画 Python 蛇——窗口图标设得再对也没用（见 ensure_taskbar_identity）。
@@ -127,17 +125,40 @@ def minimize_window(hwnd: int) -> bool:
     """最小化指定窗口。
 
     无边框（overrideredirect）窗口没有系统标题栏，Tk 的 iconify 不一定生效，
-    ShowWindow 更可靠。hwnd 可能是子窗口，先取顶层。
+    走 Win32 更可靠。hwnd 可能是子窗口，先取顶层。
+
+    必须用 ShowWindowAsync：ShowWindow 会在调用线程上同步派发 WM_SIZE /
+    WM_ACTIVATE，WebView2 的窗口过程会就此回调页面桥；ctypes 调用期间 GIL
+    是释放的，回调再进 Python 就把线程状态打空（PyEval_RestoreThread 致命
+    错误，0xc0000409）。异步版只把请求投进窗口消息队列，派发回到 Tk 主循环，
+    那里 GIL 和线程状态都是好的。
     """
     user32, _ = _win32()
     if user32 is None:
         return False
     try:
         handle = int(user32.GetAncestor(hwnd, GA_ROOT) or hwnd)
-        user32.ShowWindow(handle, SW_MINIMIZE)
+        show = getattr(user32, "ShowWindowAsync", None) or user32.ShowWindow
+        show(handle, SW_MINIMIZE)
         return True
     except (AttributeError, OSError) as exc:
         logger.warning("最小化失败：%s", exc)
+        return False
+
+
+def is_minimized(hwnd: int) -> bool:
+    """窗口现在是最小化吗？非 Windows / 取不到句柄一律当「没最小化」。
+
+    无边框窗口用 `ShowWindowAsync(SW_MINIMIZE)` 最小化，Tk 的 `wm state`
+    不一定跟着变，所以问 Win32 的 `IsIconic`——壁纸暂停要靠它判断「这块现在没人看」。
+    """
+    user32, _ = _win32()
+    if user32 is None:
+        return False
+    try:
+        handle = int(user32.GetAncestor(int(hwnd), GA_ROOT) or hwnd)
+        return bool(user32.IsIconic(handle))
+    except (AttributeError, OSError):
         return False
 
 

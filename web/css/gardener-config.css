@@ -107,9 +107,9 @@
   padding: 0;
 }
 
-.gd-config-foot .link:hover {
+@media (hover: hover) and (pointer: fine) { .gd-config-foot .link:hover {
   text-decoration: underline;
-}
+} }
 
 @media (prefers-reduced-motion: reduce) {
   .gd,

@@ -32,15 +32,15 @@ body.frameless .win-btns {
   justify-content: center;
 }
 
-.wbtn:hover {
+@media (hover: hover) and (pointer: fine) { .wbtn:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
-.wbtn.wclose:hover {
+@media (hover: hover) and (pointer: fine) { .wbtn.wclose:hover {
   background: #c0392b;
   color: #fff;
-}
+} }
 
 /* 拖动区（顶栏空白处）：禁选中，避免拖动时拉出文字选区 */
 body.frameless .topbar {
@@ -79,7 +79,7 @@ body.frameless .topbar {
 #rz .rz-h[data-d="nw"] { top: 0; left: 0; width: 20px; height: 20px; cursor: nw-resize; }
 #rz .rz-h[data-d="ne"] { top: 0; right: 0; width: 20px; height: 20px; cursor: ne-resize; }
 
-/* 拖动 / 缩放进行中：光标跟随 + 禁选中（旧版同款写法）。
+/* 拖动 / 缩放进行中：光标跟随 + 禁选中（夏蝉同款写法）。
    cursor:inherit 让整块界面跟着热区的方向光标走，不会中途变回箭头。 */
 body.dragging {
   cursor: grabbing;

@@ -95,6 +95,7 @@ class TestRules(unittest.TestCase):
         self.assertNotIn("-maxrate", low)                      # 码率太低不设上限
 
 
+
 class TestImageCompress(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

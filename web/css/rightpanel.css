@@ -91,10 +91,10 @@
   padding: 0;
 }
 
-.rp-toggle:hover {
+@media (hover: hover) and (pointer: fine) { .rp-toggle:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 唤出箭头（components/rpcollapse.js 切 .open）：两条折线全是直线段，默认 «。
    翻转靠 scaleX(1 → -1)，中途必然经过 scaleX=0 —— 那时两条折线各自压成一条
@@ -194,9 +194,9 @@
   user-select: none;
 }
 
-.rp-title:hover {
+@media (hover: hover) and (pointer: fine) { .rp-title:hover {
   color: var(--muted);
-}
+} }
 
 .rp-caret {
   font-size: 9px;
@@ -241,9 +241,9 @@
   text-overflow: ellipsis;
 }
 
-.rp-item:hover {
+@media (hover: hover) and (pointer: fine) { .rp-item:hover {
   color: var(--text);
-}
+} }
 
 .rp-item.lv2 {
   padding-left: 10px;
@@ -263,9 +263,9 @@
   font-size: 11px;
 }
 
-.rp-more:hover {
+@media (hover: hover) and (pointer: fine) { .rp-more:hover {
   color: var(--accent);
-}
+} }
 
 .rp-empty {
   color: var(--faint);
@@ -281,7 +281,7 @@
   padding: 4px 0; border-radius: 4px; cursor: pointer;
 }
 
-.bl-item:hover .bl-name { color: var(--text); }
+@media (hover: hover) and (pointer: fine) { .bl-item:hover .bl-name { color: var(--text); } }
 
 /* 刚跳过来的那篇：底色 + 「来路」小标，长列表里一眼能看到，不必逐条找 */
 .bl-item.bl-from { background: var(--accent-soft); }
@@ -313,9 +313,9 @@
   padding: 1px 4px; border-radius: 3px; opacity: 0;
 }
 
-.bl-item:hover .bl-remove { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .bl-item:hover .bl-remove { opacity: 1; } }
 
-.bl-remove:hover { color: var(--danger, #d23); background: var(--hover); }
+@media (hover: hover) and (pointer: fine) { .bl-remove:hover { color: var(--danger, #d23); background: var(--hover); } }
 
 .bl-snip {
   margin-top: 1px; font-size: 11px; color: var(--faint);

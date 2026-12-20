@@ -65,8 +65,13 @@
 }
 
 /* ---- 3. 鼠标靠近行：淡视觉盒 + 箭头提亮一档 ---- */
-.node:hover .chev:not(:empty),
-.node:focus-visible .chev:not(:empty),
+
+.node:focus-visible .chev:not(:empty){
+  background: var(--hover);
+  box-shadow: 0 0 0 5px var(--hover);
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) { .node:hover .chev:not(:empty),
 .tag-l1:hover .tcaret:not(:empty),
 .tag-l2:hover .tcaret:not(:empty),
 .tagm-row:hover .tagm-caret:not(:empty),
@@ -75,10 +80,10 @@
   background: var(--hover);
   box-shadow: 0 0 0 5px var(--hover);
   color: var(--muted);
-}
+} }
 
 /* ---- 4. 鼠标直接落在命中区：盒子再实一点、箭头到正文色 ---- */
-.node .chev:not(:empty):hover,
+@media (hover: hover) and (pointer: fine) { .node .chev:not(:empty):hover,
 .tag-l1 .tcaret:not(:empty):hover,
 .tag-l2 .tcaret:not(:empty):hover,
 .tagm-caret:not(:empty):hover,
@@ -87,7 +92,7 @@
   background: var(--line);
   box-shadow: 0 0 0 5px var(--line);
   color: var(--text);
-}
+} }
 
 /* ---- 5. 占位箭头：不加热区、不显盒、不接指针 ---- */
 .chev:empty::after,

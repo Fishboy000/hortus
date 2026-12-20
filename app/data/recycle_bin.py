@@ -35,7 +35,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from app.core.attachment_paths import path_prefix as _prefix, path_under as _under
 from app.data import recycle_scan_cache as scan_cache
 from app.data.attachment_files import unique_path
 
@@ -315,6 +314,18 @@ def purge(item: dict, attempts: int = 3) -> dict:
 
 
 # ---------------- 内部 ----------------
+def _prefix(root) -> str:
+    """统一成「反斜杠结尾的小写绝对路径」，用于前缀比较。"""
+    try:
+        text = str(Path(root).resolve())
+    except (OSError, ValueError):
+        return ""
+    return text.rstrip("\\").lower() + "\\"
+
+
+def _under(orig: str, prefixes: list[str]) -> bool:
+    text = orig.rstrip("\\").lower()
+    return any(text == p.rstrip("\\") or text.startswith(p) for p in prefixes)
 
 
 def _buckets(roots=None):

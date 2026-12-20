@@ -100,6 +100,16 @@ git push origin v0.2.4
 - 若该版本新增 `docs/发布说明-v<version>.md`，内容与自动生成的 Release 正文不冲突；
 - tag 名符合 `v<major>.<minor>.<patch>`，否则构建脚本会拒绝。
 
+## 4.1 Android APK 与更新清单
+
+Release 工作流与 Windows 便携包在同一个 tag 下自动构建 Android APK（`windows-latest` + JDK 17 + Android SDK 35 + Gradle 8.9）：
+
+- 正式签名先在仓库 Secrets 配置 `HORTUS_KEYSTORE_BASE64`、`HORTUS_KEYSTORE_PASSWORD`、`HORTUS_KEY_ALIAS`、`HORTUS_KEY_PASSWORD`；未配置时只能得到 debug 签名 APK，仅用于验证构建，不建议作为正式覆盖升级包。
+- 发版前同步 `android/app/build.gradle.kts` 的默认 `appVersionName` / `appVersionCode`（tag 去掉 `v` 必须等于 `appVersionName`，工作流会校验不一致即失败）。
+- 产物：`Hortus-<version>-android-arm64.apk` 与 `latest-android.json`；后者固定可从
+  `https://github.com/Fishboy000/hortus/releases/latest/download/latest-android.json` 访问，App 内更新默认读取它。
+- 本地可先跑 `cd android && gradle --no-daemon --console=plain assembleRelease -PhortusAbi=arm64-v8a` 验证；详见 `android/README.md`。
+
 ## 5. 发布后核对
 
 - GitHub Actions 的 CI 与 Release 两个 workflow 全绿。
@@ -111,6 +121,7 @@ git push origin v0.2.4
 - 源码 zip / clone 里不含 `web/assets/pet/` 的 webm；桌宠素材包是独立 Release asset。
 - 检查 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`web/assets/pet/README.md` 的署名与许可边界仍然完整。
 - 便携包内 `THIRD_PARTY_NOTICES.md` 含 Python / PyInstaller / Tcl-Tk 等运行时声明。
+- Android 资产包含 APK 与 `latest-android.json`；APK 的签名证书与上一个正式版一致，`versionCode` 严格递增。
 
 ## 6. 版本与备份
 

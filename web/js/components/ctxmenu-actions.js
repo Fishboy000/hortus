@@ -162,7 +162,7 @@ async function showBacklinks(node) {
   const panel = document.getElementById('rightPanel');
   if (panel && panel.classList.contains('collapsed')) G.rightpanel.togglePanel();
   const section = document.getElementById('blSection');
-  if (section && section.classList.contains('closed')) G.rightpanel.toggleSection('backlinks');
+  if (section && section.classList.contains('closed')) G.rightpanel.toggleSection('bl');
 }
 
 /* 节点内容历史：树节点右键的直接入口，与编辑器内右键 / 全部历史浏览共用面板 */

@@ -54,13 +54,13 @@ class TestTitleRowsEdge(_Root):
         self.assertEqual(self.store.list()[0]["title"], "第三个名")
 
     def test_title_row_with_null_or_blank_text_is_ignored(self):
-        self.store.append("s1", row("user", "遇到过 小岚"))
+        self.store.append("s1", row("user", "遇到过 小葵花"))
         for bad in ({"role": "title", "text": None},
                     {"role": "title", "text": "   "},
                     {"role": "title"},):
             self.store.append("s1", bad)
         entry = self.store.list()[0]
-        self.assertEqual(entry["title"], "遇到过 小岚", "空名字不能顶掉临时标题")
+        self.assertEqual(entry["title"], "遇到过 小葵花", "空名字不能顶掉临时标题")
         self.assertEqual(entry["title_kind"], "guess")
 
     def test_title_with_non_string_text_is_stringified(self):
@@ -90,8 +90,8 @@ class TestTitleRowsEdge(_Root):
 
     def test_set_title_collapses_whitespace(self):
         self.store.append("s1", row("user", "正文"))
-        self.store.set_title("s1", "  小岚\n\n 那件事  ")
-        self.assertEqual(self.store.list()[0]["title"], "小岚 那件事")
+        self.store.set_title("s1", "  小葵花\n\n 那件事  ")
+        self.assertEqual(self.store.list()[0]["title"], "小葵花 那件事")
 
     def test_title_exactly_at_limit_is_not_truncated(self):
         self.store.append("s1", row("user", "正文"))
@@ -141,11 +141,11 @@ class TestCacheEdge(_Root):
         self.assertEqual(entry["messages"], 0)
 
     def test_search_skips_dirty_filename(self):
-        self.store.append("ok", row("user", "小岚", "ok"))
+        self.store.append("ok", row("user", "小葵花", "ok"))
         dirty = self.root / "坏 名字.jsonl"
-        dirty.write_text(json.dumps({"role": "user", "text": "小岚"},
+        dirty.write_text(json.dumps({"role": "user", "text": "小葵花"},
                                     ensure_ascii=False) + "\n", encoding="utf-8")
-        self.assertEqual([item["id"] for item in self.store.search("小岚")], ["ok"])
+        self.assertEqual([item["id"] for item in self.store.search("小葵花")], ["ok"])
 
 
 class TestSearchEdge(_Root):
@@ -153,19 +153,19 @@ class TestSearchEdge(_Root):
 
     def setUp(self):
         super().setUp()
-        self.store.append("s1", row("user", "小岚"))
-        self.store.append("s2", row("user", "先聊了别的很多内容，后面才提到小岚"))
-        self.store.append("s3", row("user", "第三个提到小岚"))
+        self.store.append("s1", row("user", "小葵花"))
+        self.store.append("s2", row("user", "先聊了别的很多内容，后面才提到小葵花"))
+        self.store.append("s3", row("user", "第三个提到小葵花"))
 
     def test_negative_limit_returns_nothing(self):
         """以前 out[:-1] 会变成「除了最后一条」，等于静默吞掉一条结果。"""
-        self.assertEqual(self.store.search("小岚", -1), [])
+        self.assertEqual(self.store.search("小葵花", -1), [])
 
     def test_zero_limit_returns_nothing(self):
-        self.assertEqual(self.store.search("小岚", 0), [])
+        self.assertEqual(self.store.search("小葵花", 0), [])
 
     def test_limit_is_respected(self):
-        self.assertEqual(len(self.store.search("小岚", 2)), 2)
+        self.assertEqual(len(self.store.search("小葵花", 2)), 2)
 
     def test_regex_metacharacters_are_literal(self):
         self.store.append("s4", row("user", "这里真的有 .* 这两个字符"))
@@ -180,8 +180,8 @@ class TestSearchEdge(_Root):
         self.assertEqual(self.store.search("字" * 10000), [])
 
     def test_title_hit_has_empty_snippet(self):
-        self.store.set_title("s1", "小岚那件事")
-        hits = {item["id"]: item for item in self.store.search("小岚")}
+        self.store.set_title("s1", "小葵花那件事")
+        hits = {item["id"]: item for item in self.store.search("小葵花")}
         self.assertEqual(hits["s1"]["snippet"], "", "标题命中不必再给片段")
         self.assertTrue(hits["s2"]["snippet"], "正文命中必须带片段")
 
@@ -231,8 +231,8 @@ class TestRenameService(_Root):
         self.assertFalse(self.store.exists("s1"), "改名不许把归档的会话拉回活动区")
 
     def test_rename_keeps_messages_and_becomes_manual(self):
-        result = self.service.session_rename("s1", "小岚那件事")
-        self.assertEqual(result["entry"]["title"], "小岚那件事")
+        result = self.service.session_rename("s1", "小葵花那件事")
+        self.assertEqual(result["entry"]["title"], "小葵花那件事")
         self.assertEqual(result["entry"]["title_kind"], "manual")
         self.assertEqual(result["entry"]["messages"], 2)
         msgs = [r["text"] for r in self.store.read("s1")
@@ -254,7 +254,7 @@ class TestAutoTitleEdge(_Root):
         self.store.create("s1")
         self.calls = []
 
-    def _service(self, text: str = "小岚那件事"):
+    def _service(self, text: str = "小葵花那件事"):
         def factory(_creds):
             def chat(messages, tools=None):
                 self.calls.append(messages)
@@ -276,7 +276,7 @@ class TestAutoTitleEdge(_Root):
     def test_exact_threshold_asks_model(self):
         self._fill(6)
         with patch.dict(CONFIG, FAST):
-            self.assertEqual(self._service().maybe_title("s1"), "小岚那件事")
+            self.assertEqual(self._service().maybe_title("s1"), "小葵花那件事")
         self.assertEqual(len(self.calls), 1)
 
     def test_one_below_threshold_does_not_ask(self):
@@ -291,15 +291,15 @@ class TestAutoTitleEdge(_Root):
         with patch.dict(CONFIG, FAST):
             self._service().maybe_title("s1")
         entry = self.store.list()[0]
-        self.assertEqual(entry["title"], "小岚那件事")
+        self.assertEqual(entry["title"], "小葵花那件事")
         self.assertEqual(entry["title_kind"], "auto")
         self.assertEqual(entry["messages"], 6)
 
     def test_model_reply_with_quotes_and_period_is_cleaned(self):
         self._fill(6)
         with patch.dict(CONFIG, FAST):
-            self._service("「小岚那件事」。").maybe_title("s1")
-        self.assertEqual(self.store.list()[0]["title"], "小岚那件事")
+            self._service("「小葵花那件事」。").maybe_title("s1")
+        self.assertEqual(self.store.list()[0]["title"], "小葵花那件事")
 
 
 if __name__ == "__main__":

@@ -46,9 +46,9 @@ REPORT_JS = """
     call('reportTitle', t);
   };
   ['load','popstate','hashchange'].forEach(function(k){ addEventListener(k, sendUrl); });
-  // 文档解析完就报（DOMContentLoaded）：宿主凭这条把新标签掀起来。别等 load——那要
-  // 等图片 / 广告全下完，慢站能让加载页多顶好几秒；也别拿 reportUrl 顶替——文档刚建、
-  // 页面还是空的，掀开就是一块底色。加载期间加载页顶前面（browser_loading.py）。
+  // 文档解析完就报（DOMContentLoaded）：宿主凭这条把新标签的加载态收掉。别等 load——
+  // 那要等图片 / 广告全下完，慢站能让加载态多亮好几秒；也别拿 reportUrl 顶替——文档
+  // 刚建、页面还是空的，收早了会让人以为半截页面已经加载完。
   //
   // 两条自保都为了同一件事：这条消息可能比 `reportLoaded` 这座桥先到，静默丢掉
   // （2026-12-13 B 站：标题一直在报、这条没回来）。① 发不出去就隔一会儿再试几次；

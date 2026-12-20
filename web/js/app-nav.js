@@ -12,7 +12,9 @@ const { toast } = G.ui;
 /* 从图谱/漫游里跳回笔记：先关图（它自己会把 #view-edit 放出来），再走正文视图的 jumpTo。
    图谱数据比前端树新（后端每次实时算），命中不到节点就先重拉一次树再试——
    否则 store 里没有这个 id 时 view.jumpTo 会静默 return，表现为"点了没反应"。
-   opts.backGraph：真的从图里跳过来才亮「返回图谱」，漫游跳过来亮这个按钮是谎话。 */
+   opts.backGraph：真的从图里跳过来才亮「返回图谱」，漫游跳过来亮这个按钮是谎话。
+   opts.fresh：从附件页「前往所属节点」来——人是从列表点过来的，不算从上一篇笔记跳来，
+   不压返回栈、反链不标来路、右上角不亮「返回原文」（旧栈也一并清掉）。 */
 async function jumpToNode(id, opts) {
   if (G.graphview && G.graphview.isOpen()) G.graphview.close();
   G.apptab.switchTab('edit');                  // 保证 #view-edit 的 display 被还原（close 里也补了一次）
@@ -24,7 +26,7 @@ async function jumpToNode(id, opts) {
     return false;                              // 调用方（漫游等）据此决定还要不要报成功
   }
   if (store.get().sideView !== 'tree') G.appside.setSideView('tree');   // 左栏停在「最近/收藏」时先把树翻出来
-  const ok = await jumpNote(id);               // 常规跳转：切正文（内里有未保存守卫）
+  const ok = await jumpNote(id, { fresh: !!(opts && opts.fresh) });     // 常规跳转：切正文（内里有未保存守卫）
   if (!ok) return false;
   // 等 jumpNote 压完栈再亮按钮：压栈要读来源那一篇的按钮状态，先改就成了谎话
   G.apptab.setBackGraphVisible(!!(opts && opts.backGraph));
@@ -53,16 +55,20 @@ let jumpBusy = false;
 let backBusy = false;
 
 /* 笔记间跳转的唯一入口：真的走到目标后再压栈（被未保存守卫拦下就不记）。
-   正文双链、反链/出链、全局搜索、历史浏览、新建、图谱/漫游都走这里。 */
-async function jumpNote(id) {
+   正文双链、反链/出链、全局搜索、历史浏览、新建、图谱/漫游都走这里。
+   opts.fresh（仅 jumpToNode 透传）：不记返回栈，成功落地后把旧栈清空——
+   附件页跳来的那一次没有「原文」可回（回去浏览附件由附件页自己的现场还原负责）。 */
+async function jumpNote(id, opts) {
   if (jumpBusy || backBusy) return false;
+  const fresh = !!(opts && opts.fresh);
   jumpBusy = true;
   try {
-    const entry = leavingEntry(id);
+    const entry = fresh ? null : leavingEntry(id);
     G.navhistory.aim(entry ? entry.id : null, id);   // 反链表在这一跳的 openNode 里就要用
     await shell.view.jumpTo(id);
     if (!G.editView || G.editView.openId() !== id) return false;
-    G.navhistory.arrived(entry);
+    if (fresh) G.navhistory.clear();                 // 不压栈也不留旧栈：不然会亮出跟这次无关的「返回原文」
+    else G.navhistory.arrived(entry);
     return true;
   } finally {
     jumpBusy = false;

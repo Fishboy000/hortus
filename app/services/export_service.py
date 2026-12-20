@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import uuid
 from pathlib import Path
 
 from app.config import CONFIG
 from app.core.export_names import safe_name, unique_path
+from app.data.filecopy import copy_any
 from app.errors import AppError, invalid_arg
 
 logger = logging.getLogger(__name__)
@@ -97,7 +97,7 @@ class ExportService:
             target = self._unique_file(target_dir,
                                        safe_name(path.name, f"附件-{aid}"))
             try:
-                shutil.copy2(path, target)
+                copy_any(path, target)          # 共享存储上 copy2 的元数据会被拒，copy_any 退回只拷字节
             except OSError as exc:
                 skipped.append({"id": aid, "name": path.name,
                                 "reason": f"复制失败：{exc}"})

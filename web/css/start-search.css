@@ -20,11 +20,15 @@ form.search {
   transition: border-color .15s ease, color .15s ease;
 }
 
-.engine:hover,
+
 .engine:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
 }
+@media (hover: hover) and (pointer: fine) { .engine:hover{
+  border-color: var(--accent);
+  color: var(--accent);
+} }
 
 .engine-menu {
   --z-start-engine-menu: 6;
@@ -56,9 +60,9 @@ form.search {
   cursor: pointer;
 }
 
-.engine-menu button:hover {
+@media (hover: hover) and (pointer: fine) { .engine-menu button:hover {
   background: rgba(127, 127, 127, .12);
-}
+} }
 
 .engine-menu button[aria-checked="true"] {
   color: var(--accent);

@@ -1,6 +1,6 @@
 """一次性：起真实 pywebview 窗口 → 截图 → 关窗（用来看界面排版）。
 
-    "C:/Hortus/.venv/Scripts/python.exe" tools/_win_grab.py logs/_ui_now.png
+    "C:/数字花园/.venv/Scripts/python.exe" tools/_win_grab.py logs/_ui_now.png
 """
 
 import ctypes

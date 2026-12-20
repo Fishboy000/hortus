@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Hortus</string>
+    <string name="booting">正在启动…</string>
+</resources>

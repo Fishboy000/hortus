@@ -18,10 +18,10 @@
   cursor: pointer;
 }
 
-.att-scope:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) { .att-scope:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .att-scope.on {
   border-color: var(--accent);
@@ -59,10 +59,10 @@
   cursor: pointer;
 }
 
-.att-chip:hover {
+@media (hover: hover) and (pointer: fine) { .att-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .att-chip.on {
   border-color: var(--accent);

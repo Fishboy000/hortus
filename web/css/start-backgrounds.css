@@ -115,10 +115,10 @@ body.wall-open {
   cursor: pointer;
 }
 
-.wall-icon-btn:hover {
+@media (hover: hover) and (pointer: fine) { .wall-icon-btn:hover {
   background: var(--drawer-panel);
   color: var(--drawer-text);
-}
+} }
 
 .wall-body {
   flex: 1 1 auto;
@@ -213,9 +213,9 @@ html[data-theme="dark"] .wall-preview {
   cursor: pointer;
 }
 
-.wall-preview-play:hover {
+@media (hover: hover) and (pointer: fine) { .wall-preview-play:hover {
   background: rgba(0, 0, 0, .48);
-}
+} }
 
 .wall-preview-meta {
   display: flex;
@@ -266,10 +266,10 @@ html[data-theme="dark"] .wall-preview {
   cursor: pointer;
 }
 
-.wall-add:hover {
+@media (hover: hover) and (pointer: fine) { .wall-add:hover {
   border-color: var(--drawer-accent);
   color: var(--drawer-accent);
-}
+} }
 
 .wall-list {
   display: grid;
@@ -294,9 +294,9 @@ html[data-theme="dark"] .wall-preview {
   cursor: pointer;
 }
 
-.wall-row:hover {
+@media (hover: hover) and (pointer: fine) { .wall-row:hover {
   background: var(--drawer-panel);
-}
+} }
 
 .wall-row.is-selected {
   border-color: var(--drawer-accent);

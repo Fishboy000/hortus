@@ -81,6 +81,11 @@ function resetKind() {
   kind = '';
 }
 
+/* 还原跳走前的类型筛选（配件页返回现场用）；调用方随后 render 会重画类型条 */
+function setKind(value) {
+  kind = value || '';
+}
+
 function chips(total) {
   const out = [['', '全部', total]];
   for (const [value, text] of KINDS) {
@@ -102,5 +107,5 @@ function chip(value, text, n) {
   return btn;
 }
 
-G.attfilter = { init, render, skeleton, setScope, currentKind, kindLabel, resetKind };
+G.attfilter = { init, render, skeleton, setScope, currentKind, kindLabel, resetKind, setKind };
 })(window.Garden);

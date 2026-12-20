@@ -51,10 +51,10 @@
   rotate: var(--r);
 }
 
-.settings .set-pane[data-pane="pet"] .petal-pslot:hover {
+@media (hover: hover) and (pointer: fine) { .settings .set-pane[data-pane="pet"] .petal-pslot:hover {
   --z-petal-slot-hover: 200;
   z-index: var(--z-petal-slot-hover) !important;
-}
+} }
 
 .settings .set-pane[data-pane="pet"] .petal-card {
   position: absolute;
@@ -75,13 +75,13 @@
 }
 
 /* translate 在扇面坐标系里：悬停沿半径弹出，不会斜着滑 */
-.settings .set-pane[data-pane="pet"] .petal-card:hover {
+@media (hover: hover) and (pointer: fine) { .settings .set-pane[data-pane="pet"] .petal-card:hover {
   translate: 0 -13px;
   scale: 1.06;
   filter: brightness(1.09);
   box-shadow: 0 16px 26px -12px rgba(0, 0, 0, .8), 0 0 0 2px var(--accent-soft);
   z-index: var(--z-inner);
-}
+} }
 
 .settings .set-pane[data-pane="pet"] .petal-card:active {
   cursor: grabbing;

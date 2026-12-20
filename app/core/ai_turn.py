@@ -7,9 +7,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from app.config import CONFIG
 from app.core import dsml
 from app.errors import AppError
+
+logger = logging.getLogger(__name__)
 
 # 正文写了「计划已提交」可是工具没调过：计划码是照抄历史或编的，用户手上什么都没有。
 # 只补一次；第二次还这么说就按事实收尾（调用方会在结果里标 plan_missing）。
@@ -54,13 +58,20 @@ class TurnLoop:
         return final, True
 
     def finish(self, fallback: str) -> str:
-        """轮数用完后再给模型一次「不许调工具」的机会，避免停在半句话。"""
+        """轮数用完后再给模型一次「不许调工具」的机会，避免停在半句话。
+
+        这是收口兜底：不管是业务错误还是网络中断/响应格式异常，都应退回已有
+        兜底文案，绝不能把前面 10 轮工具检索的结果整条打成 INTERNAL。
+        """
         self.messages.append({"role": "system", "content": _FINISH})
         try:
             reply = self.client.chat(self.messages, [])
+            return dsml.clean(str((reply or {}).get("content") or "").strip()) or fallback
         except AppError:
             return fallback
-        return dsml.clean((reply.get("content") or "").strip()) or fallback
+        except Exception as exc:                       # noqa: BLE001 - 收口轮失败只能退化，不能打断已有结论
+            logger.warning("收口轮调用失败，退回已有结果：%s", exc)
+            return fallback
 
     def _retry(self, final: str) -> bool:
         """假提交：它凭印象宣布已提交，实际本轮没有任何计划。补一句事实让它重来。

@@ -69,10 +69,13 @@
   border-bottom: none;
 }
 
-.trash-row:hover,
+
 .trash-row.open {
   background: var(--hover);
 }
+@media (hover: hover) and (pointer: fine) { .trash-row:hover{
+  background: var(--hover);
+} }
 
 /* 加载骨架：行高由 trashpanel.js::measureRow 量出后写成内联 height，
    两条线对应真实行的名称 / 摘要（原位置收进展开详情，不再占默认行高）。 */
@@ -261,18 +264,25 @@
   transition: opacity .12s ease;
 }
 
-.trash-row:hover .trash-acts .trash-btn,
+
 .trash-row:focus-within .trash-acts .trash-btn,
 .trash-row.armed .trash-acts .trash-btn {
   opacity: 1;
   pointer-events: auto;
 }
+@media (hover: hover) and (pointer: fine) { .trash-row:hover .trash-acts .trash-btn{
+  opacity: 1;
+  pointer-events: auto;
+} }
 
-.trash-row:hover .trash-acts::before,
+
 .trash-row:focus-within .trash-acts::before,
 .trash-row.armed .trash-acts::before {
   opacity: 0;
 }
+@media (hover: hover) and (pointer: fine) { .trash-row:hover .trash-acts::before{
+  opacity: 0;
+} }
 
 .trash-btn {
   height: 26px;
@@ -286,10 +296,10 @@
   white-space: nowrap;
 }
 
-.trash-btn:hover {
+@media (hover: hover) and (pointer: fine) { .trash-btn:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 恢复和「删除」平时都是中性色：危险语义只在二次确认那一下出现 */
 .trash-btn.ok,
@@ -298,12 +308,17 @@
   color: var(--muted);
 }
 
-.trash-btn.armed,
-.trash-btn.armed:hover {
+.trash-btn.armed{
   background: var(--danger);
   border-color: var(--danger);
   color: #fff;
 }
+@media (hover: hover) and (pointer: fine) { 
+.trash-btn.armed:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+} }
 
 /* 操作进行中：系统回收站要扫盘，一次能走十几秒。按钮不再等悬停才现身，
    点中的那个留在原地显示「删除中…」——否则点完什么都没变，看起来就是卡死。 */

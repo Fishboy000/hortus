@@ -49,9 +49,9 @@
   cursor: pointer;
 }
 
-.tagm-row:hover {
+@media (hover: hover) and (pointer: fine) { .tagm-row:hover {
   background: var(--hover);
-}
+} }
 
 .tagm-row.on {
   background: var(--accent-soft);
@@ -86,10 +86,10 @@
   cursor: pointer;
 }
 
-.tagm-sort:hover {
+@media (hover: hover) and (pointer: fine) { .tagm-sort:hover {
   color: var(--text);
   border-color: var(--accent);
-}
+} }
 
 .tagm-pick {
   flex: none;
@@ -193,7 +193,7 @@
   color: #fff;
 }
 
-.tagm .btn.danger:hover {
+@media (hover: hover) and (pointer: fine) { .tagm .btn.danger:hover {
   opacity: .9;
   color: #fff;
-}
+} }

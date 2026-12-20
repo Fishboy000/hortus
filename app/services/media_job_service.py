@@ -37,17 +37,19 @@ class MediaJobService:
         self._encodes = ThreadPoolExecutor(max_workers=1, thread_name_prefix="dg-media-enc")
 
     def start_scan(self, force: bool = False, entries: object = None,
-                   limit: int = 200) -> dict:
+                   limit: int = 200, mode: str = "quality") -> dict:
         job = self.registry.create("scan", total=len(entries) if entries else 0)
         req = ScanOptions(limit=limit, force=force, entries=entries,
+                          mode=mode,
                           progress=self._scan_progress(job["id"]), cache=self.deps.cache)
         self._scans.submit(self._run_scan, job["id"], req)
         return {"job_id": job["id"], "kind": "scan", "state": "running"}
 
-    def start_compress(self, att_id: str, replace: bool = False) -> dict:
+    def start_compress(self, att_id: str, replace: bool = False,
+                       mode: str = "quality") -> dict:
         job = self.registry.create("compress", total=1)
         job = self.registry.patch(job["id"], phase="准备压缩")
-        self._encodes.submit(self._run_compress, job["id"], att_id, replace)
+        self._encodes.submit(self._run_compress, job["id"], att_id, replace, mode)
         return {"job_id": job["id"], "kind": "compress", "state": "running"}
 
     def start_adopt(self, att_id: str) -> dict:
@@ -79,10 +81,11 @@ class MediaJobService:
                             done=result.get("total", 0),
                             total=result.get("total", 0), message="", result=result)
 
-    def _run_compress(self, jid: str, att_id: str, replace: bool) -> None:
+    def _run_compress(self, jid: str, att_id: str, replace: bool,
+                      mode: str = "quality") -> None:
         try:
             result = self.deps.compress.compress(
-                att_id, replace=replace, progress=self._encode_progress(jid))
+                att_id, replace=replace, progress=self._encode_progress(jid), mode=mode)
         except Exception as exc:                      # noqa: BLE001 - 同上
             logger.warning("后台压缩失败：%s", exc, exc_info=True)
             result = {"ok": False, "error": self._reason(exc)}

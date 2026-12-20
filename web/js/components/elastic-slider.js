@@ -315,6 +315,10 @@ function normalize(opts) {
   };
 }
 
+/* 初始宽度不在这里同步读 clientWidth：挂载发生在欢迎页首屏构建途中，读一次就会
+   把整页刚写好的 DOM 强制同步布局一次（两个滑块各一次）。交给 bind() 里的
+   ResizeObserver 在浏览器正常布局后回调时补测并重画；只有没有 ResizeObserver
+   的环境才退回同步测量。 */
 function mount(host, opts) {
   const s = normalize(opts);
   if (s.origin !== s.min) s.origin = (s.origin - s.min) / s.span;
@@ -328,8 +332,8 @@ function mount(host, opts) {
          goal: 0, length: 0, dragging: false, hovered: false,
          focused: false, raf: 0, last: 0, ready: false }
   };
-  ctx.m.length = refs.hit.clientWidth;
   ctx.m.p.v = ctx.m.target;
+  if (typeof ResizeObserver === 'undefined') ctx.m.length = refs.hit.clientWidth;
   bind(ctx);
   paint(ctx);
   refs.hit.setAttribute('aria-valuemin', String(s.min));

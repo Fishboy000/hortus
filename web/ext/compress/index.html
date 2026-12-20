@@ -22,7 +22,7 @@
   <div class="hd">
     <div class="hd-main">
       <h1>附件压缩</h1>
-      <p class="sub">后台扫描与压缩 · 不动原件 · 只列值得压的 · 保守画质</p>
+      <p class="sub">后台扫描与压缩 · 不动原件 · 只列值得压的 · 三档可选</p>
     </div>
     <div class="hd-side">
       <span class="stamp" id="stamp"></span>
@@ -33,8 +33,17 @@
 
   <div class="notice">
     <b>怎么运作</b>：扫描结果留一份本地缓存，只有变了的文件才重新探测；点「压缩」在
-    <code>data/compressed/</code> 生成副本。视频用 CRF 18、图片 JPEG 用 92 / PNG 无损，
-    都是肉眼基本无差别的档位。所有等待与编码都在后台线程，界面不会卡住。
+    <code>data/compressed/</code> 生成副本。视频与图片的编码参数按下面选的档位走，
+    默认「画质优先」与之前的口径一致。所有等待与编码都在后台线程，界面不会卡住。
+    <div class="modes">
+      <span class="modes-label">压缩档位</span>
+      <div class="filters" id="modes" role="radiogroup" aria-label="压缩档位">
+        <button class="chip on" type="button" data-mode="quality" role="radio" aria-checked="true">画质优先</button>
+        <button class="chip" type="button" data-mode="balanced" role="radio" aria-checked="false">均衡</button>
+        <button class="chip" type="button" data-mode="small" role="radio" aria-checked="false">体积优先</button>
+      </div>
+      <span class="modes-tip" id="modeTip"></span>
+    </div>
     <label class="switch" for="replace">
       <input id="replace" type="checkbox">
       <span>替换模式：用压缩版直接替代原附件</span>

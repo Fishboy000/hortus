@@ -13,9 +13,9 @@
   white-space: nowrap;
 }
 
-.gd-btn:hover {
+@media (hover: hover) and (pointer: fine) { .gd-btn:hover {
   background: var(--hover);
-}
+} }
 
 .gd-btn.primary {
   background: var(--accent);
@@ -23,9 +23,9 @@
   color: #fff;
 }
 
-.gd-btn.primary:hover {
+@media (hover: hover) and (pointer: fine) { .gd-btn.primary:hover {
   filter: brightness(.96);
-}
+} }
 
 .gd-btn:disabled {
   opacity: .45;

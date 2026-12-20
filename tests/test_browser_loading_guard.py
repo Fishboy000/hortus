@@ -55,7 +55,8 @@ class TestLoadingGuardReload(unittest.TestCase):
         new = self.new_tab()
         self.tabs.loaded((new.id, "https://a.b/"))
         self.tabs.loading._probe(new.id)
-        self.assertEqual(new.web.evals, [])
+        # loaded 现在还会发一条壁纸可见性（media_reset），这里只盯探问本身
+        self.assertEqual([js for js in new.web.evals if "reportLoaded" in js], [])
 
     def test_probe_is_silent_for_a_closed_tab(self):
         new = self.new_tab()
@@ -64,12 +65,14 @@ class TestLoadingGuardReload(unittest.TestCase):
         self.assertEqual(new.web.evals, [])
 
     def test_guard_reloads_a_half_dead_tab_once(self):
-        """兜底到点先重载：半截文档有机会自愈，加载页继续顶着。"""
+        """兜底到点先重载：半截文档有机会自愈，加载态继续亮着、标签保持可见。"""
         new = self.new_tab()
+        self.tabs.place()
+        self.assertEqual(new.holder.lifted, 1)   # 加载期就掀着，不做不可见层
         self.tabs.loading._expire(new.id)
         self.assertEqual(new.web.webview.actions, ["reload"])
         self.assertEqual(self.tabs.loading.ids, {new.id})
-        self.assertEqual(new.holder.lifted, 0)   # 仍算加载中，不掀
+        self.assertEqual(new.holder.lifted, 1)   # 重载期间仍算加载中，仍可见
 
     def test_guard_gives_up_after_one_reload(self):
         """重载也没救回来才收加载页——而且只重载这一次。"""
@@ -103,10 +106,10 @@ class TestLoadingGuardReload(unittest.TestCase):
             self.tabs.loading._expire(new.id)
             self.tabs.loading._expire(new.id)
         self.assertTrue(any("空文档回起始页" in line for line in logs.output))
-        self.assertEqual(len(new.web.evals), 1)
-        js = new.web.evals[0]
-        self.assertIn("location.replace", js)
-        self.assertIn(START, js)              # 换到的是起始页，不是空白
+        # 收尾阶段还会发一条壁纸可见性 eval，这里只数「换回起始页」那一条
+        nav = [js for js in new.web.evals if "location.replace" in js]
+        self.assertEqual(len(nav), 1)
+        self.assertIn(START, nav[0])          # 换到的是起始页，不是空白
 
     def test_rescue_keeps_a_visible_but_textless_page(self):
         """PDF / canvas / 视频没有 innerText，但有可见画面；不能当成空壳换掉。"""

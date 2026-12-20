@@ -1,6 +1,6 @@
 """data/ 独立仓库的每日快照。
 
-data/ 是单独一个 git 仓库：主仓库要开源，私人正文不能跟着
+data/ 是单独一个 git 仓库（见 `data/README.md`）：主仓库要开源，私人正文不能跟着
 走，但正文又需要能回滚。README 写的是「手动 `git add -A && git commit`」，实际从
 2026-10-28 建仓算起再没提交过——五个月里只有一条初始快照，等于没有可回滚的历史点。
 这里把那一步挪到每次启动的后台线程：当天没提交过就补一次。
@@ -26,7 +26,7 @@ from app.config import CONFIG
 
 logger = logging.getLogger(__name__)
 
-# 核心库；storage v2 正文在 contents/ 下，按目录整体提交。
+# data/README.md 点名的核心库；storage v2 正文在 contents/ 下，按目录整体提交。
 # 旧 node_contents.json 在迁移后改名留档，不再进版本库，避免每天复制一份全量正文。
 CORE_FILES = ("garden.json", "node_contents.json", "contents", "ui_state.json")
 GIT_TIMEOUT = 20                 # 秒：碰上大仓库 gc 也别把启动线程挂死

@@ -170,6 +170,42 @@ class EncryptionService:
         self._changed()
         return {**self.status(), "recovery_code": code}
 
+    def new_recovery(self) -> dict:
+        """为已解锁的库补发 / 轮换恢复码；旧恢复码立即失效，正文不重写。"""
+        self._require_key()
+        meta = self._require_meta()
+        salt, iterations, _ = crypto.parse_metadata(meta)
+        code = crypto.generate_recovery_code()
+        meta["wrapped_key_recovery"] = crypto.wrap_recovery(
+            self._data_key, code, salt, iterations)
+        self._save_meta(meta)
+        logger.info("已生成新的恢复码")
+        self._changed()
+        return {**self.status(), "recovery_code": code}
+
+    def discard_unused(self) -> dict:
+        """清除没有任何加密内容时留下的主密码元数据。
+
+        典型场景：测试或旧版本留下了一段 `encryption` 元数据，但全库没有
+        加密节点；用户并不知道这串密码，设置页就会卡在「已设置」。
+        只要还有任何密文就拒绝，避免把真正受保护的库清空。
+        """
+        has_cipher = any(
+            isinstance(rec, dict) and str(rec.get("e")) in ("1", "True", "true")
+            for rec in (self.contents.store.contents or {}).values()
+        )
+        if has_cipher or any(node.is_encrypted for node in self.nodes.all()):
+            raise invalid_arg("还有加密内容，不能清除主密码")
+        raw = self.nodes.store.raw
+        if raw.pop("encryption", None) is None:
+            return self.status()
+        self.nodes.store.persist_nodes()
+        self._data_key = None
+        self._via_recovery = False
+        logger.info("已清除未使用的加密设置")
+        self._changed()
+        return self.status()
+
     def set_hint(self, hint) -> dict:
         """改提示语：明文存元数据，只帮记忆不泄密，须解锁态。"""
         self._require_key()

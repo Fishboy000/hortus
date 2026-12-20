@@ -34,6 +34,9 @@
   flex: none;
 }
 
+/* 手机端标题栏的「反链」入口：桌面端隐藏，展开样式只在 mobile.css 生效 */
+.rp-mobile-btn { display: none; }
+
 .star-btn {
   width: 30px;
   height: 30px;
@@ -50,10 +53,10 @@
   cursor: pointer;
 }
 
-.star-btn:hover {
+@media (hover: hover) and (pointer: fine) { .star-btn:hover {
   color: #e0a63c;
   border-color: #e0a63c;
-}
+} }
 
 .star-btn.on {
   color: #e0a63c;
@@ -123,9 +126,9 @@
   color: var(--muted);
 }
 
-.mode-toggle button:hover {
+@media (hover: hover) and (pointer: fine) { .mode-toggle button:hover {
   color: var(--text);
-}
+} }
 
 /* 两层文字常驻叠在同一格里，只切透明度：
    换字重会改字形宽度，只留一层的话整块控件要跟着抖半像素；

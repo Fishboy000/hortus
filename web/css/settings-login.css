@@ -1,41 +1,4 @@
-/* 设置 → 登录：密码表单与背景预览。只作用于本页类名，不动其它分页。 */
-
-.settings .set-login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.settings .set-login-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.settings .set-login-key {
-  flex: none;
-  width: 76px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.settings .set-login-input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 13px;
-  outline: none;
-}
-
-.settings .set-login-input:focus {
-  border-color: var(--accent);
-}
+/* 设置 → 登录页：只保留登录背景预览。 */
 
 .settings .set-login-actions {
   display: flex;
@@ -49,10 +12,6 @@
   padding: 0 14px;
   border-radius: 6px;
   font-size: 12px;
-}
-
-.settings .set-login-actions .set-hint {
-  margin-top: 0;
 }
 
 /* 预览回答的是「这张图长什么样」，不是「登录页怎么裁它」。

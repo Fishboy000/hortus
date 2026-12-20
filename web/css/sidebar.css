@@ -80,10 +80,10 @@
   padding: 0;
 }
 
-.rbtn:hover {
+@media (hover: hover) and (pointer: fine) { .rbtn:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 动作组（command：快捷记录 / 随机漫游 / 主题…）常态退一档明度：
    它们是「点一次就跑」，没有常驻高亮，和互斥的左栏视图抢同样的视觉重量时
@@ -92,13 +92,53 @@
   color: var(--faint);
 }
 
-.rbtn[data-kind="command"]:hover {
+@media (hover: hover) and (pointer: fine) { .rbtn[data-kind="command"]:hover {
   color: var(--text);
+} }
+
+/* 互斥视图的高亮滑块：accent-soft 圆角方块 + 左侧强调竖条，一起在轨道里滑动。
+   features.js 按 active 按钮的 offsetTop 逐帧驱动位移 + 沿运动方向 scaleY：
+   240ms 同款轻过冲曲线（与 .seg / .mode-toggle 底片同拍），速度高时拉长、
+   回弹压短，行程越长幅度越大；位移不再走 CSS transition，这里只留淡入淡出。
+   绝对定位排在按钮之前（DOM 首个子节点），不挡点击也不盖图标；left 用
+   50% - 18px 对齐按钮的水平中线（rail 52 - 按钮 36）。 */
+.rail-hl {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transform: translateY(0) scaleY(1);
+  transform-origin: 50% 0;
+  transition: opacity 140ms var(--ease-std);
 }
 
-/* 互斥项的左侧指示条。hover 就先给一条淡的，让「点了会留在左栏」这件事
-   在点之前看得出来；active 才亮成 accent。left:-4px 落在按钮左侧留白里
-   （rail 52 - 按钮 36 = 左右各 8px），不动任何尺寸。 */
+.rail-hl::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: 50% 50%;
+  /* 反向缩放（JS 每帧写 --rail-hl-inv）：滑块被拉长/压短时竖条维持 18px，
+     只跟着滑块中心走，不跟着被压扁拽长 */
+  transform: scaleY(var(--rail-hl-inv, 1));
+}
+
+/* active 按钮不在轨道上（该视图被从功能区移除）时滑块淡出 */
+.rail-hl.is-off {
+  opacity: 0;
+}
+
+/* 非 active 互斥项的左侧指示条：hover 给一条淡的预告，让「点了会留在左栏」在点之前
+   看得出来；active 的强调竖条由 .rail-hl 自己带着滑。left:-4px 落在按钮左侧留白里，
+   不动任何尺寸。 */
 .rbtn[data-kind="view"]::before {
   content: '';
   position: absolute;
@@ -111,21 +151,21 @@
   opacity: 0;
 }
 
-.rbtn[data-kind="view"]:hover::before {
+@media (hover: hover) and (pointer: fine) { .rbtn[data-kind="view"]:not(.active):hover::before {
   opacity: 1;
-}
+} }
 
-.rbtn.active {
-  background: var(--accent-soft);
+/* 选中态只留图标强调色：底色与竖条都交给滑块。active:hover 也保持透明，
+   否则滑块到站/停留时悬停灰底会盖在 accent-soft 上面。 */
+.rbtn.active{
+  background: transparent;
   color: var(--accent);
 }
-
-/* 放最后：特异性与上面的 :hover 规则相同，靠顺序压住 active 项悬停时
-   竖条被换成 scrollbar 色的闪烁。 */
-.rbtn[data-kind="view"].active::before {
-  opacity: 1;
-  background: var(--accent);
-}
+@media (hover: hover) and (pointer: fine) { 
+.rbtn.active:hover {
+  background: transparent;
+  color: var(--accent);
+} }
 
 /* 轨道底部的「拓展工具」入口：margin-top:auto 吃掉剩余高度把它压在底边，
    于是它不参与 #railItems 的排序、也不跟功能区一起滚。
@@ -151,10 +191,10 @@
   background: var(--scrollbar);
 }
 
-.rail-ext:hover {
+@media (hover: hover) and (pointer: fine) { .rail-ext:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .sidebar-main {
   width: var(--sidebar-w);
@@ -235,9 +275,9 @@
   color: var(--text);
 }
 
-.node:hover {
+@media (hover: hover) and (pointer: fine) { .node:hover {
   background: var(--hover);
-}
+} }
 
 .node.active {
   background: var(--accent-soft);

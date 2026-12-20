@@ -17,6 +17,9 @@ function createView(refs) {
   head = G.headcount.create(ctx);
   G.attachview.bind(ctx.bodyEl);
   G.attlinks.bind(ctx.bodyEl);
+  if (G.previewnodes) {
+    G.previewnodes.bind(ctx.bodyEl, { onSelect: selectChild, onEnter: (id) => navigate(id) });
+  }
   if (G.breadcrumbs) {
     G.breadcrumbs.bind(ctx.crumbsEl, {
       navigate: (id) => navigate(id),
@@ -97,6 +100,30 @@ async function select(node) {
   refreshActive();
   hideHover();
   await openNode(node);
+}
+
+/* 预览区的子项胶囊（文件夹概览 / 折叠条）是「进入子节点」：树得跟到子节点所在的层。
+   从根层单击文件夹预览时树还停在上一层，子节点那一行根本不在树里——select 只改高亮，
+   看不见的 .active 等于没刷新。先把当前层挪到父文件夹（与 appnav.revealInTree 同一摆法），
+   树本来就停在这一层时不动展开态；层级过滤会把要露出来的行藏掉，一并清掉。 */
+async function selectChild(node) {
+  const state = store.get();
+  const parent = state.parentOf.get(node.id);
+  const level = parent === undefined ? null : parent;
+  const atLevel = state.currentId === level && !state.filterQ;
+  if (!atLevel) {
+    const moved = state.currentId !== level;
+    const direction = depthOf(level) >= depthOf(state.currentId) ? 'forward' : 'back';
+    if (G.appnav && G.appnav.clearLevelFilter) G.appnav.clearLevelFilter();
+    store.setCurrent(level);
+    G.sidebar.resetExpanded();
+    hideHover();
+    renderCrumbs();
+    ctx.onRenderTree();
+    if (moved) animateList(direction);      // 与双击树行进入 / navigate 同一套滑入动效
+  }
+  await select(node);
+  G.sidebar.scrollToRow(ctx.treeEl, node.id);
 }
 
 async function jumpTo(id) {
@@ -297,12 +324,7 @@ function bindBody() {
     if (anchor) {
       event.preventDefault();
       G.attachview.jumpAnchor(anchor.getAttribute('href'));
-      return;
     }
-    const chip = event.target.closest('.chip');
-    if (!chip) return;
-    const node = store.nodeOf(Number(chip.dataset.id));
-    if (node) select(node);
   });
 }
 
@@ -312,6 +334,11 @@ function refreshActive() {
   ctx.treeEl.querySelectorAll('.node').forEach((row) => {
     row.classList.toggle('active', Number(row.dataset.id) === id);
   });
+  if (ctx.bodyEl && ctx.bodyEl.querySelectorAll) {
+    ctx.bodyEl.querySelectorAll('.fo-chips .chip').forEach((row) => {
+      row.classList.toggle('active', Number(row.dataset.id) === id);
+    });
+  }
   if (G.nodemulti) G.nodemulti.repaint();   // 主选中换了，.sel 的判据跟着变，别留残影
 }
 

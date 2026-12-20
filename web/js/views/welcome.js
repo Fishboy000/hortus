@@ -86,7 +86,8 @@ function bindPanelSwitch(root, musicHost) {
   const recent = root.querySelector('.welcome-recent-block');
   let frame = 0;
   function setOpen(open, animate) {
-    const from = panel.offsetHeight;
+    // 初始装配不播高度过渡，也不读 offsetHeight，避免整页强制同步布局
+    const from = animate === false ? 0 : panel.offsetHeight;
     panel.style.height = '';
     panel.classList.toggle('is-music', open);
     recent.inert = open;
@@ -132,7 +133,7 @@ function paint(ctx) {
     + '<h2 class="welcome-title" id="welcomeTitle">欢迎回来</h2>'
     + '<p class="welcome-subtitle">接着上次的思路，写点什么吧。</p>'
     + '<div class="welcome-actions">'
-    + `<button type="button" class="welcome-primary sact-btn fill-up-btn" data-act="new-note">${G.icons.html('plus', 16)}<span>新建笔记</span></button>`
+    + `<button type="button" class="welcome-primary sact-btn fill-up-btn" data-act="new">${G.icons.html('plus', 16)}<span>新建笔记</span></button>`
     + `<button type="button" class="welcome-secondary sact-btn fill-up-btn" data-act="wander">${G.icons.html('compass', 16)}<span>随机漫游</span></button>`
     + '</div></div></div>'
     + '<div class="welcome-switch">'
@@ -162,6 +163,15 @@ function paint(ctx) {
   if (G.welcomeLight) G.welcomeLight.mount(ctx.bodyEl.closest('.content'));
 }
 
+/* 同步/启动预加载把 recentLib 换掉后，欢迎页已在屏上时只重画「最近打开」，
+   不重建整页、不重挂音乐卡与欢迎光效。 */
+function repaintRecent() {
+  const host = document.querySelector('.welcome-recent');
+  if (!host) return;
+  host.textContent = '';
+  paintRecent(host);
+}
+
 function restoreChrome() {
   if (unsubStats) { unsubStats(); unsubStats = null; }
   if (G.welcomeLight) G.welcomeLight.unmount();
@@ -173,5 +183,5 @@ function restoreChrome() {
   if (body) body.classList.remove('welcome-body');
 }
 
-G.welcome = { paint, restoreChrome };
+G.welcome = { paint, restoreChrome, repaintRecent };
 })(window.Garden);

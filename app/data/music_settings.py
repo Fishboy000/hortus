@@ -17,19 +17,21 @@ def read(store) -> dict:
 
 
 def save(store, params: dict) -> dict:
-    """白名单写入。下载位置必须存在，且要能被扫描到——否则下下来的歌曲库看不见。"""
-    data = store.read()
+    """白名单写入。下载位置必须存在，且要能被扫描到——否则下下来的歌曲库看不见。
+
+    校验失败时抛错，transaction 不落盘（半截设置写进去比不写更难查）。
+    """
     patch = {k: params[k] for k in SETTING_KEYS if k in params}
-    saved = clean_settings({**data["settings"], **patch})
-    target = saved["download_dir"]
-    if target and not _dir_exists(target):
-        raise invalid_arg("这个下载位置不存在，先建好文件夹再设")
-    added = ""
-    if target and not covered(target, data["dirs"]):
-        data["dirs"].append(target)        # 补进音乐目录，入库后 rescan 才收录得到
-        added = target
-    data["settings"] = saved
-    store.write(data)
+    with store.transaction() as data:
+        saved = clean_settings({**data["settings"], **patch})
+        target = saved["download_dir"]
+        if target and not _dir_exists(target):
+            raise invalid_arg("这个下载位置不存在，先建好文件夹再设")
+        added = ""
+        if target and not covered(target, data["dirs"]):
+            data["dirs"].append(target)    # 补进音乐目录，入库后 rescan 才收录得到
+            added = target
+        data["settings"] = saved
     return {"settings": saved, "added_dir": added}
 
 

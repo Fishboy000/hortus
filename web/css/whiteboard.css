@@ -126,27 +126,31 @@
 .wb-guides{position:absolute;inset:0;pointer-events:none}
 .wb-guide{position:absolute;background:var(--accent);opacity:.85}
 .wb-guide-x{top:0;bottom:0;width:1px}.wb-guide-y{left:0;right:0;height:1px}
-.wb-tools{--z-wb-tools:99;position:fixed;left:0;top:0;display:none;gap:2px;padding:4px;z-index:var(--z-wb-tools);
+/* 白板浮层层级走 tokens.css 的全局刻度：卡片工具条 / 连线工具条 = --z-menu - 1(94，高于拖拽层 92)，
+   菜单 = --z-menu(95)。原先硬编码 99 / 100 会压过 --z-dialog(96)——2026-12-20 手机端实测在白板里开
+   「快捷记录」弹窗时，选中卡片的工具条浮在弹窗遮罩之上。 */
+.wb-tools{--z-wb-tools:calc(var(--z-menu) - 1);position:fixed;left:0;top:0;display:none;gap:2px;padding:4px;z-index:var(--z-wb-tools);
   background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 16px #0007}
 .wb-tools.on{display:flex}
 .wb-tools button{width:30px;height:30px;display:grid;place-items:center;background:none;border:0;
   border-radius:6px;color:var(--muted);cursor:pointer;padding:0}
-.wb-tools button:hover{background:var(--hover);color:var(--text)}
-.wb-edge-tools{--z-wb-edge-tools:100;z-index:var(--z-wb-edge-tools)}
+@media (hover: hover) and (pointer: fine) { .wb-tools button:hover{background:var(--hover);color:var(--text)} }
+.wb-edge-tools{--z-wb-edge-tools:calc(var(--z-menu) - 1);z-index:var(--z-wb-edge-tools)}
 .wb-tools button.on{background:var(--hover);color:var(--accent)}
 /* 菜单挂到 document.body，直接用全局主题变量，不吃 stage 作用域 */
-.wb-menu{--z-wb-menu:100;position:fixed;z-index:var(--z-wb-menu);min-width:186px;padding:5px;background:var(--panel);border:1px solid var(--line);
+.wb-menu{--z-wb-menu:var(--z-menu);position:fixed;z-index:var(--z-wb-menu);min-width:186px;padding:5px;background:var(--panel);border:1px solid var(--line);
   border-radius:10px;box-shadow:0 8px 28px #0009;color:var(--text)}
 .wb-menu-item{display:flex;align-items:center;gap:10px;height:32px;padding:0 9px;border-radius:6px;cursor:pointer;font-size:13px}
-.wb-menu-item:hover{background:var(--hover)}
-.wb-menu-item.danger{color:var(--danger)}.wb-menu-item.danger:hover{background:var(--wb-danger-soft)}
+@media (hover: hover) and (pointer: fine) { .wb-menu-item:hover{background:var(--hover)} }
+.wb-menu-item.danger{color:var(--danger)}
+@media (hover: hover) and (pointer: fine) { .wb-menu-item.danger:hover{background:var(--wb-danger-soft)} }
 .wb-menu-ico{width:17px;height:17px;display:grid;place-items:center;opacity:.85;flex:none}
 .wb-menu-label{flex:1;white-space:nowrap}
 .wb-menu-check{width:17px;display:grid;place-items:center;color:var(--accent)}
 .wb-menu-sep{height:1px;background:var(--line);margin:5px 6px}
 .wb-colors{display:flex;gap:6px;min-width:0;padding:7px}
 .wb-swatch{width:22px;height:22px;border-radius:50%;border:1px solid var(--scrollbar);cursor:pointer;padding:0}
-.wb-swatch:hover{outline:2px solid var(--accent)}
+@media (hover: hover) and (pointer: fine) { .wb-swatch:hover{outline:2px solid var(--accent)} }
 .wb-chooser{padding:6px 2px;color:var(--text)}
 /* 右侧竖条：上组视图 / 下组历史，两段独立圆角框；不随画布平移缩放。
    略高于几何中心（-36px）：视觉重心跟卡片区域对齐，贴着正中会显得太沉。 */
@@ -157,7 +161,7 @@
 .wb-rail-group button{width:30px;height:30px;display:grid;place-items:center;background:none;
   border:0;border-radius:6px;color:var(--muted);cursor:pointer;padding:0}
 .wb-rail-group button + button{border-top:1px solid var(--line)}
-.wb-rail-group button:hover:not(:disabled){background:var(--hover);color:var(--text)}
+@media (hover: hover) and (pointer: fine) { .wb-rail-group button:hover:not(:disabled){background:var(--hover);color:var(--text)} }
 .wb-rail-group button:disabled{opacity:.32;cursor:default}
 .wb-rail-group button:active svg{transform:scale(.9)}
 .wb-rail-group button svg{transition:transform .08s}
@@ -168,7 +172,7 @@
 .wb-dock.off{display:none}
 .wb-dock button{width:34px;height:34px;display:grid;place-items:center;background:none;border:0;
   border-radius:7px;color:var(--muted);cursor:pointer;padding:0}
-.wb-dock button:hover{background:var(--hover);color:var(--text)}
+@media (hover: hover) and (pointer: fine) { .wb-dock button:hover{background:var(--hover);color:var(--text)} }
 /* 按下只缩字形，不缩按钮盒子——盒子一缩，命中区跟着缩，贴边按下这一击会被吞 */
 .wb-dock button:active svg{transform:scale(.9)}
 .wb-dock button svg{transition:transform .08s}

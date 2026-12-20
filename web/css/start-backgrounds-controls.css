@@ -201,10 +201,10 @@
   cursor: pointer;
 }
 
-.cfg-row button:hover {
+@media (hover: hover) and (pointer: fine) { .cfg-row button:hover {
   border-color: var(--drawer-accent);
   color: var(--drawer-accent);
-}
+} }
 
 /* 底栏别再刷一层 --drawer-bg：那是半透明的玻璃底，叠上去会把整条压暗一块，
    上下就不对称了。只给极淡的一层托底 + 顶部分隔线。 */
@@ -246,10 +246,10 @@
   cursor: pointer;
 }
 
-.wall-drawer-foot button:hover {
+@media (hover: hover) and (pointer: fine) { .wall-drawer-foot button:hover {
   border-color: var(--drawer-accent);
   color: var(--drawer-accent);
-}
+} }
 
 .wall-drawer-foot .wall-primary {
   border-color: var(--drawer-accent);
@@ -257,10 +257,10 @@
   color: #fff;
 }
 
-.wall-drawer-foot .wall-primary:hover {
+@media (hover: hover) and (pointer: fine) { .wall-drawer-foot .wall-primary:hover {
   color: #fff;
   filter: brightness(.96);
-}
+} }
 
 .wall-drawer-foot button:disabled {
   opacity: .4;

@@ -46,6 +46,11 @@
   --mcard-raised-press: 0 1px 2px rgba(0, 0, 0, .04);
   --mcard-scroll: rgba(31, 31, 31, .18);
   --mcard-scroll-hover: rgba(31, 31, 31, .3);
+  /* 胶囊 / 标签：播放模式点亮、歌单面板的「在线 / 搜索」小标、播放全部按钮 */
+  --mcard-pill-bg: var(--accent-soft);
+  --mcard-pill-fg: var(--accent);
+  /* 歌单面板标签条的底：比面板深一档（仿内置浏览器标签条） */
+  --mcard-tabbar: #f1f0ed;
   /* 换主题时整卡软切一档，别硬闪 */
   transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }
@@ -85,10 +90,14 @@ html[data-theme="dark"] .mcard {
   --mcard-raised-press: 0 3px 9px rgba(0, 0, 0, .26);
   --mcard-scroll: rgba(255, 255, 255, .18);
   --mcard-scroll-hover: rgba(255, 255, 255, .3);
+  --mcard-pill-bg: #1c3a3c;
+  --mcard-pill-fg: #a7e6dc;
+  --mcard-tabbar: #0f0f13;
 }
 
 /* 卡片内浮层与队列小窗是挂进 .mcard 的，变量天然继承；这里只给浮层补同款过渡，
    避免切主题时卡身已经变色、弹层还是旧底。 */
-.mcard-panel {
+.mcard-panel,
+.mcard-switch {
   transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }

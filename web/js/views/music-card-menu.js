@@ -6,7 +6,9 @@ window.Garden = window.Garden || {};
       打开音乐库（与拓展工具同一套 launch 链路，不新造通道）；
    ② 单曲操作（中间）—— 与音乐库「歌单里的歌曲」那套右键菜单完全同口径（收藏 /
       移动到歌单 / 重命名同步磁盘 / 在文件管理器中打开），只是从卡片里经 G.api.call
-      打同一批 music_* 接口；
+      打同一批 music_* 接口；在线曲目（online=true）多一项「下载到本地」（逻辑在
+      views/music-card-online.js），收藏照常走收藏接口（后端支持在线 id），
+      依赖本地文件的几项置灰并写明原因；
    ③ 删除（最底，danger）—— 同步删磁盘、不可逆，单独隔一行放最后。
    接口契约见 ext/music/music.js 与 app/api/calls/music.py，本文件不新增后端方法。 */
 
@@ -98,7 +100,7 @@ function bindQueue(box) {
   };
   queueOff = function (e) {
     if (box.contains(e.target)) return;
-    if (e.target.closest && e.target.closest('.mcard-more')) return;   // 三点面板自己 toggle
+    if (e.target.closest && e.target.closest('.mcard-more')) return;   // 三点 = 歌单面板入口，自己 toggle
     closeQueue();
   };
   queueKey = function (e) {
@@ -123,7 +125,7 @@ function openQueue(card) {
   const wasOpen = !!queueBox;
   closeQueue();
   if (wasOpen || !card) return;             // 再点一次 = 收起
-  if (G.musicMenu) G.musicMenu.close();     // 与三点面板同一块位置，别叠在一起
+  if (G.musicSwitch) G.musicSwitch.close();   // 与歌单面板同一块位置，别叠在一起
   const box = el('div', 'mcard-panel mcard-queue');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', '当前播放列表');
@@ -142,11 +144,31 @@ function openQueue(card) {
    所以这里用传进来的 t，不在执行时改取当前曲 —— 菜单挂着时播完自动切了歌，
    label 写的仍是旧曲的收藏状态，若动作改指新曲，就会出现「点了取消收藏、结果
    给另一首加收藏」这种错位。快照语义至少保证「看到什么就动什么」。 */
+const ONLINE_WHY = '在线歌曲还没下载到本地，先「下载到本地」';
+
+function isOnline(t) {
+  return !!(G.musicCardOnline && G.musicCardOnline.isOnline && G.musicCardOnline.isOnline(t));
+}
+
+function isBusy(t) {
+  return !!(G.musicCardOnline && G.musicCardOnline.isBusy && G.musicCardOnline.isBusy(t));
+}
+
 function toggleFav(t) {
   if (!t || !G.musicCard || !G.musicCard.setFavorite) return;
   const next = !G.musicCard.isFavorite(t.id);
   G.musicCard.setFavorite(t.id, next);
   toast(next ? '已收藏到「收藏」歌单' : '已取消收藏');
+}
+
+/* 下载到本地：逻辑在 views/music-card-online.js（复用音乐库的 music_online_import），
+   这里只挂入口；下载中置灰，避免重复点。 */
+function downloadItem(t) {
+  const busy = isBusy(t);
+  return { icon: 'download', label: busy ? '正在下载到本地…' : '下载到本地', disabled: busy,
+    why: '正在下载中，请稍候', run: function () {
+      if (G.musicCardOnline) G.musicCardOnline.download(t);
+    } };
 }
 
 function stemOf(t) {
@@ -330,26 +352,32 @@ function watchStale() {
 function menuItems(card) {
   const t = track();
   const why = '还没有在放的歌';
+  const on = isOnline(t);
   const liked = !!(t && G.musicCard && G.musicCard.isFavorite(t.id));
-  return [
-    /* 卡片自己的两项压在最上面：它们是「去哪儿」，跟下面「对这首歌做什么」不是一类；
-       图标/行高/悬停与下面的单曲操作完全同构，不给额外强调色。 */
+  const localWhy = on ? ONLINE_WHY : why;
+  /* 卡片自己的两项压在最上面：它们是「去哪儿」，跟下面「对这首歌做什么」不是一类；
+     图标/行高/悬停与下面的单曲操作完全同构，不给额外强调色。 */
+  const items = [
     { icon: 'list', label: '当前播放列表', run: function () { openQueue(card); } },
     { icon: 'mic', label: '打开音乐库', run: openLibrary },
-    { sep: true },
+    { sep: true }
+  ];
+  if (on) items.push(downloadItem(t));
+  items.push(
     { icon: 'heart', label: liked ? '取消收藏歌曲' : '收藏歌曲', disabled: !t, why: why,
       run: function () { toggleFav(t); } },
-    { icon: 'swap', label: '移动到歌单…', disabled: !t, why: why,
+    { icon: 'swap', label: '移动到歌单…', disabled: !t || on, why: localWhy,
       run: function () { picker(t); } },
-    { icon: 'pencil', label: '重命名（同步本地文件）', disabled: !t, why: why,
+    { icon: 'pencil', label: '重命名（同步本地文件）', disabled: !t || on, why: localWhy,
       run: function () { rename(t); } },
-    { icon: 'folder', label: '在文件管理器中打开', disabled: !t, why: why,
+    { icon: 'folder', label: '在文件管理器中打开', disabled: !t || on, why: localWhy,
       run: function () { reveal(t); } },
     { sep: true },
     /* 删除不可逆，永远压在最底：跟单曲操作隔一道线，不会被顺手点到。 */
-    { icon: 'trash', label: '删除歌曲（同步删除本地文件）', danger: true, disabled: !t, why: why,
+    { icon: 'trash', label: '删除歌曲（同步删除本地文件）', danger: true, disabled: !t || on, why: localWhy,
       run: function () { drop(t); } }
-  ];
+  );
+  return items;
 }
 
 function bind(card) {

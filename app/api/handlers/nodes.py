@@ -49,6 +49,8 @@ class NodesApi:
         self.service = service
         self.batch = batch          # 批量用例在 node_batch_service：一次落盘、一次通知
         self.undo = undo            # 移动类撤销栈；纯读装配 / 单测可不传
+        # 外部 agent 入口（只走 /agent/*）：由 bridge._nodes_api 挂载，
+        # 与 node_service.history 同一种「挂载而非加构造参数」的理由（参数红线）。
 
     @envelope
     def get_tree(self, params: dict) -> list[dict]:

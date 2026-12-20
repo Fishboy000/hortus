@@ -82,13 +82,13 @@
   letter-spacing: -1px;
 }
 
-.wall-row:hover .wall-idx {
+@media (hover: hover) and (pointer: fine) { .wall-row:hover .wall-idx {
   display: none;
-}
+} }
 
-.wall-row:hover .wall-grip {
+@media (hover: hover) and (pointer: fine) { .wall-row:hover .wall-grip {
   display: block;
-}
+} }
 
 .wall-list-tip {
   padding: 0 2px 7px;
@@ -145,5 +145,169 @@ body.wall-dragging .wall-row {
   .wall-list.is-sorting .wall-row,
   .wall-ghost.is-settle {
     transition: none;
+  }
+}
+
+/* ---------------- 上传 / 压缩占位行 ----------------
+   视频在服务端转 1080p 的几秒到几十秒里，列表顶部先摆一行占位：文件一选中就出现，
+   写清「正在上传 N% / 正在压缩 1080p · 37% · Ns」，不会再像导入了却没刷新。 */
+.wall-pending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.wall-pending:empty {
+  display: none;
+}
+
+/* 占位行在跑时，下面「还没有背景」的空态提示先让位，免得文字打架 */
+.wall-pending:not(:empty) ~ .wall-empty {
+  display: none;
+}
+
+.wall-task {
+  cursor: default;
+  border-style: dashed;
+  background: var(--drawer-panel);
+}
+
+@media (hover: hover) and (pointer: fine) { .wall-task:hover {
+  background: var(--drawer-panel);
+} }
+
+.wall-thumb.is-busy {
+  color: transparent;
+}
+
+.wall-thumb.is-busy::after {
+  display: none;
+}
+
+.wall-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, .28);
+  border-top-color: rgba(255, 255, 255, .92);
+  border-radius: 50%;
+  animation: wall-spin .8s linear infinite;
+}
+
+@keyframes wall-spin {
+  to { transform: rotate(360deg); }
+}
+
+.wall-task-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-task-detail {
+  color: var(--drawer-muted);
+}
+
+.wall-task-bar {
+  height: 3px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--drawer-line);
+}
+
+.wall-task-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--drawer-accent);
+  transition: width .18s ease;
+}
+
+.wall-task-bar.is-indet i {
+  width: 38%;
+  animation: wall-indet 1.15s ease-in-out infinite;
+}
+
+@keyframes wall-indet {
+  0% { transform: translateX(-110%); }
+  50% { transform: translateX(110%); }
+  100% { transform: translateX(270%); }
+}
+
+.wall-task.is-error .wall-task-bar {
+  display: none;
+}
+
+.wall-task.is-error .wall-spinner {
+  border-color: #e06c6c;
+  border-top-color: transparent;
+  animation: none;
+}
+
+.wall-task.is-error .wall-task-phase {
+  color: #e06c6c;
+}
+
+/* 导入失败提示气泡：悬在抽屉底栏上方，几秒后自动收起；只给一句可读原因 */
+.wall-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, #e06c6c 52%, var(--drawer-line));
+  border-radius: 10px;
+  background: var(--drawer-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  color: var(--drawer-text);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+}
+
+.wall-toast[hidden] {
+  display: none;
+}
+
+.wall-toast:not([hidden]) {
+  animation: wall-toast-in .18s ease;
+}
+
+@keyframes wall-toast-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.wall-add:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) { .wall-add:disabled:hover {
+  border-color: var(--drawer-line);
+  color: var(--drawer-muted);
+} }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-spinner {
+    border-top-color: rgba(255, 255, 255, .28);
+    border-right-color: rgba(255, 255, 255, .92);
+    animation: none;
+  }
+
+  .wall-task-bar.is-indet i {
+    width: 55%;
+    opacity: .55;
+    animation: none;
+    transform: none;
+  }
+
+  .wall-toast:not([hidden]) {
+    animation: none;
   }
 }

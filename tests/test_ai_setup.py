@@ -93,7 +93,7 @@ def _row(role: str, text: str, **extra) -> dict:
 
 
 class _Base(unittest.TestCase):
-    nodes = [_node(1, "根"), _node(2, "人格库", 1), _node(3, "小岚", 2)]
+    nodes = [_node(1, "根"), _node(2, "人格库", 1), _node(3, "小葵花", 2)]
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -132,7 +132,7 @@ class TestStateInjection(_Base):
     def test_focus_is_named_by_path_and_id(self):
         """他在看哪一页：只告知位置，不附加要求。"""
         _, messages = self.setup_messages(at=3)
-        self.assertIn("他正开着这一页：根 / 人格库 / 小岚（id 3）",
+        self.assertIn("他正开着这一页：根 / 人格库 / 小葵花（id 3）",
                       messages[-2]["content"])
 
     def test_unknown_focus_is_silent(self):
@@ -223,13 +223,13 @@ class TestCompanionDetection(unittest.TestCase):
 class TestRecallTool(_Base):
     def test_recall_does_not_count_as_library_read(self):
         """回查对话不算「检索过」：否则 propose_plan 的先检索要求会被它糊弄过去。"""
-        self.store.append("s1", _row("user", "小岚上周回来了"))
+        self.store.append("s1", _row("user", "小葵花上周回来了"))
         job = self.job()
         service = self.service
         ctx = {"job": job, "allowed": {1, 2, 3}, "scope": {},
                "profile": GARDENER}
         out = service._call_tool(ctx, {"name": "recall_history",
-                                       "arguments": '{"q":"小岚"}'})
+                                       "arguments": '{"q":"小葵花"}'})
         self.assertEqual(out["total"], 1)
         self.assertEqual(job["read_calls"], 0)
         blocked = service._call_tool(ctx, {"name": "propose_plan",

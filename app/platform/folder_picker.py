@@ -10,8 +10,16 @@ from __future__ import annotations
 import ctypes
 import logging
 import sys
-from ctypes import wintypes
 from pathlib import Path
+
+try:
+    from ctypes import wintypes
+except (ImportError, ValueError):      # 安卓嵌入版没有 wintypes：模块仍须可导入，真调用在非 Win 早退
+    class _WinTypesStub:               # 只给下面的结构体字段占位（非 Win 永远不实例化）
+        HWND = LPWSTR = LPCWSTR = ctypes.c_void_p
+        ULONG = DWORD = BOOL = WPARAM = LPARAM = ctypes.c_void_p
+
+    wintypes = _WinTypesStub
 
 logger = logging.getLogger(__name__)
 

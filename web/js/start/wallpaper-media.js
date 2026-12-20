@@ -29,6 +29,11 @@
   var resetBg = null;
   var lastLum = null;
   var toneTimer = 0;
+  /* 宿主说「这块有人看」才放。起始页只活在浏览器标签里，页面分不清自己是被
+     真的摆在前面、还是被别的标签 / 应用页 / 最小化盖住了（WebView2 不把「被盖住」
+     当隐藏，visibilitychange 不会派发），所以默认先不播，等宿主 eval 一声。
+     代价是：拿浏览器直接打开 start.html 时壁纸视频不会自己动，这是故意的。 */
+  var awake = false;
 
   function init(ctx) {
     state = ctx.state;
@@ -140,9 +145,25 @@
     toneTimer = 0;
   }
 
+  /* 宿主的「看不看得见」：不可见就当场停帧，可见再交回 playBg —— 抽屉开着 /
+     减少动效这些守卫仍在 playBg 里，不会被这一下绕过去。 */
+  function setAwake(on) {
+    var want = on !== false;
+    if (want === awake) return;
+    awake = want;
+    if (!want) {
+      els.video.pause();
+      return;
+    }
+    if (playBg) playBg();
+  }
+
+  function isAwake() { return awake; }
+
   window.DGStart = window.DGStart || {};
   window.DGStart.wallpaperMedia = {
     init: init, apply: apply, paint: paint, blur: blur,
-    sample: sample, tone: tone, watch: watch, stopWatch: stopWatch
+    sample: sample, tone: tone, watch: watch, stopWatch: stopWatch,
+    setAwake: setAwake, isAwake: isAwake
   };
 })();

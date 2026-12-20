@@ -149,10 +149,10 @@
   transition: border-color .12s ease, box-shadow .12s ease;
 }
 
-.md .tbox.live:hover {
+@media (hover: hover) and (pointer: fine) { .md .tbox.live:hover {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
-}
+} }
 
 .md .tbox.live:focus-visible {
   outline: 2px solid var(--accent);
@@ -167,9 +167,9 @@
   text-decoration: none;
 }
 
-.md a.wikilink:hover {
+@media (hover: hover) and (pointer: fine) { .md a.wikilink:hover {
   border-bottom-style: solid;
-}
+} }
 
 .md a.wikilink.missing {
   color: #d0654f;
@@ -191,9 +191,9 @@
   opacity: 0.75;
 }
 
-.md a.md-attlink:hover {
+@media (hover: hover) and (pointer: fine) { .md a.md-attlink:hover {
   border-bottom-style: solid;
-}
+} }
 
 .md a.md-attlink.missing {
   color: #d0654f;
@@ -215,9 +215,9 @@
   opacity: 0.75;
 }
 
-.md a.md-filelink:hover {
+@media (hover: hover) and (pointer: fine) { .md a.md-filelink:hover {
   border-bottom-style: solid;
-}
+} }
 
 /* ---------- 目录跳转：锚点 + 目标标题高亮 ---------- */
 .md a.anchor-link {

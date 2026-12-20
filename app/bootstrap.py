@@ -26,7 +26,7 @@ from app.data.startpage_store import StartPageStore
 from app.data.wander_store import WanderStore
 from app.events import subscribe
 from app.migrations.import_legacy import import_if_missing
-from app.platform import lifecycle
+from app.platform import agent_token, lifecycle
 from app.platform.folder_picker import pick_directory
 from app.platform.reveal import reveal
 from app.services.node_service import NodeService
@@ -56,7 +56,7 @@ from app.services.ai_client import ChatClient
 from app.services.ai_compact import AiCompactService
 from app.services.ai_balance import AiBalance
 from app.services.ai_service import AIService
-from app.services.auth_service import AuthService, disable_login_for_unconfigured_library
+from app.services.auth_service import AuthService
 from app.services.backup_service import BackupService
 from app.services.encryption_service import EncryptionService
 from app.services.export_service import ExportService
@@ -70,6 +70,7 @@ from app.services.pet_chat_service import PetChatService
 from app.services.reference_service import ReferenceService
 from app.services.search_service import SearchService
 from app.services.settings_service import SettingsService
+from app.services.sync_service import SyncService
 from app.services.browser_history_service import BrowserHistoryService
 from app.services.startpage_service import StartPageService
 from app.services.stats_service import StatsService
@@ -106,7 +107,7 @@ def build(import_legacy: bool = True) -> Container:
     imported = _maybe_import(import_legacy)
     store = _load_store()
     services = _build_services(store)
-    api = build_api(services, CONFIG["search_snippet_len"], lock=store.lock)
+    api = build_api(services, CONFIG["search_snippet_len"], lock=store.lock, agent_token=agent_token)
     return Container(
         store=store,
         node_service=services.node,
@@ -141,10 +142,10 @@ def _load_store() -> GardenStore:
         backup_keep=CONFIG["backup_keep"],
     )
     store.load()
-    disable_login_for_unconfigured_library(store)
     _snapshot_contents(store, force=False)
-    # 分片模式没有「每次保存整写正文」的触发点：启动与关窗各补一份快照；
-    # 整库快照点随之改变，正文逐篇历史仍由 node_history 负责。
+    # 分片模式没有「每次保存整写正文」的快照触发点：启动补一份（超过 6 小时才写），
+    # 关窗再补一份。整库快照点从「每次自动保存」变成「每次开 / 关」，正文逐篇历史
+    # 仍由 node_history 负责，不丢编辑粒度。
     lifecycle.register("content_snapshot",
                        lambda: _snapshot_contents(store, force=True))
     return store
@@ -207,13 +208,13 @@ def _node_fields(node_repo: NodeRepo, content_repo: ContentRepo,
 def _side_fields(parts: dict) -> dict:
     """旁路服务：鉴权 / 设置 / UI 状态 / 备份 / 漫游 / 加密 / 快捷记录。"""
     music, music_online = _music_bundle(parts["store"])
+    sync = SyncService(parts["store"], parts["node_repo"], parts["content_repo"])
+    lifecycle.register("sync_service", sync.shutdown)
     return {
-        "auth": AuthService(parts["node_repo"]),
-        "settings": SettingsService(SettingsStore(parts["store"])),
+        "auth": AuthService(parts["node_repo"]), "settings": SettingsService(SettingsStore(parts["store"])),
         "uistate": UiStateService(data_path("ui_state_json")),
         "backup": _build_backup(parts["store"]),
-        "wander": _build_wander(parts["node_repo"], parts["content_repo"]),
-        "encryption": parts["encryption"],
+        "wander": _build_wander(parts["node_repo"], parts["content_repo"]), "encryption": parts["encryption"],
         "quicknote": _build_quicknote(parts["node_service"]),
         "startpage": _build_startpage(),
         "browser_history": _build_browser_history(),
@@ -225,6 +226,7 @@ def _side_fields(parts: dict) -> dict:
                                  parts["attachments"]["service"],
                                  {"encryption": parts["encryption"]}),
         "folder_picker": pick_directory,
+        "sync": sync,
         **_media_fields(parts),
     }
 
@@ -278,11 +280,9 @@ def _build_startpage() -> StartPageService:
     return StartPageService(StartPageStore(data_path("startpage_json")),
                             data_path("wallpapers_dir"))
 
-
 def _build_browser_history() -> BrowserHistoryService:
     """浏览历史：独立文件、独立 `--fill` 口径；30 天 / 200 条由 service 现裁。"""
     return BrowserHistoryService(BrowserHistoryStore(data_path("browser_history_json")))
-
 
 def _build_backup(store: GardenStore) -> BackupService:
     """恢复后要让 GardenStore 重读内存；构造函数已有 5 个参数，改为建好后再挂依赖。"""
@@ -292,11 +292,9 @@ def _build_backup(store: GardenStore) -> BackupService:
     lifecycle.register("backup_job", backup._folder.stop)   # 关窗前叫停，别留半截 tmp
     return backup
 
-
 def _build_quicknote(node_service: NodeService) -> QuickNoteService:
     return QuickNoteService(node_service, QuickNoteStore(data_path("quick_note_json")),
                             CONFIG["quick_note_inbox_id"])
-
 
 def _build_encryption(store: GardenStore, node_repo: NodeRepo,
                       content_repo: ContentRepo) -> EncryptionService:

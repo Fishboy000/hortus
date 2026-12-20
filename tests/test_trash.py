@@ -78,6 +78,33 @@ class TestListEntries(BaseTrash):
         data = self.trash.list_entries()
         self.assertEqual(data["total"], 3)
 
+    def test_allowed_filters_by_root_or_parent_keeps_index(self):
+        """外部 agent 只看得到根或原父节点在范围里的条目；下标必须还是界面里的下标。"""
+        folder, note = self.make_nested()
+        self.store.raw["trash"].append(
+            {"id": 900, "name": "范围外", "deleted_at": "t", "child_ids": []})
+        by_folder = self.trash.list_entries(allowed={folder["id"]})
+        self.assertEqual([i["name"] for i in by_folder["items"]], ["工作"])
+        self.assertEqual(by_folder["items"][0]["index"], 0)    # 保留原下标
+        self.assertEqual(self.trash.list_entries(allowed={note["id"]})["total"], 0)
+        self.assertEqual(self.trash.list_entries(allowed={999})["total"], 0)
+
+    def test_descendant_scope_does_not_leak_outside_ancestor(self):
+        """范围根被范围外的父目录连带删除时，不能把父目录整条放给外部。"""
+        outside = self.nodes.create_node("范围外父目录", None, "folder")
+        inside = self.nodes.create_node("范围根", outside["id"], "folder")
+        self.nodes.delete_node(outside["id"])
+        data = self.trash.list_entries(allowed={inside["id"]})
+        self.assertEqual(data["total"], 0)
+
+    def test_allowed_uses_original_parent_for_deleted_subtree(self):
+        """删除后子树已不在 live 树里，只能靠条目的原父节点判断是否在范围内。"""
+        keep = self.nodes.create_node("保留", None, "folder")
+        gone = self.nodes.create_node("删掉的", keep["id"], "folder")
+        self.nodes.delete_node(gone["id"])
+        data = self.trash.list_entries(allowed={keep["id"]})
+        self.assertEqual([i["name"] for i in data["items"]], ["删掉的"])
+
 
 class TestRestore(BaseTrash):
     def test_restore_nested_subtree_keeps_content(self):

@@ -13,6 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.core.music_online import MAX_DOWNLOAD_BYTES, MAX_DOWNLOAD_SECONDS, looks_like_audio
@@ -22,6 +23,14 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 BASE_HEADERS = {"User-Agent": UA, "Referer": "https://music.163.com/"}
 SEARCH_URL = "https://music.163.com/api/search/get/web"
 OUTER_URL = "https://music.163.com/song/media/outer/url"
+PLAYLIST_URL = "https://music.163.com/api/v3/playlist/detail"
+SONG_DETAIL_URL = "https://music.163.com/api/song/detail"
+# 实测一批 40 首稳定返回；再大上游开始截断到 10 首（song/detail 的隐性上限）。
+TRACK_BATCH = 40
+# 379 首歌单要 10 批，串行约 3 秒；并行 4 路把首次打开压到 1 秒上下。
+TRACK_FETCH_WORKERS = 4
+# 超长歌单只取前 500 首：再多就是几十次请求、几 MB 响应，试听队列也没必要那么长。
+MAX_PLAYLIST_TRACKS = 500
 
 
 class FetchError(Exception):
@@ -55,11 +64,8 @@ def _retry_once(call):
         return call()
 
 
-def search_netease(keyword: str, limit: int = 20) -> list[dict]:
-    """公开搜索接口 → 原始 songs 列表。解析失败按空结果处理，不猜结构。"""
-    query = urllib.parse.urlencode(
-        {"s": keyword, "type": 1, "limit": limit, "offset": 0})
-    url = f"{SEARCH_URL}?{query}"
+def _get_json(url: str) -> dict:
+    """GET → 已解析的 JSON 对象。网络与格式错误统一抛 FetchError，由 service 转话术。"""
 
     def read():
         with _open(url) as resp:
@@ -68,14 +74,99 @@ def search_netease(keyword: str, limit: int = 20) -> list[dict]:
     try:
         raw = _retry_once(read)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise FetchError(f"搜索请求失败：{exc}") from exc
+        raise FetchError(f"在线请求失败：{exc}") from exc
     try:
         data = json.loads(raw.decode("utf-8", "replace"))
     except ValueError as exc:
-        raise FetchError("搜索响应不是 JSON") from exc
+        raise FetchError("在线响应不是 JSON") from exc
     if not isinstance(data, dict):
-        raise FetchError("搜索响应结构异常")
+        raise FetchError("在线响应结构异常")
+    return data
+
+
+def search_netease(keyword: str, limit: int = 20) -> list[dict]:
+    """公开搜索接口 → 原始 songs 列表。解析失败按空结果处理，不猜结构。"""
+    query = urllib.parse.urlencode(
+        {"s": keyword, "type": 1, "limit": limit, "offset": 0})
+    data = _get_json(f"{SEARCH_URL}?{query}")
     return (data.get("result") or {}).get("songs") or []
+
+
+def search_netease_playlists(keyword: str, limit: int = 12) -> list[dict]:
+    """歌单搜索：同一个搜索接口，`type=1000` 切到歌单。返回原始 playlists 列表。"""
+    query = urllib.parse.urlencode(
+        {"s": keyword, "type": 1000, "limit": limit, "offset": 0})
+    data = _get_json(f"{SEARCH_URL}?{query}")
+    return (data.get("result") or {}).get("playlists") or []
+
+
+def _songs_by_ids(ids: list[str]) -> list[dict]:
+    """按歌单 id 批量取曲目本体。空列表不发请求。"""
+    nums = []
+    for ident in ids:
+        text = str(ident or "")
+        if text.isdigit():
+            nums.append(int(text))
+    if not nums:
+        return []
+    payload = urllib.parse.quote(json.dumps(nums, separators=(",", ":")))
+    data = _get_json(f"{SONG_DETAIL_URL}?ids={payload}")
+    return data.get("songs") or []
+
+
+def _track_ids(pl: dict) -> list[str]:
+    """v3 详情里的全量曲目 id。缺字段 / 脏条目一律不认。"""
+    out = []
+    for item in pl.get("trackIds") or []:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("id") or "")
+        if text.isdigit():
+            out.append(text)
+    return out
+
+
+def _all_songs(ids: list[str]) -> list[dict]:
+    batches = [ids[at:at + TRACK_BATCH] for at in range(0, len(ids), TRACK_BATCH)]
+    if not batches:
+        return []
+    if len(batches) == 1:
+        return _songs_by_ids(batches[0])
+    workers = min(TRACK_FETCH_WORKERS, len(batches))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        # map 按输入顺序返回，每首歌在队列里的位置不受并发返回先后影响。
+        parts = list(pool.map(_songs_by_ids, batches))
+    tracks: list[dict] = []
+    for part in parts:
+        tracks.extend(part)
+    return tracks
+
+
+def _playlist_meta(pl: dict, pid: str, tracks: list[dict]) -> dict:
+    creator = pl.get("creator") if isinstance(pl.get("creator"), dict) else {}
+    return {
+        "id": str(pl.get("id") or pid),
+        "name": str(pl.get("name") or ""),
+        "cover": str(pl.get("coverImgUrl") or ""),
+        "track_count": pl.get("trackCount") or len(tracks),
+        "creator": str(creator.get("nickname") or ""),
+        "play_count": pl.get("playCount") or 0,
+        "tracks": tracks,
+    }
+
+
+def netease_playlist(pid: str) -> dict:
+    """歌单详情 + 完整曲目。
+
+    v3 接口只在 `trackIds` 里给全量 id（`tracks` 永远只给前 10 首），
+    曲目本体得用 song/detail 按 id 分批补。缺 `trackIds` 时退回那 10 首——
+    宁可少给，也不假装已经拿全。
+    """
+    data = _get_json(f"{PLAYLIST_URL}?id={urllib.parse.quote(str(pid))}&n=1000&s=0")
+    pl = data.get("playlist") or data.get("result") or {}
+    ids = _track_ids(pl)[:MAX_PLAYLIST_TRACKS]
+    tracks = _all_songs(ids) if ids else list(pl.get("tracks") or [])
+    return _playlist_meta(pl, pid, tracks)
 
 
 def netease_stream_url(songid: str) -> str:

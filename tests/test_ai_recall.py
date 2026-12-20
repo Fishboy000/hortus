@@ -11,31 +11,31 @@ from app.core import ai_recall
 
 def _rows():
     return [
-        {"role": "user", "text": "小岚最近怎么样", "ts": "2026-11-19T21:00:00"},
-        {"role": "assistant", "text": "你说过她是你以前的同学，后来去外地了"},
+        {"role": "user", "text": "小葵花最近怎么样", "ts": "2026-11-19T21:00:00"},
+        {"role": "assistant", "text": "你说过她是你表姐，后来去杭州了"},
         {"role": "system", "text": "不该被翻出来的系统行"},
-        {"role": "user", "text": "对，小岚上周回来了", "ts": "2026-11-19T21:05:00"},
-        {"role": "assistant", "text": "那你要不要联系一下"},
+        {"role": "user", "text": "对，小葵花上周回来了", "ts": "2026-11-19T21:05:00"},
+        {"role": "assistant", "text": "那你要不要见一面"},
         {"role": "user", "text": "  "},
     ]
 
 
 class TestRecall(unittest.TestCase):
     def test_keyword_hits_newest_first(self):
-        out = ai_recall.recall(_rows(), {"q": "小岚"})
+        out = ai_recall.recall(_rows(), {"q": "小葵花"})
         self.assertEqual(out["total"], 2)
-        self.assertEqual(out["matches"][0]["text"], "对，小岚上周回来了")
-        self.assertEqual(out["matches"][1]["text"], "小岚最近怎么样")
+        self.assertEqual(out["matches"][0]["text"], "对，小葵花上周回来了")
+        self.assertEqual(out["matches"][1]["text"], "小葵花最近怎么样")
 
     def test_sequence_number_is_the_session_position(self):
         """n 是整段对话里的第几条，模型可以直接说「第 4 条」。"""
-        out = ai_recall.recall(_rows(), {"q": "小岚"})
+        out = ai_recall.recall(_rows(), {"q": "小葵花"})
         self.assertEqual([row["n"] for row in out["matches"]], [4, 1])
 
     def test_who_says_user_or_assistant(self):
-        out = ai_recall.recall(_rows(), {"q": "同学"})
+        out = ai_recall.recall(_rows(), {"q": "表姐"})
         self.assertEqual(out["matches"][0]["who"], "你")
-        self.assertEqual(ai_recall.recall(_rows(), {"q": "小岚"})["matches"][0]["who"],
+        self.assertEqual(ai_recall.recall(_rows(), {"q": "小葵花"})["matches"][0]["who"],
                          "他")
 
     def test_system_and_blank_rows_are_skipped(self):
@@ -46,7 +46,7 @@ class TestRecall(unittest.TestCase):
     def test_no_keyword_gives_recent_rows(self):
         out = ai_recall.recall(_rows(), {"limit": 2})
         self.assertEqual([row["text"] for row in out["matches"]],
-                         ["那你要不要联系一下", "对，小岚上周回来了"])
+                         ["那你要不要见一面", "对，小葵花上周回来了"])
         self.assertTrue(out["has_more"])
         self.assertEqual(out["next_offset"], 2)
 
@@ -77,11 +77,11 @@ class TestRecall(unittest.TestCase):
         self.assertIn("不是检索知识库", out["note"])
 
     def test_timestamp_is_humanized(self):
-        out = ai_recall.recall(_rows(), {"q": "小岚"})
+        out = ai_recall.recall(_rows(), {"q": "小葵花"})
         self.assertEqual(out["matches"][0]["ts"], "2026-11-19 21:05:00")
 
     def test_empty_history(self):
-        out = ai_recall.recall([], {"q": "小岚"})
+        out = ai_recall.recall([], {"q": "小葵花"})
         self.assertEqual(out["total"], 0)
         self.assertIn("没有出现", out["note"])
 

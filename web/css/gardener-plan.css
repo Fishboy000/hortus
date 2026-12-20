@@ -187,7 +187,7 @@
   padding: 0; margin-top: 4px; cursor: pointer; line-height: 1.5;
 }
 
-.gd-op-full:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .gd-op-full:hover { text-decoration: underline; } }
 .gd-op-full:disabled { color: var(--faint); cursor: default; text-decoration: none; }
 
 .gd-op-fullbody {
@@ -220,10 +220,10 @@
   padding: 0;
 }
 
-.gd-op-cancel:hover {
+@media (hover: hover) and (pointer: fine) { .gd-op-cancel:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .gd-op.canceled .gd-op-cancel {
   color: var(--accent);

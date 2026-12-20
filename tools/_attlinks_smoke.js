@@ -242,7 +242,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   ok('absUrl 不碰 http:', attopen.absUrl('http://x/y') === 'http://x/y');
   ok('absUrl 空值回空串', attopen.absUrl('') === '');
 
-  const mdLink = el('A', { file: 'C:/notes/笔记.md', suffix: 'md' });
+  const mdLink = el('A', { file: 'C:/数字花园/笔记.md', suffix: 'md' });
   mdLink.textContent = '笔记.md';
 
   hostOpened = [];

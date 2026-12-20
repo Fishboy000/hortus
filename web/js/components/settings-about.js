@@ -10,8 +10,17 @@ const RUNTIME = [['后端', 'Python 3.11 · 标准库'], ['前端', '原生 JS�
   ['传输', 'WebSocket · 仅 127.0.0.1']];
 
 function mount(host) {
-  host.appendChild(kvGroup('版本', VERSIONS, ''));
+  host.appendChild(kvGroup('版本', versionRows(), ''));
   host.appendChild(kvGroup('运行时', RUNTIME, ''));
+  if (G.update && G.update.mount) G.update.mount(host);   // 安卓壳里追加「更新」组；桌面无桥时早退
+}
+
+/* 安卓壳（window.HortusNative）里应用版本读真值（versionName + versionCode）；桌面浏览器仍是占位 */
+function versionRows() {
+  const br = window.HortusNative;
+  if (!br || !br.versionName) return VERSIONS;
+  const shown = br.versionName() + '（版本码 ' + br.versionCode() + '）';
+  return [[VERSIONS[0][0], shown], VERSIONS[1], VERSIONS[2]];
 }
 
 function kvGroup(label, rows, hint) {

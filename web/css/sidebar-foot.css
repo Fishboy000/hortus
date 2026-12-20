@@ -32,10 +32,10 @@
   white-space: nowrap;
 }
 
-.sact-btn:hover {
+@media (hover: hover) and (pointer: fine) { .sact-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .more-wrap {
   position: relative;
@@ -68,6 +68,6 @@
   color: var(--text);
 }
 
-.more-item:hover {
+@media (hover: hover) and (pointer: fine) { .more-item:hover {
   background: var(--hover);
-}
+} }

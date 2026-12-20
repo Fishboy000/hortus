@@ -80,6 +80,28 @@ class TestSearchCorpus(unittest.TestCase):
         st.clear_normalize_cache()
         reset()
 
+    def test_prewarm_builds_corpus_before_first_query(self):
+        nodes = [Node(id=1, name="净化流程", type="note")]
+        svc, store = make_service(nodes, {1: "超滤膜与活性炭"})
+        svc.prewarm()
+        self.assertIsNotNone(store._search_corpus)
+        self.assertEqual([h["id"] for h in svc.query("净化", 8)], [1])
+
+    def test_prewarm_failure_is_swallowed(self):
+        nodes = [Node(id=1, name="净化流程", type="note")]
+        svc, _store = make_service(nodes, {1: "正文"})
+        original = sc.entries
+
+        def boom(*args, **kwargs):
+            raise OSError("坏语料")
+
+        sc.entries = boom
+        try:
+            svc.prewarm()                    # 不抛，query 仍可走 fallback
+        finally:
+            sc.entries = original
+        self.assertEqual([h["id"] for h in svc.query("净化", 8)], [1])
+
     def test_corpus_is_reused_and_results_match_fallback(self):
         nodes = [Node(id=1, name="净化流程", type="note"),
                  Node(id=2, name="别的", type="note")]

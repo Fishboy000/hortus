@@ -17,8 +17,13 @@ class MusicEngine {
     this.intent = false;
     this.failedIds = new Set();
     this.seekHandler = null;
+    this.pendingPos = 0;        // 元数据到前先记住要落的位置，快照时间照它读（别显示/存档成 0）
     this.playToken = 0;
     this.handlers = {};
+    /* 随机播放用「洗好的牌」而不是每次现摇：同一轮里不会重复，也不会原地打转。
+       history 记真实播放顺序，prev 才回得到「上一首真的放的」。 */
+    this.order = [];
+    this.history = [];
     this.audio.preload = 'metadata';
     this.bind();
   }
@@ -46,7 +51,7 @@ class MusicEngine {
     return {
       track: track,
       playing: !!(this.audio && !this.audio.paused && !this.audio.ended),
-      time: this.audio ? this.audio.currentTime || 0 : 0,
+      time: this.pendingPos > 0 ? this.pendingPos : (this.audio ? this.audio.currentTime || 0 : 0),
       duration: known || (track && track.duration) || 0,
       mode: this.mode,
       volume: this.audio ? this.audio.volume : this.volume,
@@ -64,13 +69,16 @@ class MusicEngine {
       this.audio.removeEventListener('loadedmetadata', this.seekHandler);
     }
     this.seekHandler = null;
+    this.pendingPos = 0;
   }
 
   seekAfterLoad(pos, after) {
     if (!this.audio) return;
     this.clearSeek();
+    this.pendingPos = Math.max(0, Number(pos) || 0);
     const apply = () => {
       this.seekHandler = null;
+      this.pendingPos = 0;
       const total = isFinite(this.audio.duration) ? this.audio.duration : 0;
       let at = Math.max(0, Math.min(pos, total || pos));
       if (total && at > total - 0.5) at = 0;
@@ -115,6 +123,8 @@ class MusicEngine {
     this.source = source || { id: '', name: '整个曲库' };
     this.intent = !!opts.intent;
     this.failedIds = new Set();
+    this.history = [];
+    this.order = [];
     this.playToken += 1;
     this.clearSeek();
     if (this.audio) {
@@ -136,6 +146,13 @@ class MusicEngine {
     this.load(list, 0, source || this.source, { play: false, position: 0, intent: false });
   }
 
+  /* 显式清空（关闭正在播放的歌单标签）：停播、清队列，来源回到默认空态；
+     存档侧的清理（状态 / 会话 / 默认来源）在 music-player 的 clear 命令里做。 */
+  clear() {
+    this.load([], -1, { id: '', name: '整个曲库' }, { play: false, position: 0, intent: false });
+    this.emit('save');
+  }
+
   prepare(i) {
     if (!this.audio || i < 0 || i >= this.queue.length) return;
     this.playToken += 1;
@@ -149,18 +166,74 @@ class MusicEngine {
 
   playAt(i) {
     if (i < 0 || i >= this.queue.length) return;
+    if (this.index >= 0 && this.index !== i) {
+      this.history.push(this.index);
+      if (this.history.length > 200) this.history.shift();
+    }
+    this.goTo(i);
+  }
+
+  /* 切换曲目的唯一入口：先挡住浏览器解不了的格式（wma/aiff 仍收在曲库里），
+     再装源播放。playAt 之外的地方都该走这里，免得绕开格式判定。 */
+  goTo(i) {
+    const track = this.queue[i];
+    if (track && track.playable === false) {
+      const id = String(track.id);
+      if (!this.failedIds.has(id)) {
+        this.failedIds.add(id);
+        this.onEvent({ type: 'notice', id: id,
+          message: '「' + (track.title || track.rel || '这首') + '」的格式浏览器解不了，换首 mp3 试试' });
+      }
+      if (this.failedIds.size >= this.queue.length) {
+        this.playToken += 1;
+        if (this.audio) this.audio.pause();
+        this.intent = false;
+        this.emit('change');
+        this.emit('save');
+        return;
+      }
+      this.next();
+      return;
+    }
     this.prepare(i);
     this.startPlay();
     this.emit('change');
+  }
+
+  /* 洗一副牌：当前这首压到牌堆顶，下一张一定不是它，一轮里也不会重复。 */
+  rebuildShuffle() {
+    const n = this.queue.length;
+    const order = [];
+    for (let i = 0; i < n; i += 1) order.push(i);
+    for (let i = n - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+    if (this.index >= 0 && this.index < n) {
+      const at = order.indexOf(this.index);
+      if (at > 0) {
+        order[at] = order[0];
+        order[0] = this.index;
+      }
+    }
+    this.order = order;
   }
 
   nextIndex() {
     if (!this.queue.length) return -1;
     if (this.mode === 'shuffle') {
       if (this.queue.length === 1) return 0;
-      let pick = this.index;
-      while (pick === this.index) pick = Math.floor(Math.random() * this.queue.length);
-      return pick;
+      if (this.order.length !== this.queue.length) this.rebuildShuffle();
+      const at = this.order.indexOf(this.index);
+      if (at < 0) {
+        this.rebuildShuffle();
+        return this.order[0] === this.index ? this.order[1] : this.order[0];
+      }
+      if (at + 1 < this.order.length) return this.order[at + 1];
+      this.rebuildShuffle();                 // 一轮放完：重新洗，接着放
+      return this.order[0] === this.index ? this.order[1] : this.order[0];
     }
     if (this.index + 1 < this.queue.length) return this.index + 1;
     return this.mode === 'loop' ? 0 : -1;
@@ -181,7 +254,12 @@ class MusicEngine {
 
   prev() {
     if (!this.queue.length) return;
-    this.playAt((this.index - 1 + this.queue.length) % this.queue.length);
+    const last = this.history.pop();
+    if (last !== undefined && last >= 0 && last < this.queue.length) {
+      this.goTo(last);
+      return;
+    }
+    this.goTo((this.index - 1 + this.queue.length) % this.queue.length);
   }
 
   toggle(on) {
@@ -200,6 +278,7 @@ class MusicEngine {
   setMode(value) {
     if (MODES.indexOf(value) < 0) return;
     this.mode = value;
+    if (value === 'shuffle') this.rebuildShuffle();
     this.emit('change');
     this.emit('save');
   }
@@ -208,6 +287,7 @@ class MusicEngine {
 
   seek(value) {
     if (!this.audio || !isFinite(this.audio.duration)) return;
+    this.pendingPos = 0;
     this.audio.currentTime = Math.max(0, Math.min(this.audio.duration, Number(value) || 0));
     this.emit('change');
     this.emit('save');
@@ -235,6 +315,11 @@ class MusicEngine {
     const current = i === this.index;
     const playing = !!(this.audio && !this.audio.paused && !this.audio.ended);
     this.queue.splice(i, 1);
+    /* 历史里存的是下标：删掉一条后，大于它的都要前移，等于它的直接作废，
+       否则 prev 会指到「删完之后站到那个位置上的另一首」。 */
+    this.history = this.history
+      .filter((x) => x !== i)
+      .map((x) => (x > i ? x - 1 : x));
     if (!this.queue.length) {
       this.index = -1;
       this.intent = false;

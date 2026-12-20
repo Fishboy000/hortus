@@ -6,8 +6,12 @@ window.Garden = window.Garden || {};
 
 const { api } = G.api;
 const { el, toast } = G.ui;
+const showRecoveryCode = (code) => G.encryptionRecovery.showCode(code);
 
-let st = { configured: false, unlocked: false, encrypted_nodes: 0, min_password: 6 };
+let st = {
+  configured: false, unlocked: false, encrypted_nodes: 0,
+  min_password: 6, has_recovery: false, recovery_pending: false,
+};
 let opts = {};
 let lastLocal = 0;
 
@@ -22,6 +26,8 @@ function applyStatus(data) {
     unlocked: !!data.unlocked,
     encrypted_nodes: Number(data.encrypted_nodes) || 0,
     min_password: Number(data.min_password) || 6,
+    has_recovery: !!data.has_recovery,
+    recovery_pending: !!data.recovery_pending,
   };
 }
 
@@ -54,6 +60,8 @@ function buildDialog(conf) {
   const mask = el('div', 'ctxdlg-mask');
   const form = document.createElement('form');
   form.className = 'ctxdlg enc-dlg';
+  form.setAttribute('role', 'dialog');
+  form.setAttribute('aria-modal', 'true');
   form.innerHTML = ''
     + '<div class="ctxdlg-head"><span></span>'
     + `<button type="button" class="ctxdlg-x" title="关闭（Esc）">${G.icons.html('close', 14)}</button></div>`
@@ -164,10 +172,11 @@ function ask(conf) {
 
 /* ---------------- 主密码 ---------------- */
 async function promptSetup() {
-  return ask({
+  let recoveryCode = '';
+  const ok = await ask({
     title: '设置主密码',
     okText: '设置',
-    note: '忘记无法恢复正文',
+    note: '主密码独立于登录密码；忘记后只能用恢复码找回。',
     fields: [
       { name: 'pw', label: '主密码', placeholder: `至少 ${st.min_password} 位`, autocomplete: 'new-password' },
       { name: 'pw2', label: '确认主密码', autocomplete: 'new-password' },
@@ -176,24 +185,27 @@ async function promptSetup() {
       const pw = values.pw || '';
       if (pw.length < st.min_password) throw new Error(`主密码至少 ${st.min_password} 位`);
       if (pw !== values.pw2) throw new Error('两次输入不一致');
-      const data = await api.encryptionSetup(pw).catch((err) => {
+      const data = await api.encryptionSetup(pw, true).catch((err) => {
         if (err && err.code === 'ENCRYPTION_CONFIGURED') {
           throw new Error('主密码已设置，请直接解锁');
         }
         throw err;
       });
       applyStatus(data);
+      recoveryCode = data.recovery_code || '';
       toast('主密码已设置');
       notifyLocal();
     },
   });
+  if (ok && recoveryCode) await showRecoveryCode(recoveryCode);
+  return ok;
 }
 
 async function promptUnlock() {
   return ask({
     title: '解锁加密笔记',
     okText: '解锁',
-    note: '',
+    note: '忘记主密码？去设置 → 安全与加密用恢复码解锁。',
     fields: [
       { name: 'pw', label: '主密码' },
     ],
@@ -206,12 +218,72 @@ async function promptUnlock() {
   });
 }
 
+async function promptRecoveryUnlock() {
+  let opened = false;
+  const ok = await ask({
+    title: '用恢复码解锁',
+    okText: '解锁',
+    note: '恢复码不是主密码；解锁后会要求设置新的主密码。',
+    fields: [
+      { name: 'code', label: '恢复码', autocomplete: 'one-time-code' },
+    ],
+    async submit(values) {
+      const code = (values.code || '').trim();
+      if (!code) throw new Error('请输入恢复码');
+      const data = await api.encryptionUnlockRecovery(code);
+      applyStatus(data);
+      opened = true;
+      notifyLocal();
+    },
+  });
+  if (!ok || !opened) return false;
+  return promptReset();
+}
+
+async function promptReset() {
+  let recoveryCode = '';
+  const ok = await ask({
+    title: '设置新的主密码',
+    okText: '重设',
+    note: '旧主密码和旧恢复码会失效；正文不会重写。',
+    fields: [
+      { name: 'pw', label: '新主密码', placeholder: `至少 ${st.min_password} 位`, autocomplete: 'new-password' },
+      { name: 'pw2', label: '确认新主密码', autocomplete: 'new-password' },
+    ],
+    async submit(values) {
+      const pw = values.pw || '';
+      if (pw.length < st.min_password) throw new Error(`主密码至少 ${st.min_password} 位`);
+      if (pw !== values.pw2) throw new Error('两次输入不一致');
+      const data = await api.encryptionReset(pw);
+      applyStatus(data);
+      recoveryCode = data.recovery_code || '';
+      toast('主密码已重设');
+      notifyLocal();
+    },
+  });
+  if (ok && recoveryCode) await showRecoveryCode(recoveryCode);
+  return ok;
+}
+
+async function promptNewRecovery() {
+  await refresh();
+  if (!st.configured) return toast('还没有设置主密码');
+  if (st.recovery_pending) return toast('请先设置新的主密码');
+  if (!st.unlocked) return toast('请先解锁加密笔记');
+  const data = await api.encryptionNewRecovery().catch(() => null);
+  if (!data) return false;
+  applyStatus(data);
+  notifyLocal();
+  if (data.recovery_code) await showRecoveryCode(data.recovery_code);
+  return true;
+}
+
 async function promptChange() {
   if (!st.configured) return toast('还没有设置主密码');
   return ask({
     title: '修改主密码',
     okText: '修改',
-    note: '',
+    note: '主密码独立于登录密码；恢复码不会因此失效。',
     fields: [
       { name: 'old', label: '当前主密码' },
       { name: 'pw', label: '新主密码', placeholder: `至少 ${st.min_password} 位`, autocomplete: 'new-password' },
@@ -282,7 +354,8 @@ function init(options) {
 }
 
 G.encryption = {
-  init, state, refresh, ensureUnlocked, promptSetup, promptUnlock, promptChange,
-  toggleNode, lockNow,
+  init, state, refresh, ensureUnlocked, promptSetup, promptUnlock,
+  promptChange, promptRecoveryUnlock, promptReset, promptNewRecovery,
+  showRecoveryCode, toggleNode, lockNow,
 };
 })(window.Garden);

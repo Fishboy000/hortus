@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 const ENGINE_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-engine.js'), 'utf8');
 const PLAYER_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-player.js'), 'utf8');
+const PREFS_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-prefs.js'), 'utf8');
 
 class FakeAudio extends EventTarget {
   constructor() {
@@ -117,6 +118,7 @@ function makeDoc(storage, Channel, locks, fetchImpl) {
   };
   vm.createContext(sandbox);
   vm.runInContext(ENGINE_SRC, sandbox);
+  vm.runInContext(PREFS_SRC, sandbox);
   vm.runInContext(PLAYER_SRC, sandbox);
   return { window, document, player: Garden.musicPlayer };
 }
@@ -280,6 +282,32 @@ test('a blocked autoplay keeps the intent and asks for one click', async () => {
   engine.destroy();
 });
 
+test('pet summon resumes from where it stopped, even after a manual pause', async () => {
+  /* 用户的真实路径：手动暂停 → 收起卡片（softPause 只停音频、不动位置）
+     → 点桌宠花瓣，应该原地接着放，而不是回到 0 或干脆不动（12-15 唤出即播）。 */
+  const audio = new FakeAudio();
+  const Engine = vm.runInNewContext(
+    ENGINE_SRC + ';window.Garden.MusicEngine',
+    { window: { Garden: {} }, EventTarget, Event, Promise, Math, Number, String, Object, Array, JSON, Date, isFinite }
+  );
+  const engine = new Engine(audio, () => {});
+  engine.load(tracks, 1, { id: '', name: 'test' }, { play: true, intent: true });
+  await flush();
+  audio.currentTime = 42;
+  engine.toggle(false);                       // 手动暂停：意图跟着清掉
+  await flush();
+  assert.equal(engine.wantsPlay(), false);
+  engine.softPause();                         // 收起卡片：不再改意图、不动位置
+  assert.equal(engine.track().id, tracks[1].id, '收起卡片不许动队列');
+  assert.equal(audio.currentTime, 42, '收起卡片不许改位置');
+  engine.toggle(true);                        // 桌宠唤出
+  await flush();
+  assert.equal(engine.wantsPlay(), true, '唤出起播要重新立起意图');
+  assert.equal(engine.snapshot().playing, true);
+  assert.equal(audio.currentTime, 42, '要从停下的位置接着放');
+  engine.destroy();
+});
+
 test('documents without Web Locks fail closed instead of creating duplicate audio', async (t) => {
   t.after(() => { a.player.destroy(); b.player.destroy(); });
   const storage = makeStorage();
@@ -402,4 +430,62 @@ test('restore falls back to the whole library when the archived playlist is gone
   assert.equal(doc.player.snapshot().time, 12);
   assert.deepEqual(calls.filter((name) => name.indexOf('music_') === 0),
     ['music_playlist_detail', 'music_tracks']);
+});
+
+test('an online queue never overwrites the local source key', async (t) => {
+  /* 用户实测的路径：先在「我的歌单」听，再去在线搜一首。在线队列只是当次会话的，
+     不能把「用户选的来源」改成一个搜出来的东西 —— 否则重启后来源就变味了。 */
+  const storage = makeStorage();
+  storage.setItem('dg-music-source', JSON.stringify({ id: 'pl1', name: '我的歌单' }));
+  const doc = makeDoc(storage, makeBus(), makeLocks());
+  t.after(() => doc.player.destroy());
+  doc.player.init();
+  await flush();
+  await flush();
+
+  await doc.player.playList(
+    [{ id: 'online_wy_1', title: '在线歌', artist: '某人', duration: 100, online: true }],
+    0, { id: 'online', name: '在线搜索', temp: true });
+  await flush();
+
+  assert.equal(doc.player.source().name, '在线搜索');
+  assert.equal(JSON.parse(storage.getItem('dg-music-source')).id, 'pl1',
+    '在线试听不许顶替用户选的本地来源');
+  assert.equal(JSON.parse(storage.getItem('dg-music-shared-state-v1')).source.temp, true,
+    '播放存档要如实记下当次是在线队列');
+});
+
+test('restarting on an online temp source returns to the library source, not the default', async (t) => {
+  /* 队列丢了（私有模式），存档停在在线试听：按 SOURCE_KEY 回「我的歌单」，
+     并明确提示，而不是拿 online 去查歌单、失败后悄悄起播整个曲库。 */
+  const storage = makeStorage();
+  storage.setItem('dg-music-source', JSON.stringify({ id: 'pl1', name: '我的歌单' }));
+  storage.setItem('dg-music-shared-state-v1', JSON.stringify({
+    source: { id: 'online', name: '在线搜索', temp: true }, trackId: 'online_wy_1',
+    position: 30, intent: true, mode: 'order', volume: 0.5
+  }));
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const name = String(url).split('/api/')[1] || '';
+    calls.push(name);
+    if (name === 'music_playlist_detail') {
+      return { json: async () => ({ ok: true, data: { tracks } }) };
+    }
+    return { json: async () => ({ ok: true, data: {} }) };
+  };
+  const doc = makeDoc(storage, makeBus(), makeLocks(), fetchImpl);
+  t.after(() => doc.player.destroy());
+  const notices = [];
+  doc.window.addEventListener('garden:music-notice', (e) => notices.push(e.detail && e.detail.message));
+  doc.player.init();
+  await flush();
+  await flush();
+
+  assert.equal(await doc.player.restore(), true);
+  assert.equal(doc.player.source().id, 'pl1');
+  assert.equal(doc.player.source().name, '我的歌单');
+  assert.equal(doc.player.track().id, 'a');
+  assert.deepEqual(calls.filter((name) => name.indexOf('music_') === 0),
+    ['music_playlist_detail'], '在线 id 不该再拿去查歌单');
+  assert.ok(notices.some((m) => m && m.indexOf('在线试听') >= 0), '换回本地来源要说清楚');
 });

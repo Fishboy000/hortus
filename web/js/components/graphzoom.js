@@ -45,15 +45,16 @@ function ensure(view) {
   return bar;
 }
 
-/* 搜索浮层：点图标开合，Esc 收起。输入监听仍由 views/graph.js 绑在 #gvSearch 上，
-   这里只管「看得见 / 聚焦」，不碰检索逻辑。 */
-function toggleSearch(view) {
-  const box = view.querySelector('#gvSearchFloat');
+/* 搜索入口：不再有单独浮层，直接把顶栏全局搜索框聚焦（同一个框，笔记页也在用）。
+   点结果时按当时所在场景跳转——图谱开着就定位节点，切去笔记就开笔记
+   （分派在 components/gssearch.js::pick）。 */
+function focusSearch() {
+  const view = document.getElementById('view-graph');
+  if (!view || view.hidden) return false;
+  const box = document.getElementById('gsearch');
   if (!box) return false;
-  box.hidden = !box.hidden;
-  if (box.hidden) return true;
-  const inp = box.querySelector('#gvSearch');
-  if (inp) { inp.focus(); inp.select(); }
+  box.focus();
+  if (box.select) box.select();
   return true;
 }
 
@@ -61,19 +62,6 @@ function toggleSearch(view) {
 function active() {
   const view = document.getElementById('view-graph');
   return !!view && !view.hidden;
-}
-
-/* Ctrl+F 的图谱分支：同一个键看语境 —— 图谱开着就开浮层，没开就回左栏层级搜索。
-   组合键值仍读 keys-map 的 search（用户在设置页改过一次键，两边一起变）。 */
-function focusSearch() {
-  const view = document.getElementById('view-graph');
-  if (!view || view.hidden) return false;
-  const box = view.querySelector('#gvSearchFloat');
-  if (!box) return false;
-  box.hidden = false;
-  const inp = box.querySelector('#gvSearch');
-  if (inp) { inp.focus(); inp.select(); }
-  return true;
 }
 
 /* 「只看这一圈」现在是开关（2026-12-03 用户定）：点一下打开/关闭，点亮表示「单击即聚焦」。
@@ -96,7 +84,7 @@ function proxy(id) {
 }
 
 function act(name, view) {
-  if (name === 'search') return toggleSearch(view);
+  if (name === 'search') return focusSearch();
   if (name === 'focus') return toggleFocusMode();
   if (name === 'in') return G.graphrender.zoomBy(1.25);
   if (name === 'out') return G.graphrender.zoomBy(0.8);
@@ -175,13 +163,6 @@ function bind(view) {
   bar.addEventListener('mouseout', (event) => {
     if (event.target.closest('[data-gvz]')) hideTip();
   });
-  const box = view.querySelector('#gvSearchFloat');
-  if (box && !box.dataset.esc) {
-    box.dataset.esc = '1';
-    box.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { box.hidden = true; event.stopPropagation(); }
-    });
-  }
 }
 
 G.graphzoom = { bind, ensure, sync, active, focusSearch };

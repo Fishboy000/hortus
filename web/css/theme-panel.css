@@ -51,10 +51,10 @@
   cursor: pointer;
 }
 
-.thp-tone:hover {
+@media (hover: hover) and (pointer: fine) { .thp-tone:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .thp-tone.on {
   border-color: var(--accent);

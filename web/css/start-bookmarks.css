@@ -88,10 +88,10 @@
   cursor: pointer;
 }
 
-.bm-head button:hover {
+@media (hover: hover) and (pointer: fine) { .bm-head button:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .bm-head button:disabled { opacity: .38; cursor: default; }
 
@@ -115,10 +115,10 @@
   cursor: pointer;
 }
 
-.bm-crumb:hover {
+@media (hover: hover) and (pointer: fine) { .bm-crumb:hover {
   border-color: var(--line);
   color: var(--text);
-}
+} }
 
 .bm-crumb-on {
   color: var(--text);
@@ -142,9 +142,9 @@
   border-radius: 3px;
   background: var(--line, rgba(255, 255, 255, .22));
 }
-.bm-list::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { .bm-list::-webkit-scrollbar-thumb:hover {
   background: var(--faint, #7d7d78);
-}
+} }
 
 /* 文件夹行：整行可点进入；右边 ⋯ 停下冒泡，只开文件夹菜单。 */
 .bm-folder {
@@ -156,11 +156,15 @@
   cursor: pointer;
 }
 
-.bm-folder:hover,
+
 .bm-folder:focus-visible {
   background: rgba(127, 127, 127, .12);
   outline: none;
 }
+@media (hover: hover) and (pointer: fine) { .bm-folder:hover{
+  background: rgba(127, 127, 127, .12);
+  outline: none;
+} }
 
 .bm-fico {
   flex: none;
@@ -182,9 +186,9 @@
   border-radius: 9px;
 }
 
-.bm-row:hover {
+@media (hover: hover) and (pointer: fine) { .bm-row:hover {
   background: rgba(127, 127, 127, .12);
-}
+} }
 
 .bm-row.dragging {
   opacity: .45;

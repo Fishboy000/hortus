@@ -82,10 +82,10 @@
   cursor: pointer;
 }
 
-.btab:hover {
+@media (hover: hover) and (pointer: fine) { .btab:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 .btab.active {
   color: var(--text);
@@ -135,15 +135,18 @@
   opacity: .5;
 }
 
-.btab:hover .btab-close,
+
 .btab.active .btab-close {
   opacity: 1;
 }
+@media (hover: hover) and (pointer: fine) { .btab:hover .btab-close{
+  opacity: 1;
+} }
 
-.btab-close:hover {
+@media (hover: hover) and (pointer: fine) { .btab-close:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 .btab-new {
   display: grid;
@@ -161,10 +164,10 @@
   transition: transform .18s cubic-bezier(.25, 1.35, .45, 1);
 }
 
-.btab-new:hover {
+@media (hover: hover) and (pointer: fine) { .btab-new:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 .btab-new:disabled {
   opacity: .35;

@@ -43,9 +43,9 @@
   transform: scale(.9);
 }
 
-.browser-bar .bnav:hover {
+@media (hover: hover) and (pointer: fine) { .browser-bar .bnav:hover {
   background: var(--hover);
-}
+} }
 
 /* 地址栏走药丸形，和顶栏搜索框区分开：一个跳转、一个搜笔记。
    收藏星收进药丸内右侧：外层 relative 当锚，星绝对定位、不占王的宽度。
@@ -85,9 +85,9 @@
   background: transparent;
 }
 
-.browser-bar .baddr-fav:hover {
+@media (hover: hover) and (pointer: fine) { .browser-bar .baddr-fav:hover {
   background: var(--hover);
-}
+} }
 
 .browser-bar .baddr-fav:active {
   transform: none;
@@ -179,9 +179,9 @@
   cursor: default;
 }
 
-.browser-bar .bnav.off:hover {
+@media (hover: hover) and (pointer: fine) { .browser-bar .bnav.off:hover {
   background: var(--bg-input);
-}
+} }
 
 /* 兜底：确实有 disabled 的场合（别处复用 .bnav 时）样式不能丢 */
 .browser-bar .bnav:disabled {
@@ -189,9 +189,9 @@
   cursor: default;
 }
 
-.browser-bar .bnav:disabled:hover {
+@media (hover: hover) and (pointer: fine) { .browser-bar .bnav:disabled:hover {
   background: var(--bg-input);
-}
+} }
 
 /* 工具栏里的短提示：网页盖不住这块（在 stage 上方），弥补浏览器视图里 toast 看不见。
    锚在地址栏药丸内的星左边，浮在输入框右端上，不挤地址栏的宽度。 */
@@ -294,9 +294,9 @@
   cursor: pointer;
 }
 
-.bfav-folder:hover {
+@media (hover: hover) and (pointer: fine) { .bfav-folder:hover {
   background: var(--hover);
-}
+} }
 
 .bfav-folder.on {
   background: var(--accent-soft);
@@ -359,10 +359,10 @@
   cursor: pointer;
 }
 
-.bfav-mgr:hover,
+@media (hover: hover) and (pointer: fine) { .bfav-mgr:hover,
 .bfav-mgr:hover .bfav-ico {
   color: var(--accent);
-}
+} }
 
 /* --------------------------------------------------------------------------
    翻译控件已经收进「选择显示的插件」那一排（plugin-mgr.js 生成的快捷图标）。

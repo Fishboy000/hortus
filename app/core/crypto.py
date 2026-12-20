@@ -20,8 +20,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+from functools import lru_cache
+from typing import TYPE_CHECKING
 
-from cryptography.fernet import Fernet, InvalidToken
+if TYPE_CHECKING:                    # 仅类型检查用，运行时由 _fernet_api 按需导入
+    from cryptography.fernet import Fernet
 
 from app.errors import ENCRYPTION_BAD_DATA, AppError
 
@@ -42,7 +45,8 @@ def new_salt() -> bytes:
 
 def generate_data_key() -> bytes:
     """一把新的 Fernet 数据密钥（urlsafe-base64 文本的 bytes）。"""
-    return Fernet.generate_key()
+    fernet, _ = _fernet_api()
+    return fernet.generate_key()
 
 
 def derive_kek(password: str, salt: bytes, iterations: int) -> bytes:
@@ -89,9 +93,10 @@ def unwrap_data_key(password: str, meta) -> bytes | None:
     if parsed is None:
         return None
     salt, iterations, wrapped = parsed
+    _, invalid_token = _fernet_api()
     try:
         data_key = _cipher(derive_kek(password, salt, iterations)).decrypt(wrapped)
-    except InvalidToken:
+    except invalid_token:
         return None
     return data_key if _is_fernet_key(data_key) else None
 
@@ -125,29 +130,40 @@ def unwrap_recovery(code: str, meta) -> bytes | None:
     if not isinstance(wrapped, str) or not wrapped:
         return None
     salt, iterations, _ = parsed
+    _, invalid_token = _fernet_api()
     try:
         kek = derive_kek(normalize_recovery_code(code), salt, iterations)
         data_key = _cipher(kek).decrypt(wrapped.encode("ascii"))
-    except (InvalidToken, ValueError, UnicodeEncodeError):
+    except (invalid_token, ValueError, UnicodeEncodeError):
         return None
     return data_key if _is_fernet_key(data_key) else None
 
 
 def decrypt_text(data_key: bytes, token: str) -> str:
+    _, invalid_token = _fernet_api()
     try:
         raw = _cipher(data_key).decrypt(str(token).encode("ascii"))
         return raw.decode("utf-8")
-    except (InvalidToken, ValueError, UnicodeError) as exc:
+    except (invalid_token, ValueError, UnicodeError) as exc:
         raise AppError(ENCRYPTION_BAD_DATA, "加密正文无法解开：主密码不对或数据已损坏") from exc
 
 
+@lru_cache(maxsize=1)
+def _fernet_api():
+    """Fernet 与 InvalidToken 只在真正加解密时导入，启动路径不背这个依赖。"""
+    from cryptography.fernet import Fernet, InvalidToken
+    return Fernet, InvalidToken
+
+
 def _cipher(key: bytes) -> Fernet:
-    return Fernet(key)
+    fernet, _ = _fernet_api()
+    return fernet(key)
 
 
 def _is_fernet_key(raw: bytes) -> bool:
+    fernet, _ = _fernet_api()
     try:
-        Fernet(raw)
+        fernet(raw)
         return True
     except (ValueError, TypeError):
         return False

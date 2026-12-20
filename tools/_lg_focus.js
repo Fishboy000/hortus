@@ -55,7 +55,6 @@ function makeEl(id, tagName) {
     disabled: false, value: '', type: 'password',
     offsetWidth: 0, offsetParent: {}, textContent: '', innerHTML: '',
     classList: klass(), dataset: {}, listeners: {}, parentNode: null,
-    attrs: new Set(),
     addEventListener(type, fn) { (node.listeners[type] = node.listeners[type] || []).push(fn); },
     removeEventListener(type, fn) {
       node.listeners[type] = (node.listeners[type] || []).filter((f) => f !== fn);
@@ -63,9 +62,7 @@ function makeEl(id, tagName) {
     dispatch(type, ev) { (node.listeners[type] || []).forEach((fn) => fn(ev)); },
     focus() { focusCalls += 1; active = node; },
     select() { selected += 1; },
-    hasAttribute(name) { return node.attrs.has(name); },
-    setAttribute(name) { node.attrs.add(name); },
-    removeAttribute(name) { node.attrs.delete(name); },
+    setAttribute() {},
     querySelector() { return { innerHTML: '' }; },
     closest() { return null; },
   };
@@ -78,13 +75,12 @@ els.lgPwd = makeEl('lgPwd', 'INPUT');
 els.lgEye.tagName = 'BUTTON';
 els.lgGo.tagName = 'BUTTON';
 els.loginGate = makeEl('loginGate', 'DIV');
-els.loginGate.attrs.add('data-checking');   // 真实 index.html 的启动态
 els.loginGate.parentNode = { removeChild(node) { node.parentNode = null; } };
 
 const doc = {
   get activeElement() { return active; },
   set activeElement(v) { active = v; },
-  documentElement: { removeAttribute() {} },
+  documentElement: { removeAttribute() {}, dataset: {}, classList: klass() },
   body: { tagName: 'BODY', classList: klass(), closest: () => null, addEventListener() {} },
   getElementById: (id) => els[id] || null,
 };
@@ -133,14 +129,8 @@ const onEye = { target: { closest: () => eye }, preventDefault() { prevented += 
 const tick = () => new Promise((r) => setImmediate(r));
 
 (async function run() {
-  console.log('启动探测期不抢焦点');
-  eq(active === pwd, false, '启动页还在查门禁时不把焦点塞进隐藏的密码框');
-  eq(focusCalls, 0, '一次都不 focus');
-
-  console.log('确认需要密码 → 揭密码卡');
-  gate.removeAttribute('data-checking');
-  advance(130);
-  eq(active === pwd, true, '揭开密码卡后下一轮补上焦点');
+  console.log('加载即聚焦');
+  eq(active === pwd, true, '脚本执行完第一轮就把焦点交给密码框（不再等 60ms 才试一次）');
   eq(focusCalls, 1, '只 focus 一次');
 
   console.log('窗口激活把焦点打回 body');

@@ -2,7 +2,7 @@
 
 创建成功后会顺手清掉旧的「数字花园」快捷方式，避免桌面上出现两个入口。
 
-用法（在仓库根目录下）：
+用法（在 garden_v2 目录下）：
     python tools/make_shortcut.py            # 建到桌面
     python tools/make_shortcut.py --remove   # 删掉桌面快捷方式
 
@@ -11,8 +11,8 @@ launch.vbs 自己检查 / 重建 venv，然后直接启动 GUI 子系统的 pyth
 没有 .bat、没有 cmd.exe，Win11 换成 Windows Terminal 也不会闪黑框。日志写文件，
 关窗后主进程自行退出。run.bat 只保留给手动排查 / 重建环境，不再参与日常启动。
 
-启动参数固定带 --window：走默认的原生 Tk 宿主（自绘标题栏 + 内置浏览器标签页），
-不再用 Edge --app 外壳。原生宿主不可用时 main.py 内部会自行回退到浏览器。
+启动参数固定带 --window：走 pywebview 独立窗口（frameless，系统标题栏由前端自绘），
+不再用 Edge --app 外壳。pywebview 不可用时 main.py 内部会自行回退到浏览器。
 """
 
 from __future__ import annotations

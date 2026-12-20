@@ -40,9 +40,9 @@
   background: var(--scrollbar);
 }
 
-.gd-sess-tabs::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { .gd-sess-tabs::-webkit-scrollbar-thumb:hover {
   background: var(--faint);
-}
+} }
 
 /* 标签上没有 ×（整理走右键菜单），所以左右内边距对称留 9px。
    ★ 一旦再往标签里塞按钮，这条要跟着改回去，否则标题会顶着边框。 */
@@ -63,10 +63,10 @@
   cursor: pointer;
 }
 
-.gd-sess-tab:hover {
+@media (hover: hover) and (pointer: fine) { .gd-sess-tab:hover {
   border-color: var(--accent);
   color: var(--text);
-}
+} }
 
 .gd-sess-tab.on {
   border-color: var(--accent);
@@ -105,11 +105,11 @@
   cursor: pointer;
 }
 
-.gd-sess-add:hover,
+@media (hover: hover) and (pointer: fine) { .gd-sess-add:hover,
 .gd-sess-list:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .gd-sess-add:disabled,
 .gd-sess-list:disabled {
@@ -230,9 +230,9 @@
   background: var(--scrollbar);
 }
 
-.gd-panel-list::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { .gd-panel-list::-webkit-scrollbar-thumb:hover {
   background: var(--faint);
-}
+} }
 
 .gd-panel-group {
   padding: 8px 2px 3px;
@@ -253,7 +253,7 @@
 }
 
 .gd-panel-row:last-child { border-bottom: 0; }
-.gd-panel-row:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) { .gd-panel-row:hover { background: var(--hover); } }
 .gd-panel-row.on { background: var(--accent-soft); }
 /* 右键选中态：菜单开着时标出「操作的是哪一行」，别让人对着菜单猜 */
 .gd-panel-row.ctx-on { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }

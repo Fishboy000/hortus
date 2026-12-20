@@ -18,6 +18,7 @@ const STATE_LABEL = { relocated: '路径已变', ambiguous: '待认领', missing
 
 let seq = 0;
 const closing = new Set();                        // 正在收起动画里的组（class 要等播完才落定）
+const watched = new WeakSet();                    // 已挂过尺寸 / 滚动监听的树容器
 
 function render(treeEl, state) {
   const id = state.wbLevel ? state.wbLevel.attId : state.currentId;
@@ -37,7 +38,38 @@ function render(treeEl, state) {
   group.appendChild(head(count, group, rows, id));
   group.appendChild(rows);
   treeEl.appendChild(group);
+  watchTree(treeEl);
   if (!collapsed) loadRows(id, rows, my);
+}
+
+/* 铺开时把行区撑到左栏树底（「新建 / 回收站」动作条上沿）：原来固定 46vh，
+   窗口偏高时铺开后底部会空出一整块。可用高 = 树容器底边 − 树底部内边距 − 行区顶边。
+   树被切走 / 隐藏（量到 0 高）时不写坏值，等它回来由 ResizeObserver 补算。 */
+function fitRows(rows) {
+  if (!rows || !rows.isConnected || !rows.closest) return;
+  const treeEl = rows.closest('.tree');
+  if (!treeEl || !treeEl.getBoundingClientRect) return;
+  const box = treeEl.getBoundingClientRect();
+  if (!box.height) return;
+  const cs = window.getComputedStyle ? window.getComputedStyle(treeEl) : null;
+  const pad = cs ? parseFloat(cs.paddingBottom) || 0 : 0;
+  const avail = Math.floor(box.bottom - pad - rows.getBoundingClientRect().top);
+  rows.style.setProperty('--att-rows-max', `${Math.max(0, avail)}px`);
+}
+
+/* 展开态的行区顶边会随树滚动 / 窗口改高 / 左栏切回树视图而变，顶边一动可用高就得重算 */
+function refit(treeEl) {
+  if (!treeEl || !treeEl.querySelectorAll) return;
+  treeEl.querySelectorAll('.att-group:not(.collapsed) .att-rows:not(.folded)').forEach(fitRows);
+}
+
+/* 每个树容器只挂一次监听：自身滚动（组在屏外时滚下来再撑开）+ 尺寸变化（窗口 / 侧栏视图切换） */
+function watchTree(treeEl) {
+  if (!treeEl || watched.has(treeEl) || !treeEl.addEventListener) return;
+  watched.add(treeEl);
+  treeEl.addEventListener('scroll', () => refit(treeEl), { passive: true });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => refit(treeEl)).observe(treeEl);
+  else window.addEventListener('resize', () => refit(treeEl));
 }
 
 function isCollapsed() {
@@ -138,11 +170,16 @@ function toggle(group) {
   settle(rows, false, null);
 }
 
-/* 组头折叠：整块 rows 被 display:none 藏掉，走 inlineanim 的高度过渡（动画期行仍在流里） */
+/* 组头折叠：整块 rows 被 display:none 藏掉，走 inlineanim 的高度过渡（动画期行仍在流里）。
+   展开那一刻先摘 .collapsed 再补一次可用高，h1 量到的才是撑到底的新上限
+   （折叠期间窗口改高过也不会拿旧值当动画终点）。 */
 function settle(rows, collapsed, done) {
   const group = rows.parentElement;
   if (!group) return;
-  G.inlineanim.fold(rows, (on) => group.classList.toggle('collapsed', on), collapsed, done);
+  G.inlineanim.fold(rows, (on) => {
+    group.classList.toggle('collapsed', on);
+    if (!on && isOpen(group.dataset.node)) fitRows(rows);
+  }, collapsed, done);
 }
 
 /* 行是折叠态下现拉的：回来时从 0 长到自然高，别整块拍上去 */
@@ -166,6 +203,7 @@ function paintRows(rows, id, animate) {
     G.attmulti.pruneHidden();         // 左栏附件视图留下的选中在这一屏没有行，清掉（别再算进「已选 N 项」）
   }
   const open = isOpen(id);
+  if (open) fitRows(rows);          // 先量可用高：下面量 h1 与落定高度都靠它撑到底
   const set = (on) => rows.classList.toggle('folded', on);
   if (animate) G.inlineanim.fold(rows, set, !open);
   else { G.inlineanim.cancel(rows); set(!open); }

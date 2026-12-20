@@ -2,9 +2,11 @@
 
    播放策略（视频常驻播放会一直吃 GPU，笔记本上是实打实的耗电）：
    1. 必须 muted —— 否则自动播放会被浏览器直接拦掉；
-   2. 标签页不可见时暂停，切回来再恢复；
+   2. 标签页不可见时暂停；「被别的标签 / 应用页盖住、窗口最小化」页面自己看不见，
+      由宿主 eval 进 `wallpaperMedia.setAwake`；
    3. 系统开了「减少动效」时不自动播放，停在首帧；
-   4. 文件缺失或解码失败：清空媒体层，回落到原来的纯色 + 光斑背景，不白屏。
+   4. 上传超过 1080p 由服务端转成 1080p H.264 无音轨（见 `core/wallpaper_video.py`）；
+   5. 文件缺失或解码失败：清空媒体层，回落到原来的纯色 + 光斑背景，不白屏。
 
    这个文件只剩三件事：抽屉壳（开关 / 过渡 / Esc）、数据入口（读、存、上传）、线束。
    另外两条链各自成文件，理由都是「时机不同」：
@@ -89,7 +91,7 @@
   function play() {
     var v = els.video;
     if (!v.getAttribute('src') || v.hidden) return;
-    if (document.hidden || !els.pop.hidden || document.body.classList.contains('bm-open') || (reduced && reduced.matches)) { v.pause(); return; }
+    if (!Media || (Media.isAwake && !Media.isAwake()) || document.hidden || !els.pop.hidden || document.body.classList.contains('bm-open') || (reduced && reduced.matches)) { v.pause(); return; }
     var p = v.play();
     if (p && p.catch) p.catch(function () {});
   }
@@ -326,8 +328,7 @@
       if (!els.video.hidden) Media.tone(Media.sample(els.video));
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) L.stop();
-      else play();
+      if (document.hidden) { L.stop(); els.video.pause(); } else play();   // 后台别解 4K
     });
     if (reduced && reduced.addEventListener) {
       reduced.addEventListener('change', function () {

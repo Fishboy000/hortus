@@ -10,7 +10,11 @@
 
 from __future__ import annotations
 
-from app.platform.http_files import send_file
+from urllib.parse import parse_qs, urlparse
+
+from app.platform.http_files import (CACHE_THUMB, make_thumb, send_file,
+                                     thumb_width)
+from app.platform.music_cover import COVER_SUFFIX, cover_for
 
 MUSIC_PREFIX = "/music/"
 
@@ -23,12 +27,47 @@ def _redirect(handler, location: str) -> None:
     handler.end_headers()
 
 
+def _not_found(handler, message: str) -> None:
+    handler._send_json({"ok": False, "error": {"code": "NOT_FOUND",
+                                               "message": message}}, 404)
+
+
+def _serve_cover(handler, service, ident: str) -> None:
+    """`/music/<id>/cover[?w=96]`：内嵌封面。没有封面回 404，前端自己回退首字母块。
+
+    `?w=` 走和附件缩略图同一套缓存（按源文件 size/mtime 建键），40px 的播放器
+    不用为了一张 800KB 的扫描图去解码。
+    """
+    if not ident:
+        _not_found(handler, "缺少曲目 id")
+        return
+    target = service.stream_path(ident)
+    if target is None:
+        _not_found(handler, "这首没有可读的本地文件（在线曲目暂不取封面）")
+        return
+    cover = cover_for(target)
+    if cover is None:
+        _not_found(handler, "这首没有内嵌封面")
+        return
+    query = parse_qs(urlparse(handler.path).query)
+    width = thumb_width(query)
+    if width:
+        thumb = make_thumb(cover, width)
+        if thumb is not None:
+            send_file(handler, thumb, CACHE_THUMB, ident)
+            return
+    send_file(handler, cover, CACHE_THUMB, ident)
+
+
 def serve_music(handler, path: str) -> None:
     service = getattr(getattr(handler, "server", None), "music", None)
     if service is None:
         handler.send_error(404, "music disabled")
         return
     tail = path[len(MUSIC_PREFIX):].split("?", 1)[0]
+    if tail.endswith(COVER_SUFFIX):
+        _serve_cover(handler, service, tail[: -len(COVER_SUFFIX)].strip("/"))
+        return
     ident = tail.strip().strip("/")
     if not ident or "/" in ident or "\\" in ident:
         handler._send_json({"ok": False, "error": {"code": "INVALID_ARG",

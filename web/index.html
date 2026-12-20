@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hortus · 数字花园</title>
   <!-- 首帧底色：外链同步脚本（主文档 CSP 不许内联脚本），必须排在第一个样式表之前。
        脚本定 data-theme，下面这条内联样式立刻给出底色；CSS 到达后由 --bg 接管。 -->
@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/music-card-theme.css">
   <link rel="stylesheet" href="css/music-card.css">
   <link rel="stylesheet" href="css/music-card-menu.css">
+  <link rel="stylesheet" href="css/music-switch.css">
   <link rel="stylesheet" href="css/encryption.css">
   <link rel="stylesheet" href="css/folder-view.css">
   <link rel="stylesheet" href="css/attachments.css">
@@ -43,9 +44,11 @@
   <link rel="stylesheet" href="css/feedback.css">
   <link rel="stylesheet" href="css/settings.css">
   <link rel="stylesheet" href="css/settings-login.css">
+  <link rel="stylesheet" href="css/settings-security.css">
   <link rel="stylesheet" href="css/settings-widgets.css">
   <link rel="stylesheet" href="css/featurelist.css">
   <link rel="stylesheet" href="css/settings-data.css">
+  <link rel="stylesheet" href="css/settings-sync.css">
   <!-- 桌宠设置面板专属美化（作用域锁 data-pane="pet"，不碰其它分页） -->
   <link rel="stylesheet" href="css/settings-pet.css">
   <link rel="stylesheet" href="css/settings-petal.css">
@@ -59,6 +62,7 @@
   <link rel="stylesheet" href="css/tagmanage.css">
   <link rel="stylesheet" href="css/theme-panel.css">
   <link rel="stylesheet" href="css/feature-settings.css">
+  <link rel="stylesheet" href="css/feature-agent-access.css">
   <link rel="stylesheet" href="css/trash.css">
   <link rel="stylesheet" href="css/trashtabs.css">
   <link rel="stylesheet" href="css/titlebar.css">
@@ -87,7 +91,7 @@
   <link rel="stylesheet" href="css/icons.css">
   <!-- 拓展工具面板（卡片网格）：外壳复用 ctxmenu-dialogs.css 的 ctxdlg，必须排在它之后 -->
   <link rel="stylesheet" href="css/toolbox.css">
-  <!-- 桌宠「深深」：素材在 assets/pet/，行为与帧标定见 docs/04-模块手册/桌宠.md。
+  <!-- 桌宠「深深」：素材在 assets/pet/，行为与帧标定见 项目记录/2026-11-21_桌宠交互_取证与实现手册.md。
        层级走 tokens.css 的 --z-pet（必须高过抽屉遮罩 80，否则点不到）。 -->
   <link rel="stylesheet" href="css/pet.css">
   <link rel="stylesheet" href="css/pet-menu.css">
@@ -97,13 +101,17 @@
   <link rel="stylesheet" href="css/caret.css">
   <!-- 悬停提示：接管原生 title 的系统方框，配色与圆角跟右键菜单同一族 -->
   <link rel="stylesheet" href="css/tooltip.css">
+  <!-- 手机端外壳（M2）：只在 html[data-host="mobile"] 下生效，必须排最后压过桌面规则 -->
+  <link rel="stylesheet" href="css/mobile.css">
+  <!-- 手机端其余面板窄屏适配（历史版本 / 设置按钮 / 快捷记录 / 白板触控），同样只挂 data-host="mobile" -->
+  <link rel="stylesheet" href="css/mobile-panels.css">
 </head>
 
 <body>
 <!-- 登录门禁：静态 HTML 先于应用脚本存在，锁定期间 html[data-locked] 让 .app 不可见，
      所以不存在「应用界面闪一下再盖住」。逻辑见 js/components/login-gate.js；
      口令比对在 Python 侧 auth_check，前端只拿 accepted 布尔值。 -->
-<div class="lg" id="loginGate" role="dialog" aria-modal="true" aria-label="登录 Hortus" data-checking>
+<div class="lg" id="loginGate" role="dialog" aria-modal="true" aria-label="登录 Hortus">
   <div class="lg-photo" id="lgPhoto"></div>
   <div class="lg-scrim"></div>
   <header class="lg-head" id="lgHead">
@@ -114,12 +122,6 @@
       <button type="button" id="lgClose" title="关闭"><span data-icon="close" data-size="13"></span></button>
     </div>
   </header>
-  <div class="lg-boot" id="lgBoot" aria-live="polite">
-    <img class="lg-boot-mark" src="assets/favicon-64.png" width="64" height="64" alt="" draggable="false">
-    <div class="lg-boot-name">Hortus</div>
-    <div class="lg-boot-tip">正在打开你的花园…</div>
-    <span class="lg-boot-spin" aria-hidden="true"></span>
-  </div>
   <div class="lg-stage">
     <form class="lg-card" id="lgCard" novalidate>
       <div class="lg-badge">
@@ -199,7 +201,7 @@
           <div class="side-view" id="sideTree">
             <div class="crumbs" id="crumbs"></div>
             <div class="search"><input id="search" placeholder="搜索当前层级..." autocomplete="off"></div>
-            <nav class="tree" id="tree"></nav>
+            <nav class="tree" id="tree"><div class="list-empty">正在载入目录…</div></nav>
           </div>
           <div class="side-view" id="sideRecent" hidden>
             <div class="side-head"><span class="st">最近访问</span><span class="sc" id="recentCount"></span></div>
@@ -247,6 +249,7 @@
               <div class="meta" id="meta"></div>
             </div>
             <div class="chead-right">
+              <button class="rp-mobile-btn" id="rpMobileBtn" type="button" title="查看反链与引用" aria-label="查看反链与引用" aria-expanded="false"><span>反链</span></button>
               <button class="star-btn" id="starBtn" data-act="star" title="加入收藏" style="display:none"><span class="star-ico" data-icon="star" data-size="15"></span></button>
               <div class="mode-toggle" id="modeToggle" style="display:none">
                 <span class="mode-thumb" aria-hidden="true"></span>
@@ -272,7 +275,7 @@
             <div class="welcome-switch">
               <div class="welcome-recent-block">
                 <div class="welcome-section-title">最近打开<span>从这里继续</span></div>
-                <div class="welcome-recent"><div class="welcome-recent-empty">打开一篇笔记后，会出现在这里。</div></div>
+                <div class="welcome-recent"><div class="welcome-recent-empty">正在加载最近打开…</div></div>
               </div>
               <div id="musicCardHost" class="welcome-music" aria-hidden="true" inert></div>
             </div>
@@ -356,17 +359,14 @@
     </div>
     <!-- 图谱视图（决策③：全屏，与 #view-edit 同级切换）。占位内容换成真视图的动作只发生在本单。 -->
     <div class="view" id="view-graph" style="display:none" hidden>
-      <!-- 顶栏取消（2026-12-02）：常驻只剩搜索浮层与左下计数，画布直接顶到窗口边。
+      <!-- 顶栏取消（2026-12-02）：常驻只剩左下计数，画布直接顶到窗口边。
+           搜索统一用顶栏 #gsearch（components/gssearch.js）——点在哪个场景就走哪个场景的跳转。
            下面四个按钮只留作「点击宿主」——图标条借它们的既有监听走原逻辑，不另写一套。 -->
       <div class="gv-legacy" hidden>
         <button id="gvFit" data-gv="fit">重置视图</button>
         <button id="gvLegend" data-gv="legend">图例</button>
         <button id="gvStar" data-gv="star">只看星标</button>
         <button id="gvClose" data-gv="close">返回笔记</button>
-      </div>
-      <div class="gv-search gv-search-float" id="gvSearchFloat" hidden>
-        <input id="gvSearch" placeholder="搜索笔记、标签、白板…" autocomplete="off" spellcheck="false">
-        <div class="gs-dd" id="gvSearchDd"></div>
       </div>
       <div class="gv-notice" id="gvNotice" hidden></div>
       <div id="graphCanvas"></div>
@@ -484,11 +484,13 @@
 <script src="js/components/toolbox.js" defer></script>
 <script src="js/components/login-gate.js" defer></script>
 <script src="js/lifecycle.js" defer></script>
+<script src="js/components/background-pause.js" defer></script>
 <script src="js/icons.js" defer></script>
 <script src="js/features.js" defer></script>
 <script src="js/components/persist.js" defer></script>
 <script src="js/keys-map.js" defer></script>
 <script src="js/components/hovercard.js" defer></script>
+<script src="js/components/scrollsync.js" defer></script>
 <script src="js/components/editor.js" defer></script>
 <script src="js/components/headcount.js" defer></script>
 <script src="js/components/inlineanim.js" defer></script>
@@ -500,6 +502,7 @@
 <script src="js/components/movecommit.js" defer></script>
 <script src="js/components/moveundo.js" defer></script>
 <script src="js/components/encryption.js" defer></script>
+<script src="js/components/encryption-recovery.js" defer></script>
 <script src="js/components/attachinline.js" defer></script>
 <script src="js/components/refinline.js" defer></script>
 <script src="js/components/crumbchain.js" defer></script>
@@ -534,12 +537,18 @@
 <script src="js/components/welcome-light.js" defer></script>
 <script src="js/components/settings-look.js" defer></script>
 <script src="js/components/settings-login.js" defer></script>
+<script src="js/components/settings-security.js" defer></script>
 <script src="js/components/settings-features.js" defer></script>
 <script src="js/components/settings-keys.js" defer></script>
 <script src="js/components/settings-quicknote.js" defer></script>
+<script src="js/components/settings-agent-access.js" defer></script>
 <script src="js/components/settings-data-parts.js" defer></script>
 <script src="js/components/settings-data-fold.js" defer></script>
 <script src="js/components/settings-data-actions.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script src="js/components/settings-sync-qr.js" defer></script>
+<script src="js/components/settings-sync.js" defer></script>
+<script src="js/components/settings-sync-auto.js" defer></script>
 <script src="js/components/settings-data.js" defer></script>
 <script src="js/components/settings-petal-geom.js" defer></script>
 <script src="js/components/settings-petal-drag.js" defer></script>
@@ -547,7 +556,9 @@
 <script src="js/components/settings-petal-drop.js" defer></script>
 <script src="js/components/settings-petal.js" defer></script>
 <script src="js/components/settings-pet.js" defer></script>
+<script src="js/components/stepper-fx.js" defer></script>
 <script src="js/components/settings-about.js" defer></script>
+<script src="js/components/update-check.js" defer></script>
 <script src="js/components/wander.js" defer></script>
 <script src="js/components/ctxmenu.js" defer></script>
 <script src="js/components/ctxmenu-dialog.js" defer></script>
@@ -570,10 +581,12 @@
 <script src="js/components/snapshot-panel.js" defer></script>
 <script src="js/components/trashattach.js" defer></script>
 <script src="js/lightbox.js" defer></script>
+<script src="js/components/graphlabels.js" defer></script>
 <script src="js/components/graphdraw.js" defer></script>
 <script src="js/components/graphswap.js" defer></script>
 <script src="js/components/graphreheat.js" defer></script>
 <script src="js/components/graphdrag.js" defer></script>
+<script src="js/components/graphhighlight.js" defer></script>
 <script src="js/components/graphrender.js" defer></script>
 <script src="js/components/graphexpand.js" defer></script>
 <script src="js/components/graphpanel.js" defer></script>
@@ -584,7 +597,9 @@
 <script src="js/components/graphfocus.js" defer></script>
 <script src="js/components/graphhud.js" defer></script>
 <script src="js/components/gslist.js" defer></script>
-<script src="js/components/graphsearch.js" defer></script>
+<script src="js/components/gssearch.js" defer></script>
+<script src="js/components/graphentry.js" defer></script>
+<script src="js/components/previewnodes.js" defer></script>
 <script src="js/views/docview.js" defer></script>
 <script src="js/views/attachview.js" defer></script>
 <script src="js/components/attachscope.js" defer></script>
@@ -605,13 +620,20 @@
 <script src="js/components/elastic-slider-physics.js" defer></script>
 <script src="js/components/elastic-slider.js" defer></script>
 <script src="js/views/music-engine.js" defer></script>
+<script src="js/views/music-media.js" defer></script>
+<script src="js/views/music-prefs.js" defer></script>
 <script src="js/views/music-player.js" defer></script>
 <script src="js/views/music-menu.js" defer></script>
+<script src="js/views/music-switch-source.js" defer></script>
+<script src="js/views/music-switch-search.js" defer></script>
+<script src="js/views/music-switch-tabs.js" defer></script>
+<script src="js/views/music-switch.js" defer></script>
 <script src="js/views/music-fav.js" defer></script>
 <script src="js/views/music-card-like.js" defer></script>
 <script src="js/views/music-card.js" defer></script>
 <script src="js/views/music-card-menu.js" defer></script>
 <script src="js/views/music-fav-api.js" defer></script>
+<script src="js/views/music-card-online.js" defer></script>
 <script src="js/views/welcome.js" defer></script>
 <script src="js/views/edit.js" defer></script>
 <script src="js/views/lockedview.js" defer></script>
@@ -658,6 +680,9 @@
 <script src="js/app-bind.js" defer></script>
 <script src="js/app-wire.js" defer></script>
 <script src="js/components/focustrap.js" defer></script>
+<script src="js/mobile.js" defer></script>
+<script src="js/components/mobile-rpanel.js" defer></script>
+<script src="js/mobile-tree.js" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/components/gardener.js" defer></script>
 <script src="js/components/gardener-agents.js" defer></script>

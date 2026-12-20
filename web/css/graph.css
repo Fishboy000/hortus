@@ -49,38 +49,26 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 #graphCanvas svg.gv-swap-in { opacity: .3; transition: opacity .24s ease-out; }
 #graphCanvas svg.gv-swap-in.gv-swap-on { opacity: 1; }
 
-/* 顶栏取消（2026-12-02）：常驻只剩搜索浮层与左下计数，画布直接顶到窗口边。
+/* 顶栏取消（2026-12-02）：常驻只剩左下计数，画布直接顶到窗口边。
    四个动作按钮收在 .gv-legacy 里只当「点击宿主」——display:none 也照样能 .click()， 
    graphzoom.js 借它们的既有监听走原逻辑，删了就再没有入口。 */
 .gv-legacy { display: none !important; }
-/* 搜索浮层：点侧边图标才开，贴在竖条左侧。
-   .gv-search 这个类留着，是因为下拉 `.gs-dd` 的定位规则挂在它上面（panels.css）。 */
-.gv-search { position: relative; }
-.gv-search-float { --z-gv-search: 6; position: absolute; top: 12px; right: 66px;
-  z-index: var(--z-gv-search); width: 300px;
-  padding: 4px; border: 1px solid var(--line); border-radius: var(--radius-md);
-  background: var(--panel); box-shadow: var(--shadow); }
-.gv-search-float[hidden] { display: none !important; }
-.gv-search-float input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 13px;
-  border: 1px solid var(--line); border-radius: var(--radius-md);
-  background: var(--bg-input); color: var(--text); outline: none; }
-.gv-search-float input:focus { border-color: var(--accent); }
-.gv-search-float .gs-dd { left: 4px; right: auto; width: 292px; max-height: 340px; overflow-y: auto; }
+/* 搜索统一用顶栏 #gsearch（与笔记页同一个框），图谱里不再有单独的搜索浮层。 */
 /* 计数挪左下：安静一行字，不占任何高度；也不接事件，别挡住下面的节点 */
 .gv-count { --z-gv-count: 3; position: absolute; left: 14px; bottom: 10px;
   z-index: var(--z-gv-count);
   font-size: 12.5px; color: var(--muted); opacity: .85; font-variant-numeric: tabular-nums;
   pointer-events: none; }
 /* 「只看这一圈」的回程浮标（2026-12-03）：只在真进了聚焦时出现。
-   放顶部正中——搜索浮层在右、详情面板从左滑出、计数在左下，这里三样都不撞。
-   长得跟搜索浮层同一套材质，用户不用二次辨认。 */
+   放顶部正中——顶栏搜索框在右上、详情面板从左滑出、计数在左下，这里三样都不撞。
+   长得跟面板同一套材质，用户不用二次辨认。 */
 .gv-back { --z-gv-back: 6; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
   z-index: var(--z-gv-back);
   padding: 6px 14px; font-size: 12.5px; color: var(--text); cursor: pointer;
   border: 1px solid var(--line); border-radius: 99px; background: var(--panel);
   box-shadow: var(--shadow); }
 .gv-back[hidden] { display: none !important; }
-.gv-back:hover { color: var(--accent-text); border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .gv-back:hover { color: var(--accent-text); border-color: var(--accent); } }
 .gv-back:focus-visible { outline: var(--focus-ring); }
 /* 右侧图标条（2026-12-02 全图标化第二版）：搜索 + 缩放三件 ｜ 视图四件。
    尺寸抬到 34px 方块、图标 18px —— 顶栏取消后它是唯一的控件带，太小就不好点。
@@ -94,17 +82,17 @@ html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, 
 .gv-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 5px 4px; list-style: none;
   border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--panel); box-shadow: var(--shadow); opacity: .92; transition: opacity .15s; }
-.gv-list:hover { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .gv-list:hover { opacity: 1; } }
 .gv-zoom button { width: 34px; height: 34px; padding: 0; border: 0; cursor: pointer;
   display: grid; place-items: center; border-radius: var(--radius-sm);
   background: transparent; color: var(--muted);
   transition: background-color .12s ease, color .12s ease, box-shadow .12s ease; }
-.gv-zoom button:hover { background: var(--hover); color: var(--text); }
+@media (hover: hover) and (pointer: fine) { .gv-zoom button:hover { background: var(--hover); color: var(--text); } }
 /* 动效照主窗口文本区的图标按钮（css/press.css 的 .tb-icon）：
    hover 底色渐入 + 图标微放大（只缩 <span>，按钮框不抖），按下改内阴影不位移 ——
    那边明确写过「位移/缩放会让字形发虚」，线条图标也是一样，只有 span 里那一层适合缩。 */
 .gv-zoom button > span { transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
-.gv-zoom button:hover > span { transform: scale(1.06); }
+@media (hover: hover) and (pointer: fine) { .gv-zoom button:hover > span { transform: scale(1.06); } }
 .gv-zoom button:active { background: var(--hover); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .22); }
 .gv-zoom button:active > span { transform: scale(.94); transition-duration: 60ms; }
 /* 切开的开关（当前只有「只看星标」）：强调色 + 星星落地时弹一下 */
@@ -247,7 +235,7 @@ html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
 /* 展开态（−N）：只有用户自己点开的那几个，才配拿强调色 */
 .gv-badge.open .gv-badge-txt { fill: var(--accent); }
 /* 悬停：字提亮到正文色，回一句「这是个能点的东西」 */
-.gv-badge:hover .gv-badge-txt { fill: var(--text); }
+@media (hover: hover) and (pointer: fine) { .gv-badge:hover .gv-badge-txt { fill: var(--text); } }
 .gv-badge.dim { opacity: .30; }
 /* 缩到最远整屏只剩节点和地标时，徽标跟着退场 —— 否则 10px 字缩成 5px，糊成一颗脏点 */
 #graphCanvas svg.lbl-off .gv-badge { display: none; }
@@ -290,7 +278,7 @@ html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
 .gv-d-close { flex: 0 0 auto; width: 24px; height: 24px; margin-left: auto; padding: 0;
   font-size: 16px; line-height: 1; cursor: pointer; border: 0; border-radius: var(--radius-sm);
   background: transparent; color: var(--muted); }
-.gv-d-close:hover { background: var(--hover); color: var(--text); }
+@media (hover: hover) and (pointer: fine) { .gv-d-close:hover { background: var(--hover); color: var(--text); } }
 .gv-d-row { display: flex; gap: var(--space-2); padding: 3px 0;
   border-bottom: 1px dashed var(--line); }
 .gv-d-k { flex: 0 0 62px; color: var(--muted); }
@@ -304,7 +292,7 @@ html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
 .gv-actions button { padding: 5px 10px; font-size: 12px; cursor: pointer;
   border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--bg-input); color: var(--text); }
-.gv-actions button:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) { .gv-actions button:hover { background: var(--hover); } }
 .gv-actions button:disabled { opacity: .5; cursor: default; }
 
 /* ---------------- 顶栏「返回图谱」（从图谱跳进笔记后出现） ----------------
@@ -348,7 +336,7 @@ html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
 .gv-seg-btn { flex: 1 1 0; min-width: 0; height: 24px; padding: 0; cursor: pointer;
   font: inherit; font-size: 12px; line-height: 1; border: 1px solid var(--line);
   border-radius: var(--radius-sm); background: transparent; color: var(--muted); }
-.gv-seg-btn:hover { border-color: var(--accent); color: var(--text); }
+@media (hover: hover) and (pointer: fine) { .gv-seg-btn:hover { border-color: var(--accent); color: var(--text); } }
 .gv-seg-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
 
 /* ---------------- 附件（P3） ---------------- */
@@ -358,7 +346,7 @@ html[data-theme="light"] .gv-label.hit { fill: var(--text); opacity: 1; }
   text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
   font-size: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--bg-input); color: var(--text); }
-.gv-att:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) { .gv-att:hover { background: var(--hover); } }
 .gv-att.miss { color: var(--muted); text-decoration: line-through; }
 
 /* ---------------- 右键菜单的轻量输入弹窗（复用 ctxdlg 外壳） ---------------- */

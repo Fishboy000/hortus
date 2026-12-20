@@ -94,6 +94,12 @@ class DataCalls:
     def encryption_reset(self, params: dict | None = None) -> dict:
         return self._encryption.reset(params or {})
 
+    def encryption_new_recovery(self, params: dict | None = None) -> dict:
+        return self._encryption.new_recovery(params or {})
+
+    def encryption_discard_unused(self, params: dict | None = None) -> dict:
+        return self._encryption.discard_unused(params or {})
+
     def encryption_set_hint(self, params: dict | None = None) -> dict:
         return self._encryption.set_hint(params or {})
 

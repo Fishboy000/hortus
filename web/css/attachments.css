@@ -23,10 +23,10 @@
   cursor: pointer;
 }
 
-.side-head .sh-btn:hover {
+@media (hover: hover) and (pointer: fine) { .side-head .sh-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .att-bar {
   display: flex;
@@ -84,10 +84,10 @@
   cursor: pointer;
 }
 
-.att-ibtn:hover {
+@media (hover: hover) and (pointer: fine) { .att-ibtn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .att-ibtn + .att-ibtn {
   margin-left: 0;
@@ -104,9 +104,9 @@
   user-select: none;
 }
 
-.att-row:hover {
+@media (hover: hover) and (pointer: fine) { .att-row:hover {
   background: var(--hover);
-}
+} }
 
 /* 选中态与左树同一套语言（见 sidebar.css 的 .node.active / .node.sel）：
    主选中（最近点的那一条）深一档，多选里的其余项淡一档 + 左侧紫条。 */
@@ -132,13 +132,13 @@
 }
 
 /* 选中态优先于 hover：指着已选的行时不能又退回灰底，否则像被取消选中 */
-.att-row.active:hover {
+@media (hover: hover) and (pointer: fine) { .att-row.active:hover {
   background: var(--accent-soft);
-}
+} }
 
-.att-row.sel:hover {
+@media (hover: hover) and (pointer: fine) { .att-row.sel:hover {
   background: var(--hover);
-}
+} }
 
 .att-row:focus-visible {
   outline: 2px solid var(--accent);

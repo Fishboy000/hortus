@@ -122,12 +122,8 @@ const G = {
     failCard: () => makeEl('div'),
   },
   api: { api: { trashList: async () => listData, trashDetail: async () => null } },
-  trashskel: {
-    schedule: () => {},
-    clear: () => {},
-    consume: () => false,
-    fadeIn: () => {},
-  },
+  // 骨架屏只管观感，不参与标签页断言：空桩 + consume 恒 false。
+  trashskel: { schedule() {}, clear() {}, consume: () => false, fadeIn() {} },
 };
 
 const refs = {};

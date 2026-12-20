@@ -17,7 +17,7 @@ def read(store) -> list[str]:
 
 def save(store, words) -> dict:
     """整表写回。最多 HISTORY_MAX 条，成本可以忽略；清洗在写盘前统一做，坏输入落不了盘。"""
-    data = store.read()
-    data["history"] = clean_history(words)
-    store.write(data)
-    return {"history": data["history"]}
+    with store.transaction() as data:
+        data["history"] = clean_history(words)
+        saved = data["history"]
+    return {"history": saved}

@@ -4,14 +4,14 @@
 >
 > 中文名「数字花园」，英文名 **Hortus**；内部存储与代码标识仍沿用 `garden`，老数据无需迁移。
 
-本地优先的个人知识库与写作桌面应用：树形笔记、正文 Markdown、标签、双向链接、附件、知识图谱、内置浏览器、备份还原、整库加密，以及一个会说话的桌宠「大肥鱼」（素材需单独安装）和一个可调用工具的 AI 助手「园丁」。
+本地优先的个人知识库与写作应用（Windows 桌面版 + Android 手机版）：树形笔记、正文 Markdown、标签、双向链接、附件、知识图谱、内置浏览器、备份还原、整库加密，以及一个会说话的桌宠「大肥鱼」（素材需单独安装）和一个可调用工具的 AI 助手「园丁」。
 
 本项目按 **vibecoding** 方式开发：人负责目标、边界和验收，AI 在既有分层、文档和门禁内做小步实现。想 fork 后自己改版，或把仓库交给 AI 接手，先读 [`docs/05-改版与AI协作.md`](docs/05-改版与AI协作.md)。
 
 - **后端**：Python 3.11+，分层 `core → data → services → api`，无 Web 框架
 - **前端**：原生 JavaScript（IIFE 挂 `window.Garden`），**无构建链**，改完刷新即见
 - **存储**：本地文件（`data/`：`garden.json` 树 + `node_contents.json` 正文；若库中已有 `contents/index.json`（旧库或手动迁移），正文改走 `contents/` 按 id 分片），运行时产生，**不随仓库分发**
-- **已验证环境**：Windows 11；免安装便携包（内置 Python 3.11）与源码运行均已验证。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge
+- **已验证环境**：Windows 11；免安装便携包（内置 Python 3.11）与源码运行均已验证。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge。Android 客户端支持 Android 8.0+（arm64-v8a），与桌面端共用同一份 `app/` 与 `web/` 代码
 
 ## 平台支持
 
@@ -20,10 +20,11 @@
 | Windows 11 | **支持** | 当前验证环境；免安装便携包和源码运行都可使用。默认原生窗口需要 WebView2 Runtime（Win11 自带），`--app` 模式需要 Edge |
 | Windows 10 22H2 | 未验证 | 便携包没有在无 WebView2 的 Win10 机器上做发布验证，不承诺可用；如自测通过欢迎反馈 |
 | macOS / Linux | 不支持 | 窗口、快捷方式、回收站等平台层按 Windows 实现 |
+| Android 8.0+ | **支持** | 原生 WebView + 内嵌 CPython 壳，一键 APK 安装；与桌面端共用笔记库格式，支持局域网配对同步与 App 内更新 |
 
-- 普通用户：下载 **Windows 免安装便携包**，解压后双击启动，不需要安装 Python、不需要命令行。
+- 普通用户：Windows 下载 **免安装便携包**，解压后双击启动；Android 下载 **一键安装 APK**。两者都不需要自己安装 Python。
 - 开发者：源码运行需要 Python **3.11+**（实测 3.11.9；3.13 未做发布验证）。
-- 分发方式：提供源码与 Windows 免安装便携包；暂不提供安装器 / MSI。
+- 分发方式：提供源码、Windows 免安装便携包与 Android APK；暂不提供 Windows 安装器 / MSI。
 - 默认首次启动会在程序目录内初始化空库；不会上传笔记内容。
 
 ## 界面预览
@@ -48,6 +49,15 @@
 4. 需要桌面图标时，双击 `创建桌面快捷方式.bat`。
 
 便携包内置 Python 3.11 与运行依赖；升级时保留原来的 `data/` 即可。默认原生窗口需要 WebView2 Runtime（Windows 11 自带）；没有 WebView2 时会回退到 Edge 应用窗口。未签名的 exe 可能触发 SmartScreen，详情见包内 `使用说明.txt`。
+
+### 普通用户：Android 一键安装包（推荐）
+
+1. 打开 [Releases](https://github.com/Fishboy000/hortus/releases)，下载最新的 `Hortus-x.y.z-android-arm64.apk`（也可直接安装）。
+2. 在手机上允许「安装未知应用」后点击 APK 安装；首次启动按引导授予存储 / 所有文件访问权限，数据默认放在 `Documents/Hortus`。
+3. 手机端设置 → 数据与备份可扫码配对桌面端，局域网自动同步笔记与正文。
+4. App 内更新：设置 → 关于 → 「更新地址」已默认指向 Releases 的 `latest-android.json`，点「检查更新」即可下载并覆盖安装新版本。
+
+Android 客户端与桌面端共用同一份业务代码和本地库格式；开发者构建、签名与 Release 说明见 [`android/README.md`](android/README.md)。
 
 > 全新库首次启动会先显示约 1–2 秒中性启动页「正在打开你的花园…」，随后直接进入欢迎页；默认不启用登录门禁。需要本机密码保护时，在「设置 → 登录」中开启。已有库的密码和开关保持不变。
 
@@ -175,6 +185,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 | `web/` | 原生 JS 前端、CSS、第三方库；桌宠素材需单独安装 |
 | `docs/` | 维护手册、模块手册、改版与 AI 协作、分支与发版流程（开发日志不随仓库分发） |
 | `packaging/` | Windows 免安装便携包构建脚本、PyInstaller spec、启动与快捷方式脚本 |
+| `android/` | Android 原生壳（Chaquopy + WebView）、构建配置与签名 / 发版说明 |
 | `PROJECT_MAP.md` | 维护者逐文件索引（模块、接口、事件、配置、禁区） |
 | `tools/` | 自检、探针与一次性工具 |
 
@@ -182,7 +193,7 @@ set GARDEN_LEGACY_DATA_DIR=C:\path\to\old\data
 
 ## 版本与更新
 
-当前为 `0.2.5`，在 `0.2.4` 的基础上加入移动类撤销 / 重做、单实例启动锁、自绘悬停提示、正文任务项复选框、标题下实时字数（数字逐位）与设置里的滑行分段控件，并继续修复附件批量移动、撤销栈和登录卡层级等问题。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.2.5.md`](docs/发布说明-v0.2.5.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
+当前为 `0.3.6`，新增 **Android 手机客户端**（与桌面端共用 `app/` 与 `web/`，支持局域网配对同步、扫码配对与 App 内更新），桌面端补齐局域网同步、在线音乐来源与歌单、外部 agent 接口与多批体验修复；手机端本批加入右缘跟手抽屉、图谱长按拖拽、触屏 hover 粘滞修复、预览↔编辑正文定位同步等。变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，本版说明见 [`docs/发布说明-v0.3.6.md`](docs/发布说明-v0.3.6.md)，维护者发布流程见 [`RELEASE.md`](RELEASE.md)。
 
 ## 许可与致谢
 

@@ -2,9 +2,9 @@ window.Garden = window.Garden || {};
 (function (G) {
 'use strict';
 /* 首页音乐卡：reactbits ElasticSlider demo 播放器形态的原生复刻。
-   11-24 接真实播放：音频走 views/music-player.js（GET /music/<id>），
-   三点面板走 views/music-menu.js（播放模式 + 歌单来源）；本文件只管卡片 UI。
-   欢迎页仍负责挂载，卡片默认收起；桌宠花瓣或共享播放器开始播放时展开。 */
+   11-24 接真实播放：音频走 views/music-player.js（GET /music/<id>），本文件只管卡片 UI。
+   12-16 起三点 = 歌单面板入口（views/music-switch.js）；播放模式是操作排里的小方块
+   （views/music-menu.js，两箭头变形）。欢迎页负责挂载，卡片默认收起；桌宠或共享播放起播时展开。 */
 
 const P = () => G.musicPlayer;
 const SVG_PLAY = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M7 5.2v13.6L18 12z"/></svg>';
@@ -65,7 +65,7 @@ function shell() {
   wrap.innerHTML =
     '<div class="mcard">' +
       '<button type="button" class="mcard-close" aria-label="关闭音乐卡">' + SVG_CLOSE + '</button>' +
-      '<button type="button" class="mcard-more" aria-label="音乐管理">' + SVG_MORE + '</button>' +
+      '<button type="button" class="mcard-more" aria-label="歌单（播放列表）" aria-haspopup="dialog" aria-expanded="false">' + SVG_MORE + '</button>' +
       '<img class="mcard-art" alt="" draggable="false">' +
       '<div class="mcard-info">' +
         '<div class="mcard-meta"><strong></strong><span></span></div>' +
@@ -142,6 +142,7 @@ function render(st, snap) {
       st.lastMeta = '';
       st.titleEl.textContent = '播放列表是空的';
       st.artistEl.textContent = P().source().name;
+      if (G.musicSwitch) G.musicSwitch.syncMore(st.card);
     }
     return;
   }
@@ -171,6 +172,7 @@ function render(st, snap) {
     st.volume.setValue((snap.volume === undefined ? 0.64 : snap.volume) * 100);
     st.volSyncing = false;
   }
+  if (G.musicSwitch) G.musicSwitch.syncMore(st.card);
 }
 
 function syncClosed(st) {
@@ -192,7 +194,7 @@ function openCard() {
 function closeCard() {
   closed = true;
   if (state) {
-    if (G.musicMenu) G.musicMenu.close();
+    if (G.musicSwitch) G.musicSwitch.close();
     if (G.musicCardMenu) G.musicCardMenu.closeQueue();
     /* 右键菜单是对着这张卡开的，卡一收就得跟着收 —— 否则屏幕上剩一个
        悬空菜单，点下去作用在已隐藏的节点上。 */
@@ -227,17 +229,18 @@ async function tryRestore(play) {
   catch (err) { return false; }
 }
 
-/* 桌宠「笔记」花瓣：首页已挂卡就直接展开；其它页面只在后台恢复播放，不抢走当前视图。
-   恢复**照用户自己的意图**：关之前在放就接着放，关之前是暂停就停在原处 ——
-   别把「关闭再打开」变成「每次重开都自动播」。没有存档才从上次来源从头放。 */
+/* 桌宠「音乐」花瓣：唤出卡片就起播 —— 点这个入口本身就是「我要听歌」，
+   不再沿用关闭卡片时留下的暂停意图（12-15 用户定：唤出即播）。
+   队列已经在放就只展开、不重装；本次运行装过曲就原地接着放；
+   没有队列才按存档恢复并起播，存档也没有再从上次来源重拉。 */
 async function startFromPet() {
   if (state) openCard();
   if (P().snapshot().playing) return;              // 已经在放，别重新装曲打断
-  if (P().track()) {                               // 本次运行装过曲：原位恢复，不重新拉来源
-    if (P().wantsPlay()) P().toggle(true);
+  if (P().track()) {                               // 本次运行装过曲：直接接着放
+    P().toggle(true);
     return;
   }
-  const resumed = await tryRestore();              // 不传 play → 照存档里的 playing
+  const resumed = await tryRestore(true);          // 有存档就恢复并起播
   if (!resumed) {
     const src = P().source();
     await pickSource(src.id, src.name);
@@ -283,12 +286,11 @@ function isPlaying() {
 function wire(st) {
   st.card.querySelector('.mcard-close').onclick = closeCard;
   st.card.querySelector('.mcard-more').onclick = function () {
-    if (G.musicMenu.isOpen()) G.musicMenu.close();
-    else G.musicMenu.open(st.card, pickSource);
+    if (G.musicSwitch) G.musicSwitch.toggle(st.card);      // 歌单面板入口（再点收起）
   };
   /* 右键菜单：单曲操作 + 卡片自己的两项，条目见 views/music-card-menu.js。 */
   if (G.musicCardMenu) G.musicCardMenu.bind(st.card);
-  st.card.querySelectorAll('.mcard-transport button').forEach(function (btn) {
+  st.card.querySelectorAll('.mcard-transport [data-act]').forEach(function (btn) {
     btn.onclick = function () {
       const act = btn.dataset.act;
       if (act === 'toggle') P().toggle();
@@ -343,17 +345,18 @@ function mount(host, onChange) {
   }
   syncClosed(st);
   wire(st);
+  if (G.musicMode) G.musicMode.mount(st.card);      // 操作排右边的小方块：播放模式
 }
 
 function destroy() {
   if (!state) return;
   like().cancel(state);
   if (state.unsubscribe) state.unsubscribe();
-  G.musicMenu.close();
+  if (G.musicMode) G.musicMode.unmount();
+  if (G.musicSwitch) G.musicSwitch.close();
   if (G.musicCardMenu) G.musicCardMenu.closeQueue();
   if (G.ctxmenu) G.ctxmenu.close();   // 卡片 DOM 都要拆了，右键菜单不能留在屏幕上
-  /* 卸卡片不再暂停：切节点 / 漫游 / 返回欢迎页都会重建卡片，暂停会把歌打断。
-     音频挂在 body 上，只有关闭卡片（closeCard）和手动暂停才会停。 */
+  /* 卸卡片不再暂停：切节点 / 漫游 / 返回欢迎页都会重建卡片，暂停会打断歌；音频挂在 body 上。 */
   if (state.seek) state.seek.destroy();
   if (state.volume) state.volume.destroy();
   if (state.wrap.parentNode) state.wrap.parentNode.removeChild(state.wrap);

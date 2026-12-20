@@ -1,0 +1,343 @@
+/* 音乐卡歌单面板（12-16）：点卡片右上角 ⋮ 弹出，挂在 .mcard 里绝对定位。
+   标签条仿内置浏览器标签页（web/css/browser-tabs.css）：条底比内容深一档、
+   选中标签与内容区同色相接、固定宽横向滚动藏滚动条、＋ 紧跟最后一个标签。
+   颜色只引 --mcard-*（色板在 music-card-theme.css），⛔ 不写死色值。 */
+
+.mcard-switch {
+  position: absolute;
+  left: 14px;
+  top: 0;                      /* 与卡片顶边齐平：面板从卡顶盖起，整张音乐卡被遮住 */
+  z-index: 6;
+  width: min(392px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px 10px;
+  background: var(--mcard-bg);
+  color: var(--mcard-fg);
+  border: 1px solid var(--mcard-line-strong);
+  border-radius: 16px;
+  box-shadow: var(--mcard-pop-shadow), var(--mcard-inset);
+  animation: sw-in .16s ease both;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+@keyframes sw-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+
+.sw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.sw-title { font-size: 13px; font-weight: 700; }
+.sw-sub { font-size: 11px; color: var(--mcard-soft); font-variant-numeric: tabular-nums; }
+
+/* 标签条：底色比面板深一档，选中标签用面板同色「接」下去 */
+.sw-tabbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 4px 2px 0;
+  margin: 0 -4px;
+  background: var(--mcard-tabbar);
+  border-bottom: 1px solid var(--mcard-line);
+  border-radius: 10px;
+}
+.sw-tablist {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sw-tablist::-webkit-scrollbar { display: none; }
+.sw-tab {
+  position: relative;
+  flex: 0 0 128px;
+  width: 128px;
+  height: 28px;
+  padding: 0 4px 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  font-size: 12.5px;
+  transition: background-color .15s ease, color .15s ease;
+}
+@media (hover: hover) and (pointer: fine) { .sw-tab:hover { color: var(--mcard-fg); background: var(--mcard-hover-soft); } }
+.sw-tab.is-active { color: var(--mcard-fg); background: var(--mcard-bg); font-weight: 600; }
+/* 盖住底边线，选中标签和下面内容区连成一片（浏览器同款做法） */
+.sw-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--mcard-bg);
+}
+.sw-tab-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.sw-tag {
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--mcard-pill-bg);
+  color: var(--mcard-pill-fg);
+}
+.sw-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--mcard-soft);
+  background: transparent;
+  opacity: .5;
+  transition: opacity .15s ease, background-color .15s ease, color .15s ease;
+}
+@media (hover: hover) and (pointer: fine) { .sw-tab:hover .sw-x { opacity: 1; } }
+@media (hover: hover) and (pointer: fine) { .sw-x:hover { background: var(--mcard-hover); color: var(--mcard-fg); } }
+@media (hover: none) { .sw-x { opacity: .85; } }
+
+/* ＋：只留一个加号，贴着标签走；点开固定歌单清单 */
+.sw-new {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 0 3px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+@media (hover: hover) and (pointer: fine) { .sw-new:hover { color: var(--mcard-fg); background: var(--mcard-hover-soft); } }
+.sw-new.is-active { color: var(--mcard-pill-fg); background: var(--mcard-pill-bg); }
+
+/* 曲目搜索：插在标签条与列表之间；打开时从列表高度扣回 38px，面板总高不变 */
+.sw-find { display: flex; align-items: center; gap: 6px; }
+.sw-find[hidden] { display: none; }
+.sw-find-input {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--mcard-line-strong);
+  background: var(--mcard-fill);
+  color: var(--mcard-fg);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.sw-find-input::placeholder { color: var(--mcard-soft); }
+.sw-find-input:focus { border-color: var(--mcard-accent); }
+.sw-find-count { flex: none; font-size: 11px; color: var(--mcard-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sw-find-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mcard-soft);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .sw-find-close:hover { background: var(--mcard-hover-soft); color: var(--mcard-fg); } }
+.sw-find:not([hidden]) ~ .sw-body .sw-list { height: 150px; max-height: 150px; }
+
+.sw-body { display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
+/* 歌单名 + 播放全部：从顶部挪到底部当页脚，跟顶部标签条上下对重 */
+.sw-headline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 0;
+  border-top: 1px solid var(--mcard-line);
+}
+.sw-plmeta { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.sw-cover {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--mcard-pill-bg);
+  color: var(--mcard-pill-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sw-plname { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sw-plname b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-plsub { font-size: 11px; color: var(--mcard-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-playall {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mcard-pill-bg);
+  color: var(--mcard-pill-fg);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .sw-playall:hover { filter: brightness(.96); } }
+.sw-playall:active { transform: scale(.97); }
+
+.sw-list {
+  position: relative;          /* 让 offsetTop 以列表为基准，滚到当前曲用 */
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 188px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mcard-scroll) transparent;
+}
+.sw-list::-webkit-scrollbar { width: 6px; }
+.sw-list::-webkit-scrollbar-thumb { background: var(--mcard-scroll); border-radius: 999px; }
+.sw-track {
+  flex: none;                  /* 列表是 flex 列：离屏跳过会启用布局包含，必须拒绝收缩，否则长列表行被压扁 */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mcard-fg);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  /* 长歌单只布局 / 绘制视口附近的行，浏览器原生跳过折叠屏外内容（CSSWG 推荐替代手写虚拟列表）。 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 50px;
+}
+@media (hover: hover) and (pointer: fine) { .sw-track:hover { background: var(--mcard-hover-soft); } }
+.sw-track.is-active { background: var(--mcard-fill); }
+.sw-track-idx {
+  flex: none;
+  width: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--mcard-soft);
+  font-variant-numeric: tabular-nums;
+}
+.sw-track.is-active .sw-track-idx { color: var(--mcard-accent); font-weight: 700; }
+.sw-track-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sw-track-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-track.is-active .sw-track-title { color: var(--mcard-accent); font-weight: 600; }
+.sw-track-artist { font-size: 11px; color: var(--mcard-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-track-dur { flex: none; font-size: 11px; color: var(--mcard-soft); font-variant-numeric: tabular-nums; }
+
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.eq i { display: block; width: 2px; border-radius: 1px; background: var(--mcard-accent); animation: sw-eq .9s ease-in-out infinite; }
+.eq i:nth-child(1) { height: 55%; animation-delay: -.2s; }
+.eq i:nth-child(2) { height: 100%; animation-delay: -.5s; }
+.eq i:nth-child(3) { height: 70%; animation-delay: -.1s; }
+@keyframes sw-eq { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+
+.sw-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 44px 0; color: var(--mcard-soft); font-size: 12.5px; }
+.sw-spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--mcard-track);
+  border-top-color: var(--mcard-accent);
+  animation: sw-spin .7s linear infinite;
+}
+@keyframes sw-spin { to { transform: rotate(360deg); } }
+.sw-empty { padding: 26px 0; text-align: center; color: var(--mcard-soft); font-size: 12px; }
+
+.sw-search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--mcard-line-strong);
+  background: var(--mcard-fill);
+  color: var(--mcard-fg);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.sw-search::placeholder { color: var(--mcard-soft); }
+.sw-search:focus { border-color: var(--mcard-accent); }
+.sw-fixed-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 214px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mcard-scroll) transparent;
+}
+.sw-fixed {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mcard-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .sw-fixed:hover { background: var(--mcard-hover-soft); } }
+.sw-fixed.is-current { background: var(--mcard-fill); }
+.sw-fixed.is-selected { background: var(--mcard-hover-soft); }
+.sw-fixed.is-selected .sw-fixed-badge { color: var(--mcard-accent); }
+.sw-fixed-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sw-fixed-name { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-fixed-sub { font-size: 11px; color: var(--mcard-soft); }
+.sw-fixed-badge { flex: none; font-size: 11px; color: var(--mcard-soft); }
+.sw-fixed.is-current .sw-fixed-badge { color: var(--mcard-accent); font-weight: 600; }
+.sw-fixed-tip { padding: 8px 4px 2px; color: var(--mcard-soft); font-size: 11px; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcard-switch { animation: none; }
+  .eq i, .sw-spin { animation: none; }
+}

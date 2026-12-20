@@ -12,6 +12,9 @@ function ensure(handlers) {
   refs.mask = el('div', 'ctxdlg-mask');
   refs.mask.hidden = true;
   const dlg = el('div', 'ctxdlg qn-dlg');
+  dlg.setAttribute('role', 'dialog');
+  dlg.setAttribute('aria-modal', 'true');
+  dlg.setAttribute('aria-label', '快捷记录');
   dlg.appendChild(head(handlers));
   refs.main = el('div', 'qn-main');
   refs.chips = el('div', 'qn-chips');

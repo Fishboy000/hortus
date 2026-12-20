@@ -34,9 +34,9 @@
   background: var(--scrollbar);
 }
 
-.plugin-shortcuts::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { .plugin-shortcuts::-webkit-scrollbar-thumb:hover {
   background: var(--faint);
-}
+} }
 
 .plugin-shortcuts .bnav[hidden] {
   display: none;

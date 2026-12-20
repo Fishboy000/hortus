@@ -53,6 +53,9 @@ function makeEl(tag) {
       node._listeners[type] = (node._listeners[type] || []).filter((x) => x !== fn);
     },
     dispatch(type, event) { (node._listeners[type] || []).slice().forEach((fn) => fn(event)); },
+    attributes: {},
+    setAttribute(k, v) { node.attributes[k] = String(v); },
+    getAttribute(k) { return node.attributes[k]; },
     querySelectorAll(sel) { return collect(node, sel); },
     querySelector(sel) { return collect(node, sel)[0] || null; },
   };

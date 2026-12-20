@@ -1,0 +1,89 @@
+/* 设置 → 数据与备份 → 手机 ↔ 电脑 互联同步（M16）。 */
+.settings .set-pane[data-pane="data"] .sync-box { margin-top: 10px; }
+.settings .set-pane[data-pane="data"] .sync-actions,
+.settings .set-pane[data-pane="data"] .sync-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.settings .set-pane[data-pane="data"] .sync-actions .btn,
+.settings .set-pane[data-pane="data"] .sync-form .btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+.settings .set-pane[data-pane="data"] .sync-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.settings .set-pane[data-pane="data"] .sync-input:focus { border-color: var(--accent); }
+.settings .set-pane[data-pane="data"] .sync-code-input {
+  flex: 0 1 140px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+.settings .set-pane[data-pane="data"] .sync-sub {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.settings .set-pane[data-pane="data"] .sync-note {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* 扫码配对（M17）：电脑端展示二维码，手机端扫码；手输表单折叠为兜底。 */
+.settings .set-pane[data-pane="data"] .sync-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.settings .set-pane[data-pane="data"] .sync-qr {
+  width: 176px;
+  height: 176px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.settings .set-pane[data-pane="data"] .sync-qr-svg { display: block; width: 100%; height: 100%; }
+.settings .set-pane[data-pane="data"] .sync-qr-tip {
+  max-width: 320px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  text-align: center;
+}
+.settings .set-pane[data-pane="data"] .sync-qr-empty {
+  width: 100%;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.settings .set-pane[data-pane="data"] .sync-scan { height: 38px; padding: 0 18px; font-size: 13px; }
+.settings .set-pane[data-pane="data"] .sync-manual { margin-top: 10px; }
+.settings .set-pane[data-pane="data"] .sync-manual-sum {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  user-select: none;
+}
+.settings .set-pane[data-pane="data"] .sync-manual[open] .sync-manual-sum { margin-bottom: 8px; }

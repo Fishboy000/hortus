@@ -77,13 +77,13 @@
   transition: transform var(--dur-base) var(--ease-std);
 }
 
-.fill-up-btn:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) { .fill-up-btn:hover:not(:disabled) {
   color: var(--panel);
-}
+} }
 
-.fill-up-btn:hover:not(:disabled)::before {
+@media (hover: hover) and (pointer: fine) { .fill-up-btn:hover:not(:disabled)::before {
   transform: translateY(0);
-}
+} }
 
 /* --------------------------------------------------------------------------
    主操作档 —— 一次性动作、低频、尺寸够大（81×35 / 36×36）

@@ -70,6 +70,8 @@ function fillLocked(node) {
 }
 
 async function show(node, row) {
+  // 手机端没有真悬停：点一下树行就会触发 mouseenter 挂出一张浮层，盖住刚打开的正文
+  if (G.mobile && G.mobile.isMobile()) return;
   const token = ++seq;
   if (node.is_encrypted && G.encryption && !G.encryption.state().unlocked) {
     fillLocked(node);                              // 锁定态不信缓存，也不发请求

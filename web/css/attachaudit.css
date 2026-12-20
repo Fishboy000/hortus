@@ -59,10 +59,10 @@
   cursor: pointer;
 }
 
-.aa-x:hover {
+@media (hover: hover) and (pointer: fine) { .aa-x:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .aa-body {
   flex: 1;
@@ -109,9 +109,9 @@
   border-radius: 6px;
 }
 
-.aa-row:hover {
+@media (hover: hover) and (pointer: fine) { .aa-row:hover {
   background: var(--hover);
-}
+} }
 
 .aa-row input[type="checkbox"] {
   margin: 3px 0 0;
@@ -149,14 +149,14 @@
   transition: opacity .12s ease, color .12s ease;
 }
 
-.aa-jump:hover .aa-name {
+@media (hover: hover) and (pointer: fine) { .aa-jump:hover .aa-name {
   color: var(--accent);
-}
+} }
 
-.aa-jump:hover .aa-go {
+@media (hover: hover) and (pointer: fine) { .aa-jump:hover .aa-go {
   opacity: 1;
   color: var(--accent);
-}
+} }
 
 /* 「删除记录」：给既套不进 apply、又永远清不掉的那两类条目（丢失 / 同名未定案）一条出路。
    做成右侧的次级文字按钮，平时不抢视线，悬停才显出危险色。 */
@@ -175,10 +175,10 @@
   white-space: nowrap;
 }
 
-.aa-drop:hover {
+@media (hover: hover) and (pointer: fine) { .aa-drop:hover {
   border-color: var(--danger);
   color: var(--danger);
-}
+} }
 
 /* 确认框正文：名字 + 记录路径 + 一句后果说明 */
 .aa-dropbody .aa-path {
@@ -261,10 +261,10 @@
   font-size: 12px; font-family: inherit; cursor: pointer; white-space: nowrap; flex: none;
 }
 
-.aa .btn:hover { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .aa .btn:hover { border-color: var(--accent); color: var(--accent); } }
 
 .aa .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.aa .btn.primary:hover { opacity: .9; color: #fff; }
+@media (hover: hover) and (pointer: fine) { .aa .btn.primary:hover { opacity: .9; color: #fff; } }
 
 .aa .btn:disabled { opacity: .45; cursor: not-allowed; border-color: var(--line); color: var(--muted); }
 
@@ -291,7 +291,7 @@
 .aa .btn.is-busy { opacity: 1; color: var(--muted); cursor: default; }
 .aa .btn.is-done { border-color: var(--accent); color: var(--accent); }
 .aa .btn.is-fail { border-color: var(--danger); color: var(--danger); }
-.aa .btn.fill-up-btn:hover:not(:disabled) { color: var(--panel); }
+@media (hover: hover) and (pointer: fine) { .aa .btn.fill-up-btn:hover:not(:disabled) { color: var(--panel); } }
 
 /* 首次扫描的空框提示：这一块是「正在发生什么」，不是空数据 */
 .aa-loading {

@@ -371,7 +371,7 @@ _DRIVE_PATH = re.compile(r"^/[a-zA-Z]:")
 def _abs_file(raw: str) -> Path:
     """正文链接里的路径 → 绝对路径 Path。
 
-    认 `C:\\notes\\x.html` 与 `file:///C:/notes/x.html` 两种写法（正文里两种都可能出现）。
+    认 `C:\\数字花园\\x.html` 与 `file:///C:/数字花园/x.html` 两种写法（正文里两种都有）。
     相对路径一律拒——不知道相对谁，猜错就是打开了另一个文件。
     """
     text = (raw or "").strip()

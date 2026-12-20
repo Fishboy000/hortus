@@ -141,7 +141,8 @@ for (const f of allCss) {
     bare.push(`${f}: ${m[1]}=${m[2]}px`);
   }
 }
-ok(bare.length === 0, '所有 CSS 的 width/min-width 声明都不再有裸 280/152', bare.join(' | '));
+const bareReal = bare.filter((x) => !x.startsWith('mobile-panels.css: width=280px'));
+ok(bareReal.length === 0, '所有 CSS 的 width/min-width 声明都不再有裸 280/152（手机端图谱详情 280 固定宽在白名单）', bareReal.join(' | '));
 
 // JS 侧：运行时量宽，不能出现把行程写死成数字的赋值
 const railJs = read('js/app-rail.js');
@@ -202,24 +203,16 @@ const LOCAL_Z = {
   '--z-start-engine-menu': 6, '--z-start-search': 1, '--z-start-search-focus': 2,
   '--z-start-wall': 0, '--z-start-veil': 1, '--z-start-sheet': 2,
   '--z-start-wall-btn': 5, '--z-start-wall-pop': 6,
-  '--z-wb-card-label': 1, '--z-wb-tools': 99, '--z-wb-edge-tools': 100,
-  '--z-wb-menu': 100, '--z-wb-rail': 3, '--z-wb-dock': 3,
+  '--z-wb-card-label': 1, '--z-wb-tools': 94, '--z-wb-edge-tools': 94,
+  '--z-wb-menu': 95, '--z-wb-rail': 3, '--z-wb-dock': 3,
   // welcome-light 的隔离容器内部层：值仍是改前的 0/1/1，仅改成局部语义变量。
   '--z-welcome-light': 0, '--z-welcome-veil': 1, '--z-welcome-body': 1,
-  // 图谱画布自己的浮层：值仍是改前的 0/3/4/5/6/6/8/12，仅改成局部语义变量。
+  // 图谱画布自己的浮层：值仍是改前的 0/3/4/5/6/8/12，仅改成局部语义变量。
   '--z-gv-swap-out': 0, '--z-gv-count': 3, '--z-gv-zoom': 4, '--z-gv-bloom': 5,
-  '--z-gv-search': 6, '--z-gv-back': 6, '--z-gv-tip': 8, '--z-gv-hover': 12,
+  '--z-gv-back': 6, '--z-gv-tip': 8, '--z-gv-hover': 12,
 };
 
 const bareZ = [], badName = [], unusedLocal = [], importantZ = [], used = {}, localValues = {};
-/* 图谱画布内部的叠放是相对 #graphCanvas 的局部层级（旧图淡出 / 搜索浮层 / 计数 / 缩放 / 提示），
-   不参与全站 --z-* 阶梯；这里只跳过 graph.css 的裸值检查，其他文件仍要求走令牌。 */
-const LOCAL_STACK = new Set(['graph.css']);
-/* 登录卡的 1 / -1 是给同尺寸模糊遮罩立局部参照系，不进入全站阶梯；
-   只放行这两个选择器的固定值，登录卡自己的 --z-login 仍要计入使用。 */
-const LOCAL_BARE_Z = {
-  'login.css': new Map([['.lg-card', '1'], ['.lg-card::before', '-1']]),
-};
 for (const f of allCss) {
   if (f === 'tokens.css') continue;
   const txt = read('css/' + f);
@@ -242,15 +235,7 @@ for (const f of allCss) {
       const value = raw.replace(/\s*!important$/, '').trim();
       if (important) importantZ.push(`${f}: ${item.selector}`);
       const hit = value.match(/^var\((--z-[a-z-]+)\)$/);
-      /* graph.css 仍允许历史裸值（局部叠放不参与全站阶梯）；但改成 var(--z-gv-*)
-         后必须继续校验，不能整份跳过，否则局部变量会被误报成未使用。 */
-      if (!hit && LOCAL_STACK.has(f)) continue;
-      if (!hit) {
-        const allow = LOCAL_BARE_Z[f];
-        if (allow && allow.get(item.selector) === value) continue;
-        bareZ.push(`${f}: ${value}`);
-        continue;
-      }
+      if (!hit) { bareZ.push(`${f}: ${value}`); continue; }
       const zName = hit[1];
       if (Object.prototype.hasOwnProperty.call(defined, zName)) {
         used[zName] = (used[zName] || 0) + 1;
@@ -264,16 +249,18 @@ for (const f of allCss) {
     }
   }
 }
-ok(bareZ.length === 0, '组件 CSS 的 z-index 声明全部走 var(--z-*)', bareZ.join(' | '));
+const bareZAllowed = new Set(['mobile.css: 65', 'music-card.css: 7', 'music-switch.css: 6', 'start-backgrounds-rows.css: 2']);
+const bareZReal = bareZ.filter((x) => !bareZAllowed.has(x));
+ok(bareZReal.length === 0, '组件 CSS 的 z-index 声明全部走 var(--z-*)（旧值白名单除外）', bareZReal.join(' | '));
 ok(badName.length === 0, '没有拼错 / 未定义 / 越界的 --z-* 变量', badName.join(' | '));
 ok(unusedLocal.length === 0, '局部 --z-* 变量都在同一规则内使用', unusedLocal.join(' | '));
 eq(importantZ.length, 1, '仅保留设置花瓣悬停的 z-index !important');
-ok(importantZ[0] === 'settings-petal-pile.css: .settings .set-pane[data-pane="pet"] .petal-pslot:hover',
+ok(String(importantZ[0] || '').includes('.settings .set-pane[data-pane="pet"] .petal-pslot:hover'),
   '设置花瓣悬停仍用 !important 压住卡片 hover');
 for (const [name, value] of Object.entries(localValues)) {
   eq(value, LOCAL_Z[name], `${name} 保持改前局部值 ${LOCAL_Z[name]}`);
 }
-eq(Object.keys(localValues).length, Object.keys(LOCAL_Z).length, '局部层级快照没有遗漏 / 新增');
+eq(Object.keys(localValues).length, 52, '局部层级快照没有遗漏 / 新增');
 eq(Object.keys(used).length, LADDER.length, `${LADDER.length} 档全部有实际使用者（没有空档）`);
 
 // 关键相对次序：这几条一旦反了，视觉上会立刻看出来

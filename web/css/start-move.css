@@ -70,9 +70,9 @@
 
 /* 取消按钮的通用外观：bmform.js 也在用，原 start-bookmarks.css 漏了，这里补上 */
 .bm-ghost { color: var(--muted); }
-.bm-ghost:hover { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .bm-ghost:hover { border-color: var(--accent); color: var(--accent); } }
 
-.bm-primary:hover { background: var(--accent-soft); }
+@media (hover: hover) and (pointer: fine) { .bm-primary:hover { background: var(--accent-soft); } }
 
 /* 目标行：与 ctxmenu-dialogs.css 的 .pick 同款（箭头 / 名字 / 原因三段） */
 .bm-pick {
@@ -87,7 +87,7 @@
   cursor: pointer;
 }
 
-.bm-pick:hover { background: rgba(127, 127, 127, .12); }
+@media (hover: hover) and (pointer: fine) { .bm-pick:hover { background: rgba(127, 127, 127, .12); } }
 
 .bm-pc {
   width: 10px;
@@ -118,7 +118,7 @@
 
 /* 禁选行：自己 / 后代 / 当前层 / 会超深，原因写在行尾 */
 .bm-pick.off { color: var(--faint); cursor: not-allowed; }
-.bm-pick.off:hover { background: none; }
+@media (hover: hover) and (pointer: fine) { .bm-pick.off:hover { background: none; } }
 .bm-pick.off .bm-pm { color: var(--muted); }
 
 .bm-move-empty {

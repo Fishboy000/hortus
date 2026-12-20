@@ -106,6 +106,9 @@ class FakeRoot:
     def after_cancel(self, job):
         self.cancelled.append(job)
 
+    def bind(self, sequence, fn, add=None):
+        pass
+
 
 class FakeAppWeb:
     def __init__(self):
@@ -539,7 +542,7 @@ class TestInternalPageReuse(unittest.TestCase):
 
 
 class TestNewTabLoading(unittest.TestCase):
-    """新标签加载期间：网页层只铺不掀，应用页那张加载页顶在前面（见 browser_loading.py）。"""
+    """新标签加载期间：网页层照常铺好并立刻掀上来（压在应用页下面会被 Chromium 节流）。"""
 
     def setUp(self):
         self.tabs, self.host, self.made = make_tabs()
@@ -550,13 +553,13 @@ class TestNewTabLoading(unittest.TestCase):
         self.tabs.open("https://a.b/", new=True)
         return self.tabs.current()
 
-    def test_loading_tab_is_placed_but_not_lifted(self):
+    def test_loading_tab_is_placed_and_lifted(self):
         new = self.new_tab()
         self.assertEqual(self.tabs.loading.ids, {new.id})
         self.tabs.place()
         self.assertIsNotNone(new.holder.placed)     # 铺成真实几何，网页照常加载
-        self.assertEqual(new.holder.lifted, 0)      # 但压在应用页下面，加载页顶前面
-        self.assertEqual(new.holder.lowered, 1)
+        self.assertEqual(new.holder.lifted, 1)      # 加载期就掀着，不做不可见层
+        self.assertEqual(new.holder.lowered, 0)
 
     def test_ready_lifts_the_tab_and_clears_loading(self):
         new = self.new_tab()

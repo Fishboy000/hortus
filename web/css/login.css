@@ -76,55 +76,6 @@ html[data-accent="gold"] .lg { --lg-wire: 235, 205, 130; }
   pointer-events: none;
 }
 
-/* 启动探测期：库里没设密码时不要先闪一张登录卡给用户。
-   静态骨架先画中性启动页，auth_status 返回「需要密码」后才揭开登录卡；
-   门禁关闭则由 unlock() 整层淡出，用户看到的是启动页 → 应用。 */
-.lg[data-checking] .lg-brand,
-.lg[data-checking] .lg-stage { visibility: hidden; }
-
-.lg-boot {
-  position: absolute;
-  inset: 42px 0 0;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.lg[data-checking] .lg-boot { display: flex; }
-
-.lg-boot-mark {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .38));
-}
-
-.lg-boot-name {
-  margin-top: 4px;
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-
-.lg-boot-tip {
-  color: var(--lg-muted);
-  font-size: 12.5px;
-  letter-spacing: .3px;
-}
-
-.lg-boot-spin {
-  width: 18px;
-  height: 18px;
-  margin-top: 6px;
-  border: 2px solid rgba(255, 255, 255, .24);
-  border-top-color: rgba(255, 255, 255, .88);
-  border-radius: 50%;
-  animation: lg-spin .9s linear infinite;
-}
-
 html[data-locked] .app { visibility: hidden; }
 html[data-locked],
 html[data-locked] body { overflow: hidden; }
@@ -191,8 +142,8 @@ html[data-locked] body { overflow: hidden; }
   font-size: 12px;
   cursor: pointer;
 }
-.lg-wb button:hover { background: rgba(255, 255, 255, .12); color: #fff; }
-.lg-wb #lgClose:hover { background: rgba(232, 76, 76, .85); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .lg-wb button:hover { background: rgba(255, 255, 255, .12); color: #fff; } }
+@media (hover: hover) and (pointer: fine) { .lg-wb #lgClose:hover { background: rgba(232, 76, 76, .85); color: #fff; } }
 
 /* ---- 卡片 ---- */
 .lg-stage {
@@ -336,7 +287,7 @@ html[data-locked] body { overflow: hidden; }
   display: grid;
   place-items: center;
 }
-.lg-eye:hover { color: var(--lg-text); background: rgba(255, 255, 255, .06); }
+@media (hover: hover) and (pointer: fine) { .lg-eye:hover { color: var(--lg-text); background: rgba(255, 255, 255, .06); } }
 
 /* 常态不留 26px 空位：按钮贴着输入框更紧凑，出错时再让位 */
 .lg-err {
@@ -374,13 +325,13 @@ html[data-locked] body { overflow: hidden; }
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 
-.lg-go:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) { .lg-go:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
     0 18px 36px -16px rgba(0, 0, 0, .95),
     inset 0 1px 0 rgba(255, 255, 255, .95),
     inset 0 -1px 0 rgba(0, 0, 0, .10);
-}
+} }
 .lg-go:active:not(:disabled) { transform: translateY(0); filter: brightness(.97); }
 .lg-go:disabled { opacity: .55; cursor: default; }
 

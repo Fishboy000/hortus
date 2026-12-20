@@ -112,6 +112,7 @@
         <button class="wall-add" id="wall-add" type="button">＋ 添加图片或视频</button>
         <input id="wall-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden>
       </div>
+      <div class="wall-pending" id="wall-pending"></div>
       <div class="wall-list-tip" id="wall-tip">拖动行可排序，右键管理（设为当前 / 上移 / 下移 / 删除）</div>
       <div class="wall-list" id="wall-list"></div>
       <div class="wall-empty" id="wall-empty" hidden>还没有背景，先添加一张图片或一段视频。</div>
@@ -183,6 +184,7 @@
       <button id="wall-apply" class="wall-primary" type="button">设为当前</button>
     </div>
   </footer>
+  <div class="wall-toast" id="wall-toast" role="status" aria-live="polite" hidden></div>
 </aside>
 
 <div class="app-pop" id="app-pop" hidden>
@@ -244,6 +246,7 @@
 <script src="js/start/core.js"></script>
 <script src="js/start/wallpaper-media.js"></script>
 <script src="js/start/wallpaper-thumb.js"></script>
+<script src="js/start/wallpaper-upload.js"></script>
 <script src="js/start/wallpaper-list.js"></script>
 <script src="js/start/wallpaper.js"></script>
 <script src="js/start/wallpaper-drag.js"></script>

@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -24,11 +25,55 @@ logger = logging.getLogger(__name__)
 
 WALLPAPER_PREFIX = "/wallpaper/"
 UPLOAD_WALLPAPER_PATH = "/upload/wallpaper"
+WALLPAPER_PROGRESS_PATH = "/wallpaper/__progress"
 CACHE_WALLPAPER = "private, max-age=3600"
 UPLOAD_CHUNK = 1 << 20
 
+# 上传中的转码进度（uid → {phase, percent}）：上传是同步请求，前端在请求未返回时
+# 另开 GET 轮询这里，才能把「服务端正在压缩 1080p」的真空期讲清楚。单进程内存表，
+# 请求收尾（无论成功失败）都会删掉，不落盘。
+_PROGRESS: dict[str, dict] = {}
+_PROGRESS_LOCK = threading.Lock()
+
+
+def _progress_set(uid: str, phase: str, percent=None) -> None:
+    if not uid:
+        return
+    item = {"phase": str(phase or "encode")}
+    if percent is not None:
+        item["percent"] = max(0, min(100, int(percent)))
+    with _PROGRESS_LOCK:
+        _PROGRESS[uid] = item
+
+
+def _progress_drop(uid: str) -> None:
+    if not uid:
+        return
+    with _PROGRESS_LOCK:
+        _PROGRESS.pop(uid, None)
+
+
+def _reporter(uid: str):
+    if not uid:
+        return None
+    return lambda phase, percent=None: _progress_set(uid, phase, percent)
+
+
+def serve_wallpaper_progress(handler) -> None:
+    """给前端轮询当前上传的转码进度；还没收到回调时回 preparing。"""
+    query = parse_qs(urlparse(handler.path).query)
+    uid = (query.get("uid") or [""])[0][:64]
+    with _PROGRESS_LOCK:
+        item = dict(_PROGRESS.get(uid) or {})
+    if not item:
+        item = {"phase": "preparing"}
+    handler._send_json({"ok": True, "data": item})
+
 
 def serve_wallpaper(handler, path: str, prefix: str) -> None:
+    if path == WALLPAPER_PROGRESS_PATH:
+        serve_wallpaper_progress(handler)
+        return
     service = _service(handler)
     if service is None:
         handler.send_error(404, "wallpaper disabled")
@@ -55,6 +100,7 @@ def receive_wallpaper_upload(handler) -> None:
         return
     query = parse_qs(urlparse(handler.path).query)
     name = (query.get("name") or [""])[0]
+    uid = (query.get("uid") or [""])[0][:64]
     suffix = Path(name).suffix.lower()
     if suffix not in CONFIG["startpage_wallpaper_suffixes"]:
         _drain(handler, length)
@@ -74,7 +120,9 @@ def receive_wallpaper_upload(handler) -> None:
     temp = service.temp_path(suffix)
     try:
         _read_body(handler, temp, length)
-        payload = {"ok": True, "data": service.save_upload(temp, name)}
+        _progress_set(uid, "received", 0)
+        payload = {"ok": True, "data": service.save_upload(
+            temp, name, progress=_reporter(uid))}
     except AppError as exc:
         logger.warning("壁纸上传被拒：%s", exc.message)
         payload = {"ok": False, "error": exc.to_dict()}
@@ -83,6 +131,7 @@ def receive_wallpaper_upload(handler) -> None:
         payload = {"ok": False, "error": {"code": "UPLOAD_FAILED", "message": str(exc)}}
     finally:
         temp.unlink(missing_ok=True)
+        _progress_drop(uid)
     handler._send_json(payload)
 
 

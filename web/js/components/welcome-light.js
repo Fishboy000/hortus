@@ -6,13 +6,12 @@ const prefs = G.welcomeLightPrefs;
 const palette = G.welcomeLightPalette;
 const settleResize = G.ui.debounce(resize, 140);
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-/* 正文列下方那层「按回背景色」的柔边遮罩：外扩 + 模糊收边。
-   深色窗光峰值 0.69、浅色叶影谷值 0.077，都会把正文压到 1–2:1，必须挡。
-   竖向单独两极：上沿少留（多留会压暗右上的叶子），下沿多留（让底边离开光斑上沿）。 */
+/* 正文列下方按回背景色的柔边遮罩：上沿少留、下沿多留，避免压暗右上的叶子。 */
 const VEIL_PAD = 26;
 const VEIL_PAD_TOP = 62;
 const VEIL_PAD_BOTTOM = 274;
 const VEIL_TEXT = ['.welcome-hero', '.welcome-switch', '.welcome-stats'];
+const FRAME_MS = 1000 / 30;         // 缓慢光影 30 帧足够，别跟着高刷屏跑满
 let host = null;
 let layer = null;
 let veil = null;
@@ -23,28 +22,16 @@ let modelKey = '';
 let settings = prefs.defaults;
 let frameId = 0;
 let lastFrame = 0;
-let elapsed = 0;
-let windTime = 0;
-let gust = 0;
+let elapsed = 0, windTime = 0, gust = 0;
 let introStart = null;
-let visible = false;
+let visible = false, focused = true;
 let disposed = true;
 let failed = false;
-let observer = null;
-let resizeObserver = null;
-let veilObserver = null;
+let observer = null, resizeObserver = null, veilObserver = null, themeObserver = null;
 let veilFrame = 0;
-let themeObserver = null;
-let renderCount = 0;
-let fpsCount = 0;
-let fpsSince = 0;
-let fps = 0;
+let renderCount = 0, fpsCount = 0, fpsSince = 0, fps = 0;
 const pointer = { x: 0, y: 0, previous: null };
-/* 取景框缓存：`host.getBoundingClientRect()` 原来是每个 pointermove 都读一次，鼠标
-   1000Hz 报点下最多 1000 次/秒。布局干净时它只是读缓存值，但侧栏/右栏宽度动画期间
-   布局每帧都脏，每次读都变成一次强制同步布局。缓存 200ms：指针连续移动时每秒最多
-   5 次读取，而侧栏推挤导致的取景偏移最多 200ms 后被纠正 —— 光影本来就是缓慢跟随的，
-   这个延迟看不出来。`resize()` 会主动作废，窗口尺寸变化不受影响。 */
+/* 取景框缓存 200ms：避免 1000Hz 指针与栏宽动画下每帧强制同步布局；resize() 主动作废。 */
 let rectCache = null;
 let rectAt = 0;
 /* 缓存的 --bg：apply() 时读一次，state() 每帧只取值，不碰 getComputedStyle。 */
@@ -103,8 +90,12 @@ function render(timestamp, delta) {
 
 function tick(timestamp) {
   frameId = 0;
-  if (!visible || disposed || !settings.enabled || motion.matches || document.hidden) return;
-  const delta = lastFrame ? Math.min(0.05, Math.max(0, (timestamp - lastFrame) / 1000)) : 1 / 60;
+  if (!visible || disposed || !settings.enabled || motion.matches || document.hidden || !focused) return;
+  if (lastFrame && timestamp - lastFrame < FRAME_MS - 1) {
+    frameId = requestAnimationFrame(tick);
+    return;
+  }
+  const delta = lastFrame ? Math.min(0.05, Math.max(0, (timestamp - lastFrame) / 1000)) : 1 / 30;
   lastFrame = timestamp;
   elapsed += delta;
   windTime += delta * (1 + 0.8 * Math.min(Math.hypot(pointer.x, pointer.y), 1.5) + gust);
@@ -118,7 +109,7 @@ function tick(timestamp) {
 }
 
 function start() {
-  if (frameId || !visible || disposed || !settings.enabled || motion.matches || document.hidden || failed || !backgroundColor) return;
+  if (frameId || !visible || disposed || !settings.enabled || motion.matches || document.hidden || !focused || failed || !backgroundColor) return;
   lastFrame = 0;
   fpsSince = performance.now();
   fpsCount = 0;
@@ -282,6 +273,9 @@ function onVisibilityChange() {
   else start();
 }
 
+function onFocus() { focused = true; start(); }
+function onBlur() { focused = false; stop(); }
+
 function onContextLost(event) {
   event.preventDefault();
   stop();
@@ -294,6 +288,8 @@ function bind() {
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVisibilityChange);
   motion.addEventListener('change', onMotionChange);
   canvas.addEventListener('webglcontextlost', onContextLost);
@@ -318,6 +314,8 @@ function unbind() {
   window.removeEventListener('pointermove', onPointerMove);
   window.removeEventListener('pointerdown', onPointerDown);
   window.removeEventListener('pointerleave', onPointerLeave);
+  window.removeEventListener('focus', onFocus);
+  window.removeEventListener('blur', onBlur);
   document.removeEventListener('visibilitychange', onVisibilityChange);
   motion.removeEventListener('change', onMotionChange);
   if (observer) observer.disconnect();
@@ -369,6 +367,7 @@ function mount(content) {
   settings = prefs.get();
   disposed = false;
   visible = true;
+  focused = document.hasFocus();
   failed = false;
   model = null;
   modelKey = '';
@@ -387,7 +386,7 @@ function mount(content) {
 
 function stats() {
   return {
-    enabled: settings.enabled, mounted: !disposed, visible, playing: Boolean(frameId),
+    enabled: settings.enabled, mounted: !disposed, visible, focused, playing: Boolean(frameId),
     failed, reduced: motion.matches, frames: renderCount, fps, plant: settings.plant,
     background: backgroundColor,
     elapsed, windTime,

@@ -87,7 +87,7 @@ function onGlobalKey(event) {
   // 保存由 editor.js 的独立监听做，这里只放行不抢
   if (action && action.id !== 'save' && !(action.skipTyping && typing)) {
     event.preventDefault();
-    return runAction(action.id);
+    return runAction(action.id, event);
   }
   /* 固定键只认裸键：Ctrl/Alt/Shift+Delete 是别的程序 / 输入法的组合，
      旧写法会在选中节点时照样删库（Ctrl+Delete 尤其容易误触）。 */
@@ -120,7 +120,7 @@ function moveUndoKey(event, target, typing) {
 function fixedKeys(event, target, typing) {
   if (event.key === 'Delete' && !typing && !event.repeat && !event.defaultPrevented
     && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
-    G.appnode.deleteSelected();
+    deleteCurrent(event);
     return true;
   }
   // ↑↓：焦点不在列表行上时也要能唤出选择框（点过正文/刚进程序都能直接按）
@@ -146,17 +146,17 @@ function fixedKeys(event, target, typing) {
 }
 
 /* 可改键动作的分派：新增动作时与 keys-map.js 的 ACTIONS 一起加 */
-function runAction(id) {
+function runAction(id, event) {
   if (id === 'new') return G.appnode.createNode();
   if (id === 'quicknote') return G.quicknote && G.quicknote.open();
   if (id === 'search') {
-    /* 图谱页上同一个键归图谱浮层（keys-map 里仍是「聚焦层级搜索」，改键一次两边同时生效）；
+    /* 图谱页上同一个键归顶栏全局搜索框（keys-map 里仍是「聚焦层级搜索」，改键一次两边同时生效）；
        图谱没开着才回左栏。返回 false 即未接管。 */
     if (G.graphzoom && G.graphzoom.focusSearch()) return;
     return focusBox('search');
   }
   if (id === 'gsearch') return focusBox('gsearch');
-  if (id === 'delete') return G.appnode.deleteSelected();
+  if (id === 'delete') return deleteCurrent(event);
   /* F2 改「眼前高亮的那一个」：焦点在附件行就改附件，否则改当前节点标题。
      不能拿 attmulti 是否非空来判——节点与附件是两套独立选中集，点了节点之后
      附件选中集可能还留着，那样就把节点名改成附件名了。两处行都有 tabindex，
@@ -214,13 +214,13 @@ function selectAllInView() {
   return 0;
 }
 
-/* 焦点是不是落在附件行上（左栏附件视图 / 树内附件组）。两处行都带 tabindex，
-   点过之后浏览器就把焦点给了它们；焦点在行内子元素（名字 / 缩略图）时 closest
-   也能捞到行。正文里的附件卡片没有「选中再操作」的语义，不认。 */
+/* 焦点是不是落在附件行上（左栏附件视图 / 树内附件组 / 「其余 N 个」行）。两处行都带
+   tabindex，点过之后浏览器就把焦点给了它们；焦点在行内子元素（名字 / 缩略图）时
+   closest 也能捞到行。正文里的附件卡片没有「选中再操作」的语义，不认。 */
 function focusedAtt() {
   const focus = document.activeElement;
   if (!focus || !focus.closest) return null;
-  return focus.closest('#attachList .att-row[data-id], .att-inline-row[data-attid]');
+  return focus.closest('#attachList .att-row[data-id], .att-inline-row[data-attid], .att-more-row');
 }
 
 /* 焦点落在节点行上时才让节点标题优先；附件行有 data-attid，不能算节点行 */
@@ -228,6 +228,54 @@ function focusedNode() {
   const focus = document.activeElement;
   if (!focus || !focus.closest) return null;
   return focus.closest('#tree .node:not(.att-inline-row), #recentList .side-row, #favList .side-row');
+}
+
+/* 眼前可见的选中附件（与 Esc 同口径）：选中集只存 id，条目本体挂在可见行的 _attItem
+   上；同一附件可能同时出现在左栏附件视图与树内附件组，按 id 去重。 */
+function selectedAtts() {
+  const out = [];
+  const seen = new Set();
+  if (!G.attmulti) return out;
+  const rows = document.querySelectorAll('#attachList .att-row[data-id], .att-inline-row[data-attid]');
+  for (const row of Array.from(rows)) {
+    const raw = row.dataset.attid !== undefined ? row.dataset.attid : row.dataset.id;
+    const id = String(raw);
+    if (seen.has(id) || !row._attItem || row.offsetParent === null) continue;
+    if (!G.attmulti.has(id)) continue;
+    seen.add(id);
+    out.push(row._attItem);
+  }
+  return out;
+}
+
+/* 多条同批量右键：只删原件（引用行批量只能逐条，菜单里也不给）；全是引用就明说。 */
+function removeAtts(items) {
+  const files = items.filter((it) => !it.is_ref);
+  if (!files.length) return G.ui.toast('选中的都是引用，不能删原件');
+  return G.attachmenu.removeMany(files);
+}
+
+/* Delete / Ctrl+D 的落点：附件有选中且在眼前就先删附件（与 Esc 先清附件选择同一口径），
+   焦点明确落在节点行上仍删节点。这组判断必须有：节点与附件是两套互不清空的选中集，
+   旧写法一律走节点删除，附件视图里按两下 Delete 删掉的是当前节点。
+   弹层开着时：删除确认框（栈顶标了 acceptKey='delete'）→ 再按一次等于点确定；
+   别的弹层 / 右键菜单压着时不抢；长按重复键不确认。 */
+function deleteCurrent(event) {
+  if (event && event.repeat) return;
+  if (overlayOpen()) {
+    if (G.ctxmenu && G.ctxmenu.isOpen && G.ctxmenu.isOpen()) return;
+    if (G.ctxmenuDialog && G.ctxmenuDialog.acceptTop) G.ctxmenuDialog.acceptTop('delete');
+    return;
+  }
+  if (!focusedNode()) {
+    const items = selectedAtts();
+    if (items.length === 1) return G.attachmenu.remove(items[0]);
+    if (items.length > 1) return removeAtts(items);
+    if (focusedAtt() || (G.attmulti && G.attmulti.size())) {
+      return G.ui.toast('先选中要删除的附件');
+    }
+  }
+  return G.appnode.deleteSelected();
 }
 
 /* Esc 也分场景：有附件选中就先取消选择（同资源管理器），再按一次才返回上一级。

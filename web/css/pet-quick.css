@@ -23,7 +23,7 @@
   user-select: none;
 }
 .qn-row:active { cursor: grabbing; }
-.qn-row:hover { border-color: var(--accent); background: var(--accent-soft); }
+@media (hover: hover) and (pointer: fine) { .qn-row:hover { border-color: var(--accent); background: var(--accent-soft); } }
 
 .qn-idx {
   flex: none;
@@ -65,13 +65,13 @@
 }
 /* 悬停高亮成淡红玻璃小方块：底色从 --danger 派生半透明（深浅主题自动跟随），
    红色描边 + × 变红；backdrop-filter 借一层背景模糊做玻璃质感，不支持时也有半透明红兜底。 */
-.qn-del:hover {
+@media (hover: hover) and (pointer: fine) { .qn-del:hover {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
   border-color: color-mix(in srgb, var(--danger) 42%, transparent);
   color: var(--danger);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-}
+} }
 
 /* 添加按钮：纯 + 号小方块（文字已去掉），主题主色由 .btn.primary 给出 */
 .qn-dlg [data-add] {

@@ -69,9 +69,9 @@
   transition: color .16s ease;
 }
 
-.gd-tline:hover .gd-tbase {
+@media (hover: hover) and (pointer: fine) { .gd-tline:hover .gd-tbase {
   color: var(--text);
-}
+} }
 
 /* 扫光带：整段文字透明，只有渐变亮带经过的位置有颜色 —— 看上去是一道高光掠过 */
 .gd-tsheen {
@@ -202,9 +202,9 @@
   color: var(--faint);
 }
 
-.gd-think.settled .gd-tline:hover .gd-tbase {
+@media (hover: hover) and (pointer: fine) { .gd-think.settled .gd-tline:hover .gd-tbase {
   color: var(--muted);
-}
+} }
 
 .gd-think.settled .gd-tchev {
   opacity: .7;

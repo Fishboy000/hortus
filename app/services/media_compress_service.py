@@ -103,7 +103,8 @@ class MediaCompressService:
         self.deps = Deps(maintenance, renamer, lock, reveal)
         return self
 
-    def compress(self, att_id: str, replace: bool = False, progress=None) -> dict:
+    def compress(self, att_id: str, replace: bool = False, progress=None,
+                 mode: str = mc.DEFAULT_MODE) -> dict:
         """压缩一个附件。入口先做全部门禁，避免对不支持/范围外的文件起进程。"""
         gate = self._gate(att_id)
         if isinstance(gate, str):
@@ -117,9 +118,9 @@ class MediaCompressService:
         work = Work(path, name, entry, replace, progress or _noop)
         work.progress(5, "读取文件")
         if mc.media_kind(name) == "video":
-            result = self._video(work)
+            result = self._video(work, mc.mode_of(mode))
         else:
-            result = self._image(work)
+            result = self._image(work, mc.mode_of(mode))
         if self.done is not None:
             self.done.record(att_id, work.src, result)
         return result
@@ -211,9 +212,9 @@ class MediaCompressService:
         except OSError:
             return False
 
-    def _video(self, work: Work) -> dict:
+    def _video(self, work: Work, mode: mc.Mode) -> dict:
         probe = probe_video(work.src)
-        worth, why = mc.recommend("video", self._size(work.src), probe)
+        worth, why = mc.recommend("video", self._size(work.src), probe, mode.key)
         if not worth:
             return self._err(why)
         exe = ffmpeg_exe()
@@ -221,8 +222,10 @@ class MediaCompressService:
             return self._err("没有可用的 ffmpeg（需安装 imageio-ffmpeg）")
         dst = ms.copy_target(self.out_dir, work.name, "mp4")
         tmp = ms.temp(dst)
+        long_edge = max(int(probe.get("width") or 0), int(probe.get("height") or 0))
         job = Job(work.src, dst, tmp,
-                  mc.video_cmd(exe, work.src, tmp, int(probe.get("kbps") or 0)))
+                  mc.video_cmd(exe, work.src, tmp, int(probe.get("kbps") or 0),
+                               mode.key, long_edge))
         work.progress(12, "编码视频")
         return self._run_encode(job, work, probe.get("duration", 0))
 
@@ -240,13 +243,13 @@ class MediaCompressService:
         work.progress(92, "写入文件")
         return self._done(job, work)
 
-    def _image(self, work: Work) -> dict:
+    def _image(self, work: Work, mode: mc.Mode) -> dict:
         dst = ms.copy_target(self.out_dir, work.name)
         tmp = ms.temp(dst)
         work.progress(20, "解码图片")
         try:
             with Image.open(work.src) as img:
-                me.save_image(img, tmp)
+                me.save_image(img, tmp, mode.key)
         except Exception as exc:                   # noqa: BLE001 - 坏图给可读原因
             tmp.unlink(missing_ok=True)
             logger.debug("图片压缩失败 %s：%s", work.src, exc)

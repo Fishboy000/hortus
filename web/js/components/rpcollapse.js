@@ -14,9 +14,28 @@ let panelW = 0;                       // 主体展开态的自然宽（首次量
 
 function byId(id) { return document.getElementById(id); }
 
+function isMobileHost() {
+  const root = document.documentElement;
+  return !!(root && root.dataset && root.dataset.host === 'mobile');
+}
+
 /* 箭头：折叠 « / 展开 »。两条折线走 CSS 的 scaleX 翻转，中途经过竖直直线态。
    instant 只给首帧与后端偏好重放——那时不该在页面打开时莫名翻一下。
-   fold 时与宽度动画同一帧切 .open，两个动画同时起停。 */
+   fold 时与宽度动画同一帧切 .open，两个动画同时起停。
+   手机端（M25）右栏改为右缘跟手抽屉：mrpanel-open 同时驱动右栏滑入与遮罩，
+   右栏打开时顺手收掉左树抽屉，避免两层遮罩叠着。 */
+function paintMobileBtn(collapsed) {
+  if (isMobileHost()) {
+    document.documentElement.classList.toggle('mrpanel-open', !collapsed);
+    if (!collapsed && G.mobile && G.mobile.closeDrawer) G.mobile.closeDrawer();
+  }
+  const mbtn = byId('rpMobileBtn');
+  if (!mbtn) return;
+  mbtn.classList.toggle('on', !collapsed);
+  mbtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  mbtn.title = collapsed ? '查看反链与引用' : '收起反链栏';
+}
+
 function paintArrow(btn, collapsed, instant) {
   if (!btn) return;
   if (instant) btn.classList.add('no-anim');
@@ -25,6 +44,7 @@ function paintArrow(btn, collapsed, instant) {
     void btn.offsetWidth;                // 强制重排，让「无过渡」的落定先生效
     btn.classList.remove('no-anim');
   }
+  paintMobileBtn(collapsed);
 }
 
 /* 区块：初始 / 偏好重放时落定，不播动画（页刚打开就在长会闪）。 */
@@ -80,8 +100,18 @@ function foldPanel(collapsed, done) {
   const panel = byId('rightPanel');
   const body = byId('rpBody');
   if (!panel || !body) return;
-  const was = panel.classList.contains('collapsed');
   const btn = byId('rpToggle');
+  if (isMobileHost()) {
+    // 手机端（M25）：右栏是 fixed 抽屉，滑入/滑出由 CSS transform + mrpanel-open 驱动，不挤压正文
+    if (G.inlineanim) G.inlineanim.cancel(body);
+    body.style.width = '';
+    panel.style.minWidth = '';
+    panel.classList.toggle('collapsed', collapsed);
+    paintArrow(btn, collapsed, true);
+    if (done) done();
+    return;
+  }
+  const was = panel.classList.contains('collapsed');
   paintArrow(btn, collapsed, false);  // 与宽度动画同时开始，不等 200ms
   if (was) panel.classList.remove('collapsed');     // 让主体回到流里才量得到宽
   if (was) panelW = body.offsetWidth || panelW;     // 收起态点开这一次，读到的就是自然宽

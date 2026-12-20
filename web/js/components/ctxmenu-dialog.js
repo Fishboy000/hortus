@@ -13,6 +13,8 @@ const stack = [];
 /* Esc / Enter 两个 capture 监听共用「只归栈顶、右键菜单优先」的路由，但 Enter 是
    可选能力（enterOk）：目前只有附件改名开——改完要看引用清单，敲一下就能走完两段；
    别的确认框维持「必须点按钮」，免得误回车把删除之类的写动作一敲就落盘。
+   删除类确认框由 app-keys 的删除快捷键二次按下触发 `acceptTop('delete')`
+   （只认栈顶且自己标了 acceptKey 的层，不会误点到别的弹层）。
    抽成独立函数是为了 open 不顶 50 行红线。 */
 function escKey(event, parts, close) {
   if (event.key !== 'Escape') return;
@@ -76,6 +78,15 @@ function open(opts) {
   return parts;
 }
 
+/* 再按同一动作（如删除快捷键）= 点确定：只认栈顶且标了同名 acceptKey 的层，
+   别的弹层 / 右键菜单压着时不抢；禁用态按钮照常点不动。 */
+function acceptTop(kind) {
+  const top = stack[stack.length - 1];
+  if (!top || !kind || top.acceptKey !== kind || top.okBtn.disabled) return false;
+  top.okBtn.click();
+  return true;
+}
+
 function build(conf) {
   const mask = el('div', 'ctxdlg-mask');
   mask.innerHTML = ''
@@ -95,6 +106,7 @@ function build(conf) {
     okBtn: mask.querySelector('[data-ok]'),
     altBtn: mask.querySelector('[data-alt]'),
     hintEl: mask.querySelector('.ctxdlg-hint'),
+    acceptKey: conf.acceptKey || '',
   };
   mask.querySelector('.ctxdlg-head span').textContent = conf.title || '';
   parts.okBtn.textContent = conf.okText || '确定';
@@ -125,5 +137,5 @@ function bind(parts, conf, close) {
   });
 }
 
-G.ctxmenuDialog = { open, isOpen: () => stack.length > 0 };
+G.ctxmenuDialog = { open, isOpen: () => stack.length > 0, acceptTop };
 })(window.Garden);

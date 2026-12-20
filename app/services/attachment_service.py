@@ -78,10 +78,7 @@ class AttachmentService:
     def __init__(self, store: GardenStore, root: Path, index_path: Path | None = None,
                  exclude_dirs: set[str] | frozenset[str] = frozenset()):
         self.store = store
-        # 统一成长路径：Windows 的 8.3 短名（RUNNER~1）和长名（runneradmin）指向
-        # 同一目录，但 pathlib.relative_to 只做字符串比较。GitHub Actions 的临时目录
-        # 正好会给出短名，这里先归一，后面的 root / 子路径比较才不会互相打架。
-        self.root = Path(root).resolve()
+        self.root = Path(root)
         self.index_path = Path(index_path) if index_path else None
         self.exclude_dirs = set(exclude_dirs)
         self._by_name: dict[str, list[str]] | None = None

@@ -9,6 +9,7 @@ const store = G.store;
 const CACHE_MAX = 16;                  // 只压最近几屏：同一层级反复打开不必重拉
 
 let pinnedAll = false;                 // 本栏里手点了「全部附件」：临时覆盖层级，重进视图失效
+let pinnedScope;                       // 从「前往所属节点」跳回时还原的现场范围：undefined=未钉，null=全库，节点 id=钉在该层
 const cache = new Map();
 
 /* 选中了节点就按那个节点，否则按左栏树停的那一层；都没有 = 根 = 全库。
@@ -39,23 +40,34 @@ function hereTarget(ctxNodeId) {
   return { id: node.id, name, short: name.length > 12 ? `${name.slice(0, 11)}…` : name };
 }
 
-/* 显式钉住（正文「查看全部」）> 手点「全部」> 层级 */
+/* 显式钉住（正文「查看全部」）> 跳转返回的现场 > 手点「全部」> 层级。
+   现场要持久钉住而不是只顶一次 render：跳转回来后左树仍选中目标节点（levelId 变了），
+   之后任何一次 render / refresh 若回落到 levelId，列表就会悄悄换到目标节点的附件去。 */
 function take(pinnedId) {
   if (pinnedId !== undefined) return pinnedId;
+  if (pinnedScope !== undefined) return pinnedScope;
   return pinnedAll ? null : levelId();
 }
 
 function pinAll(value) {
   pinnedAll = value === true;
+  pinnedScope = undefined;
 }
 
 function isPinnedAll() {
   return pinnedAll;
 }
 
+/* 钉住一个现场范围（null = 全部附件）；用户再点范围牌或重新 enter 都会清掉 */
+function hold(id) {
+  pinnedScope = id === undefined ? null : id;
+  pinnedAll = pinnedScope === null;
+}
+
 /* 进入视图：上一次手点的「全部」不该留到下一次，否则从别的层级进来还是全库 */
 function reset() {
   pinnedAll = false;
+  pinnedScope = undefined;
 }
 
 function get(key) {
@@ -72,5 +84,5 @@ function clear() {
   cache.clear();
 }
 
-G.attachscope = { levelId, label, hereTarget, take, pinAll, isPinnedAll, reset, get, put, clear };
+G.attachscope = { levelId, label, hereTarget, take, pinAll, isPinnedAll, hold, reset, get, put, clear };
 })(window.Garden);

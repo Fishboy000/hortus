@@ -13,6 +13,6 @@
   padding: 10px 0;
 }
 
-.fset .btn.fill-up-btn:hover:not(:disabled) {
+@media (hover: hover) and (pointer: fine) { .fset .btn.fill-up-btn:hover:not(:disabled) {
   color: var(--panel);
-}
+} }

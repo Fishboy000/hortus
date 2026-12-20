@@ -13,7 +13,7 @@
 .q{flex:1;min-width:0;padding:5px 10px;border:1px solid var(--bm-line);border-radius:8px;background:rgba(255,255,255,.06);color:var(--bm-text);font:inherit;font-size:12.5px;outline:none}
 .q:focus{border-color:var(--bm-accent)}
 .b{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:none;color:var(--bm-muted);font:inherit;font-size:16px;line-height:1;cursor:pointer}
-.b:hover{background:var(--bm-hover);color:var(--bm-text)}
+@media (hover: hover) and (pointer: fine) { .b:hover{background:var(--bm-hover);color:var(--bm-text)} }
 .tabs{display:flex;gap:6px;padding:8px 12px 0;flex:none;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 /* 其它会滚的容器统一画细滑轨：收藏夹列表 / 右键菜单 / 收藏至分组 /
@@ -37,19 +37,19 @@
 .ffolders::-webkit-scrollbar-thumb,
 .pl-menu::-webkit-scrollbar-thumb,
 .pl-langs::-webkit-scrollbar-thumb{border-radius:3px;background:var(--bm-scrollbar,rgba(255,255,255,.22))}
-.list::-webkit-scrollbar-thumb:hover,
+@media (hover: hover) and (pointer: fine) { .list::-webkit-scrollbar-thumb:hover,
 .menu::-webkit-scrollbar-thumb:hover,
 .ffolders::-webkit-scrollbar-thumb:hover,
 .pl-menu::-webkit-scrollbar-thumb:hover,
-.pl-langs::-webkit-scrollbar-thumb:hover{background:var(--bm-faint,#7d7d78)}
+.pl-langs::-webkit-scrollbar-thumb:hover{background:var(--bm-faint,#7d7d78)} }
 .tab{flex:none;display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--bm-line);border-radius:999px;background:none;color:var(--bm-muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
-.tab:hover{color:var(--bm-text)}
+@media (hover: hover) and (pointer: fine) { .tab:hover{color:var(--bm-text)} }
 .tab.on{border-color:var(--bm-accent);background:var(--bm-soft);color:var(--bm-accent)}
 .n{font-size:11px;opacity:.75}
 .list{flex:1;min-height:0;overflow-y:auto;padding:8px 8px 10px}
 .list[hidden]{display:none}
 .row{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;cursor:pointer}
-.row:hover{background:var(--bm-hover)}
+@media (hover: hover) and (pointer: fine) { .row:hover{background:var(--bm-hover)} }
 .fav{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--bm-soft);color:var(--bm-accent);font-size:11.5px;font-weight:600;overflow:hidden}
 .main{flex:1;min-width:0}
 .name{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -59,7 +59,7 @@
 .menu{position:absolute;--z-bm-menu:5;z-index:var(--z-bm-menu);min-width:186px;max-height:62%;overflow:auto;padding:5px;border:1px solid var(--bm-line);border-radius:10px;background:var(--bm-pop);box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .menu[hidden]{display:none}
 .mi{display:block;width:100%;padding:6px 9px;border:0;border-radius:7px;background:none;color:var(--bm-text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer;white-space:nowrap}
-.mi:hover{background:var(--bm-hover)}
+@media (hover: hover) and (pointer: fine) { .mi:hover{background:var(--bm-hover)} }
 .mi[disabled]{opacity:.38;cursor:default;background:none}
 .mi.danger{color:#e06c6c}
 .sep{height:1px;margin:4px 6px;background:var(--bm-line)}
@@ -82,19 +82,19 @@
 
 .sub{flex:none;padding:7px 14px 1px;font-size:11px;letter-spacing:.02em;color:var(--bm-faint)}
 .hclear{width:auto;padding:0 5px;font-size:12px;color:var(--bm-muted)}
-.hclear:hover{color:var(--bm-text)}
+@media (hover: hover) and (pointer: fine) { .hclear:hover{color:var(--bm-text)} }
 .hmenu{min-width:164px}
 /* 分组标题不吸顶：200 条的量一屏能看到两组，sticky 反而在透明玻璃上糊出一条色带 */
 .hgroup{padding:8px 8px 2px;font-size:11px;color:var(--bm-faint);letter-spacing:.05em}
 .hrow{position:relative;display:flex;align-items:center;gap:9px;padding:6px 8px 6px 8px;padding-right:44px;border-radius:8px;cursor:pointer}
-.hrow:hover{background:var(--bm-hover)}
+@media (hover: hover) and (pointer: fine) { .hrow:hover{background:var(--bm-hover)} }
 .hico{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--bm-soft);color:var(--bm-accent)}
 .hico svg{display:block;width:14px;height:14px}
 .htime{flex:none;width:36px;text-align:right;font-size:11px;color:var(--bm-faint);font-variant-numeric:tabular-nums}
 /* 删除钮绝对定位盖在时间上：悬停时不改行宽，列表不会在鼠标划过时抖一下 */
 .hdel{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--bm-faint);font:inherit;font-size:15px;line-height:1;cursor:pointer;opacity:0;pointer-events:none}
-.hrow:hover .hdel{opacity:1;pointer-events:auto}
-.hdel:hover{background:var(--bm-hover);color:var(--bm-text)}
+@media (hover: hover) and (pointer: fine) { .hrow:hover .hdel{opacity:1;pointer-events:auto} }
+@media (hover: hover) and (pointer: fine) { .hdel:hover{background:var(--bm-hover);color:var(--bm-text)} }
 
 /* ---------- 「收藏至」卡片（bm/save-panel.js）----------
    星标面板比收藏夹窄一圈（320）：它只做「收这一页」一件事，不该占掉半张网页。 */
@@ -109,13 +109,13 @@
 .fsub{font-size:11.5px;line-height:1.5;color:var(--bm-faint)}
 .ffolders{display:flex;flex-direction:column;gap:2px;max-height:228px;overflow-y:auto}
 .frow{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--bm-text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
-.frow:hover{background:var(--bm-hover)}
+@media (hover: hover) and (pointer: fine) { .frow:hover{background:var(--bm-hover)} }
 .frow.on{background:var(--bm-soft);color:var(--bm-accent)}
 .fcount{margin-left:auto;font-size:11px;color:var(--bm-faint)}
 .fnew{padding:2px 2px 0}
 .ffoot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--bm-line)}
 .ffoot button{padding:5px 10px;border:1px solid var(--bm-line);border-radius:7px;background:none;color:var(--bm-text);font:inherit;font-size:12.5px;cursor:pointer}
-.ffoot button:hover{border-color:var(--bm-line);background:var(--bm-hover)}
+@media (hover: hover) and (pointer: fine) { .ffoot button:hover{border-color:var(--bm-line);background:var(--bm-hover)} }
 .frm{color:#e06c6c}
 .frm[hidden]{display:none}
 .fmg{color:var(--bm-muted)}
@@ -136,7 +136,8 @@
 .pl-pill{flex:none;margin-top:6px;padding:1px 7px;border:1px solid var(--bm-line);border-radius:999px;font-size:11px;color:var(--bm-muted)}
 .pl-pill.ok{color:var(--bm-accent);border-color:var(--bm-accent);background:var(--bm-soft)}
 .pl-more{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--bm-faint);font:inherit;font-size:14px;line-height:1;letter-spacing:1px;cursor:pointer;opacity:.5}
-.pl-row:hover .pl-more,.pl-more:focus-visible{opacity:1;background:var(--bm-hover);color:var(--bm-text)}
+.pl-more:focus-visible{opacity:1;background:var(--bm-hover);color:var(--bm-text)}
+@media (hover: hover) and (pointer: fine) { .pl-row:hover .pl-more{opacity:1;background:var(--bm-hover);color:var(--bm-text)} }
 .pl-menu{position:absolute;top:38px;right:8px;--z-bm-plugin-menu:6;z-index:var(--z-bm-plugin-menu);min-width:150px;max-height:70vh;overflow:auto;padding:5px;border:1px solid var(--bm-line);border-radius:9px;background:var(--bm-pop);box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .pl-menu[hidden]{display:none}
 /* 翻译条目的语种区：18 种语种要能滚，选中项打勾（与顶栏右键菜单同口径） */

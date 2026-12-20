@@ -76,21 +76,36 @@ class MediaProbeService:
         return rows, hits, probed
 
     def _scan_one(self, item: ScanItem, o: ScanOptions) -> dict | None:
-        """单条：先取 sig 试缓存，miss 才探测。_cached 只是计数用，输出前删掉。"""
+        """单条：先取 sig 试缓存，miss 才探测。_cached 只是计数用，输出前删掉。
+
+        预估是「按档位算」的，不能吃缓存里那份：同一堆探测结果换个档位，
+        saving_est 就该跟着变，所以缓存只当探测结果的底座，比例在这里重算。
+        """
         att_id = str(item.entry.get("id") or "")
         path, state = item.path, item.state
         if path is None or not path.is_file():
-            return self._row(item.entry, path, state)
+            return self._row(item.entry, path, state, o.mode)
         sig = signature(path, item.entry)
         row = self._cached(att_id, sig, o)
         if row is not None:
             if o.cache is not None:
                 o.cache.hit(att_id)
-            return self._mark({**row, "_cached": True}, path)
-        fresh = self._row(item.entry, path, state)
+            return self._mark(self._remode({**row, "_cached": True}, o.mode), path)
+        fresh = self._row(item.entry, path, state, o.mode)
         if fresh is not None and o.cache is not None:
             o.cache.put(att_id, sig, fresh)
         return self._mark(fresh, path)
+
+    @staticmethod
+    def _remode(row: dict | None, mode: str) -> dict | None:
+        """按档位重算「预计可省」；缓存里的数字可能来自别的档位。"""
+        if row is None:
+            return row
+        probe = {"codec": row.get("codec"), "width": row.get("width"),
+                 "height": row.get("height"), "kbps": row.get("kbps")}
+        ratio = mc.ratio_for(row.get("kind") or "", probe, mode)
+        return {**row, "mode": mc.mode_of(mode).key, "ratio": ratio,
+                "saving_est": int(int(row.get("size") or 0) * (1 - ratio))}
 
     def _mark(self, row: dict | None, path) -> dict | None:
         """已压过的从候选里摘出来，并带上「压前 → 现在」给页面做标记。
@@ -163,25 +178,28 @@ class MediaProbeService:
             [r for r in rows if not r["worth"] and not r.get("done")],
         )
 
-    def detail(self, att_id: str) -> dict:
+    def detail(self, att_id: str, mode: str = mc.DEFAULT_MODE) -> dict:
         """单个附件：探测 + 判断 + 预计压缩参数。compress 前的前端确认页用。"""
         entry = self.attachments.index_by_id().get(att_id)
         if entry is None:
             return {"found": False, "reason": "没有这个附件"}
         path, state = self.attachments.file_for(att_id)
-        row = self._row(entry, path, state)
+        row = self._row(entry, path, state, mode)
         if row is None:
             return {"found": False, "reason": "文件已不在或格式不支持"}
         return {"found": True, **self._mark(row, path)}
 
-    def _row(self, entry: dict, path, state: str) -> dict | None:
+    def _row(self, entry: dict, path, state: str,
+             mode: str = mc.DEFAULT_MODE) -> dict | None:
         """一条附件的探测结果。用 state 排掉丢失/歧义的，别去读不存在的路径。"""
         name = str(entry.get("original_name") or "")
         kind = mc.media_kind(name)
+        m = mc.mode_of(mode)
         base = {"id": str(entry.get("id") or ""), "name": name, "kind": kind,
                 "state": state, "size": 0, "codec": "", "width": 0, "height": 0,
                 "kbps": 0, "duration": 0.0, "worth": False, "reason": "",
-                "saving_est": 0, "ratio": 0.0, "rel": str(entry.get("relative_path") or "")}
+                "mode": m.key, "saving_est": 0, "ratio": 0.0,
+                "rel": str(entry.get("relative_path") or "")}
         if not kind or path is None or not path.is_file():
             return None
         try:
@@ -191,30 +209,15 @@ class MediaProbeService:
         worth, why = mc.candidate(name, base["size"])
         if not worth:
             return {**base, "reason": why}
-        return self._probed(base, path, kind)
+        return self._probed(base, path, kind, m)
 
-    def _probed(self, base: dict, path, kind: str) -> dict:
+    def _probed(self, base: dict, path, kind: str, m: mc.Mode) -> dict:
         """过了大小门槛才探测头部：这一步最贵，不放在 _row 的早退路径上。"""
         probe = probe_image(path) if kind == "image" else probe_video(path)
         merged = {**base, **{k: probe.get(k, base[k]) for k in
                              ("codec", "width", "height", "kbps", "duration")}}
-        worth, why = mc.recommend(kind, merged["size"], probe)
-        ratio = self._ratio(kind, probe)
+        worth, why = mc.recommend(kind, merged["size"], probe, m.key)
+        ratio = mc.ratio_for(kind, probe, m.key)
         merged.update({"worth": worth, "reason": why, "ratio": ratio,
                        "saving_est": int(merged["size"] * (1 - ratio))})
         return merged
-
-    @staticmethod
-    def _ratio(kind: str, probe: dict) -> float:
-        """体积预估：图片按 q92 / WebP 82 的经验区间，视频按 CRF18 的实测区间。
-
-        只是给「优先压谁」排序和前端预估，不是承诺值；真实结果在 compress 后回传。
-        """
-        if kind == "image":
-            return 0.35
-        codec = (probe.get("codec") or "").lower()
-        if codec == "mjpeg":
-            return 0.08
-        if (probe.get("kbps") or 0) >= 8000:
-            return 0.20
-        return 0.45

@@ -33,9 +33,9 @@
   cursor: pointer;
 }
 
-.gd-sep .lnk:hover {
+@media (hover: hover) and (pointer: fine) { .gd-sep .lnk:hover {
   text-decoration: underline;
-}
+} }
 
 .gd-oldbox {
   display: none;
@@ -117,11 +117,11 @@
   cursor: pointer;
 }
 
-.gd-mini:hover {
+@media (hover: hover) and (pointer: fine) { .gd-mini:hover {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
-}
+} }
 
 .gd-plan.ro {
   box-shadow: none;

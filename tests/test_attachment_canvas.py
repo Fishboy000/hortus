@@ -150,7 +150,7 @@ class TestCanvasWrite(BaseCanvas):
         """中文 / emoji 必须原样落盘：写坏了 Obsidian 打开就是一堆问号。"""
         self.add_canvas()
         text = json.dumps({"nodes": [{"id": "n1", "type": "text", "x": 0, "y": 0,
-            "width": 200, "height": 80, "text": "示例 · 思维链接 🌿\n第二行"}],
+            "width": 200, "height": 80, "text": "夏蝉 · 思维链接 🌿\n第二行"}],
             "edges": []}, ensure_ascii=False, indent=2)
         self.ops.canvas_write("att_board", text)
         self.assertEqual(self.ops.canvas_read("att_board")["content"], text)

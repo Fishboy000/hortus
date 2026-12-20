@@ -15,6 +15,7 @@ from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from app.platform.http_clientlog import CLIENT_LOG_PATH, receive_client_log
+from app.platform.http_agent import AGENT_PREFIX, serve_agent
 from app.platform.http_covers import receive_cover
 from app.platform.http_files import serve_attachment
 from app.platform.http_guard import (content_security_policy, cross_site,
@@ -163,6 +164,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._write_allowed():
             return
         path = urlparse(self.path).path
+        if path.startswith(AGENT_PREFIX):
+            serve_agent(self)                        # 外部 agent：多一道口令，见 http_agent.py
+            return
         if path == UPLOAD_WALLPAPER_PATH:
             receive_wallpaper_upload(self)
             return

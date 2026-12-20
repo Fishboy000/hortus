@@ -90,9 +90,17 @@ function clearContent(id) {
   state.contents.delete(id);
 }
 
-/* 恢复备份后整库换掉：正文缓存全部作废，否则再打开笔记会拿到旧正文 */
-function clearContents() {
-  state.contents.clear();
+/* 恢复备份后整库换掉：正文缓存全部作废，否则再打开笔记会拿到旧正文。
+   可选 keepId：同步刷新时保留正在编辑的那篇缓存，不打断输入。 */
+function clearContents(keepId) {
+  if (keepId === undefined || keepId === null) {
+    state.contents.clear();
+    return;
+  }
+  const keep = Number(keepId);
+  for (const key of Array.from(state.contents.keys())) {
+    if (Number(key) !== keep) state.contents.delete(key);
+  }
 }
 
 function setCurrent(id) {

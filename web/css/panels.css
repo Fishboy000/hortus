@@ -4,18 +4,13 @@
 /* ---------------- 顶栏：全局搜索 ---------------- */
 .gsearch {
   position: relative;
-  flex: 1 1 180px;
-  min-width: 110px;
-  max-width: 180px;
 }
 
 /* 输入框底色用 --panel（日间白），不是 --bg：顶栏底色本身就是 --bg 的米白
    （见 layout.css 的 .topbar），再让输入框也铺 --bg 就和条身糊成一片，
-   只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。
-   输入框跟随 .gsearch 收缩；否则固定 180px 仍会把右侧图标挤出窗口。 */
+   只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。 */
 .gsearch input {
-  width: 100%;
-  box-sizing: border-box;
+  width: 180px;
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;
@@ -34,14 +29,16 @@
   top: 100%;
   right: 0;
   margin-top: 4px;
-  width: 220px;
+  width: 260px;
+  max-height: min(360px, 70vh);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .10);
   display: none;
   z-index: var(--z-panel);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .gs-item {
@@ -54,9 +51,9 @@
   text-overflow: ellipsis;
 }
 
-.gs-item:hover {
+@media (hover: hover) and (pointer: fine) { .gs-item:hover {
   background: var(--hover);
-}
+} }
 
 /* 路径 / 附件命中：主行节点名，副行写明命中的是哪条路径。 */
 .gs-label {
@@ -72,7 +69,7 @@
   text-overflow: ellipsis;
 }
 
-/* 行右侧的状态徽标（图谱搜索用：命中不在当前画布上 → 「未显示」）。
+/* 行右侧的状态徽标（图谱开着时用：命中不在当前画布上 → 「未显示」）。
    浮在右上角，主行文字自己 ellipsis，不挤占副行。 */
 .gs-badge {
   float: right;
@@ -106,10 +103,10 @@
   white-space: nowrap;
 }
 
-.tagbtn:hover {
+@media (hover: hover) and (pointer: fine) { .tagbtn:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .tag-panel {
   position: absolute;
@@ -148,9 +145,9 @@
   color: var(--text);
 }
 
-.tag-l1:hover {
+@media (hover: hover) and (pointer: fine) { .tag-l1:hover {
   background: var(--hover);
-}
+} }
 
 .tag-head {
   display: flex;
@@ -171,9 +168,9 @@
   cursor: pointer;
 }
 
-.tag-clear:hover {
+@media (hover: hover) and (pointer: fine) { .tag-clear:hover {
   text-decoration: underline;
-}
+} }
 
 /* 每行：caret（只负责展开）+ 名称 + 计数（命中节点数） */
 .tag-l1 .tcaret,
@@ -233,10 +230,10 @@
   color: var(--muted);
 }
 
-.tag-l2:hover {
+@media (hover: hover) and (pointer: fine) { .tag-l2:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 .tag-l2.on {
   background: var(--accent-soft);
@@ -254,10 +251,10 @@
   color: var(--muted);
 }
 
-.tag-l3:hover {
+@media (hover: hover) and (pointer: fine) { .tag-l3:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 .tag-l3.on {
   background: var(--accent-soft);
@@ -274,9 +271,9 @@
   text-align: center;
 }
 
-.tag-manage:hover {
+@media (hover: hover) and (pointer: fine) { .tag-manage:hover {
   text-decoration: underline;
-}
+} }
 
 .tb-icon {
   width: 28px;
@@ -293,9 +290,9 @@
   color: var(--text);
 }
 
-.tb-icon:hover {
+@media (hover: hover) and (pointer: fine) { .tb-icon:hover {
   background: var(--hover);
-}
+} }
 
 /* 「返回原文」要放文字，顶栏默认的 28px 方按钮装不下 */
 #navBack {

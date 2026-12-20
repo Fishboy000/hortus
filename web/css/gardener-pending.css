@@ -54,9 +54,9 @@
   cursor: pointer;
 }
 
-.gd-pending-open:hover .n {
+@media (hover: hover) and (pointer: fine) { .gd-pending-open:hover .n {
   color: var(--accent);
-}
+} }
 
 .gd-pending-open .t,
 .gd-pending-open .c {
@@ -84,10 +84,10 @@
   cursor: pointer;
 }
 
-.gd-pending-drop:hover {
+@media (hover: hover) and (pointer: fine) { .gd-pending-drop:hover {
   border-color: var(--danger);
   color: var(--danger);
-}
+} }
 
 /* 两步确认的第二态：只有这一小会儿是红的，点下去就真丢了 */
 .gd-pending-drop.armed,

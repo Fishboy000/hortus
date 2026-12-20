@@ -1,7 +1,7 @@
 window.Garden = window.Garden || {};
 (function (G) {
 'use strict';
-// 搜索下拉列表外壳：顶栏笔记搜索与图谱搜索共用同一套行样式（css/panels.css 的 .gs-*）。
+// 搜索下拉列表外壳：顶栏全局搜索（笔记页与知识图谱共用一个框）画同一套行样式（css/panels.css 的 .gs-*）。
 // 只负责「把一批条目画出来 + 键盘选中 + 点击回调」；取数、防抖、点了去哪一律由调用方决定。
 // 条目结构：{ key, label, sub, badge }，key 由调用方解释（节点 id / 图谱 id），这里只回传。
 

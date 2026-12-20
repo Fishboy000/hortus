@@ -25,6 +25,24 @@ class MusicCalls:
     def music_online_import(self, params: dict | None = None) -> dict:
         return self._music.online_import(params or {})
 
+    def music_online_playlist_search(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_search(params or {})
+
+    def music_online_playlist_detail(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_detail(params or {})
+
+    def music_online_playlist_pin(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_pin(params or {})
+
+    def music_online_playlist_unpin(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_unpin(params or {})
+
+    def music_online_playlist_rename(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_rename(params or {})
+
+    def music_online_playlist_refresh(self, params: dict | None = None) -> dict:
+        return self._music.online_playlist_refresh(params or {})
+
     def music_dirs(self, params: dict | None = None) -> dict:
         return self._music.dirs(params or {})
 
@@ -36,6 +54,9 @@ class MusicCalls:
 
     def music_rescan(self, params: dict | None = None) -> dict:
         return self._music.rescan(params or {})
+
+    def music_scan_status(self, params: dict | None = None) -> dict:
+        return self._music.scan_status()
 
     def music_tracks(self, params: dict | None = None) -> dict:
         return self._music.tracks(params or {})

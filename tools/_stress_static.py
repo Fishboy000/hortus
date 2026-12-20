@@ -1,6 +1,6 @@
 """一次性：并发压测静态资源，看服务端在 6 并发下会不会丢请求。
 
-    C:\\Hortus\\.venv\\Scripts\\python.exe tools/_stress_static.py [轮数]
+    C:\\数字花园\\.venv\\Scripts\\python.exe tools/_stress_static.py [轮数]
 """
 
 import re

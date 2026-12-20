@@ -37,8 +37,17 @@ function isOpen() {
   return !!menu;
 }
 
+function clearMobileSelection() {
+  if (!document.documentElement || document.documentElement.dataset.host !== 'mobile') return;
+  try {
+    const sel = window.getSelection && window.getSelection();
+    if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  } catch (err) { /* 选区清不掉不挡菜单 */ }
+}
+
 function open(list, x, y, mark) {
   close();
+  clearMobileSelection();        // 长按空白弹菜单时别把侧栏按钮文字留在系统选区里
   items = list;
   markEl = mark;
   if (markEl) markEl.classList.add('ctx-on');

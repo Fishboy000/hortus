@@ -92,6 +92,14 @@ class SearchService:
         st.clear_normalize_cache()
         sc.drop(getattr(self.nodes, "store", None))
 
+    def prewarm(self) -> None:
+        """后台建一次语料；失败只记日志，query 仍会按需重建。"""
+        try:
+            sc.entries(getattr(self.nodes, "store", None), self.nodes.all(),
+                       self.contents.all_texts, False)
+        except Exception:                # noqa: BLE001 - 预热不该影响可用性
+            logger.warning("搜索语料预热失败（不影响使用）", exc_info=True)
+
     def query(self, keyword: str, limit: int = DEFAULT_LIMIT,
               snippet_len: int = 80, **flags) -> list[dict]:
         """分词 AND 检索；严格命中为零才降级到近似 / 拼音首字母。"""

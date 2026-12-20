@@ -44,11 +44,19 @@ function init(options) {
   });
 }
 
+/* 手机端藏掉桌面专属分页（桌宠 / 快捷键 / 登录页）：口径在 js/mobile.js::settingsAllowed；
+   桌面端没有 G.mobile 或 isMobile() 为 false 时全量放行。 */
+function allowed(pane) {
+  if (!pane) return false;
+  if (!G.mobile || !G.mobile.isMobile()) return true;
+  return G.mobile.settingsAllowed(pane.id);
+}
+
 function buildNav() {
   clear(refs.nav);
   for (const pane of panes) {
     // 子页（如 快捷记录 / 漫游）挂在功能区下，不单独占导航
-    if (pane.parent) continue;
+    if (pane.parent || !allowed(pane)) continue;
     const btn = el('button', 'set-nav-item', pane.label);
     btn.type = 'button';
     btn.dataset.pane = pane.id;
@@ -79,7 +87,7 @@ function backBar(parentId) {
 
 function show(id) {
   const pane = findPane(id);
-  if (!pane) return;
+  if (!allowed(pane)) return;
   activeId = id;
   const host = hostOf(pane);
   const navId = pane.parent || id;
@@ -102,7 +110,11 @@ function open(paneId) {
   if (!refs.mask) return;
   refs.mask.hidden = false;
   overlayHold('settings', true);      // 浮层一起，先把内置浏览器层压回页面下面
-  const target = findPane(paneId) ? paneId : (activeId || (panes[0] && panes[0].id));
+  const first = panes.find((p) => !p.parent && allowed(p));
+  const wanted = findPane(paneId);
+  const prev = findPane(activeId);
+  const target = allowed(wanted) ? paneId : (allowed(prev) ? activeId : (first && first.id));
+  if (!target) return;
   show(target);
 }
 

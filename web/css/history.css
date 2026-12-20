@@ -51,11 +51,11 @@
   cursor: pointer;
 }
 
-.hp .btn:hover,
+@media (hover: hover) and (pointer: fine) { .hp .btn:hover,
 .hp-x:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .hp .btn.primary {
   background: var(--accent);
@@ -129,9 +129,9 @@
   cursor: pointer;
 }
 
-.hp-row:hover {
+@media (hover: hover) and (pointer: fine) { .hp-row:hover {
   background: var(--hover);
-}
+} }
 
 .hp-row.on {
   background: var(--accent-soft);

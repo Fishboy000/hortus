@@ -1,5 +1,5 @@
 /* 桌宠 · 播放内核 —— 素材表、片段循环器、位移曲线、朝向与 Q 弹
-   行为手册：docs/04-模块手册/桌宠.md §4.1~4.4 / §2.9 / §4.8
+   行为手册：项目记录/2026-11-21_桌宠交互_取证与实现手册.md §4.1~4.4 / §2.9 / §4.8
 
    这个文件只做「怎么把一帧帧画面放到屏幕上」，不做任何业务判断（谁该被唤出、
    什么时候弹起都在 pet-react.js）。样机里两者是混在一个 IIFE 里的，拆开是为了
@@ -180,7 +180,6 @@ function reveal(key, waitPaint) {
 }
 
 function play(key, opts) {
-  if (!v) return null;
   opts = opts || {};
   const loop = opts.loop !== false;
   const rate = opts.rate || 1;
@@ -203,7 +202,8 @@ function play(key, opts) {
   v.dataset.key = key;
   v.loop = loop;
   v.playbackRate = rate;
-  /* 传送会按帧写 <video> 的 inline opacity；正常换段就把淡出残值清掉。 */
+  /* 传送会按帧写 <video> 的 inline opacity（pet-teleport）；任何一次正常换段都意味着
+     画面已经交给别人，把淡出淡到一半的残值清掉，别让她半透明地站着。 */
   if (v.style.opacity) v.style.opacity = '';
   /* 指定起播帧时必须等 seek 到位再 play：换 src 后 readyState=0，
      立刻 play 会先把第 0 帧（站立）播出来再跳到起播帧 —— 起播帧不是 0 就是一次可见的闪帧。 */
@@ -233,7 +233,6 @@ function play(key, opts) {
 /* 片段循环器：把 [fromFrame, toFrame] 当成一个 loop。
    squat 是长片段，整段 loop 会把弹起也播出来，所以不能用 v.loop。 */
 function playRange(key, fromFrame, toFrame, rate, onEnd, keepPos) {
-  if (!v) return null;
   cancelRange();
   const token = {};
   rangeToken = token;

@@ -1,5 +1,6 @@
 /* 桌宠 · 素材地址与 blob 缓存
-   行为手册：docs/04-模块手册/桌宠.md §4.1
+   行为手册：项目记录/2026-11-21_桌宠交互_取证与实现手册.md §4.1
+   搬入说明：项目记录/2026-11-22_桌宠花朵菜单_搬入正式版.md
 
    从 pet-motion.js 拆出来的：播放内核已经顶着 400 行红线，而「素材在哪、怎么取」
    与「怎么把帧放到屏幕上」是两件事，拆开各自都短。
@@ -25,23 +26,6 @@ window.Garden = window.Garden || {};
 
 /* knock 走 knock24.png 的离散帧序列（19 帧不连续，seek 会抖），所以素材表里没有 knock.webm */
 const BASE = 'assets/pet/';
-const MANIFEST = BASE + 'manifest.json';
-let manifestState = null;
-
-/* 素材包是否已安装：manifest.json 由 tools/pet_assets.py 生成。
-   公开仓库默认不带 62MB 的第三方素材；没有 manifest 时语义层会跳过桌宠，
-   不会去 fetch 一串必然 404 的 webm。 */
-function check() {
-  if (manifestState !== null) return Promise.resolve(manifestState);
-  manifestState = fetch(MANIFEST, { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null)
-    .then((m) => {
-      G.pet.assets.available = !!m;
-      return m;
-    });
-  return manifestState;
-}
 
 const A = {
   idle: BASE + 'idle.webm', stretch: BASE + 'idle_stretch.webm', hum: BASE + 'idle_hum.webm',
@@ -111,6 +95,6 @@ function prefetch() {
   });
 }
 
-G.pet.assets = { BASE, MANIFEST, A, srcOf, prefetch, ensureBlob, check };
+G.pet.assets = { BASE, A, srcOf, prefetch, ensureBlob };
 
 })(window.Garden);

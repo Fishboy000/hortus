@@ -38,10 +38,15 @@ class TestLockClearsAllCache(unittest.TestCase):
         self.assertIn("store.clearContents()", body)
         self.assertIn("shell.editor.clear()", body)
 
-    def test_全清只在解锁转锁定分支里(self):
-        # clearContents 也出现在 reloadLibrary（整库恢复），别把两处混为一谈
+    def test_全清只在明确的整库刷新分支里(self):
+        # clearContents 出现在 reloadLibrary（整库恢复）、refreshAfterSync（互联同步写回后
+        # 重拉正文与树，保留当前节点视图）与 reloadEncryptionView（解锁转锁定全清）；
+        # 其它单点刷新只清当前节点，别把三处混为一谈。
         src = _read("web/js/app.js")
-        self.assertEqual(src.count("store.clearContents()"), 2)
+        # refreshAfterSync 可带 keepId 保留正在编辑的那篇：三个整库刷新分支都在，
+        # 其中锁定分支仍必须是全清（上一测试单独钉住）。
+        self.assertEqual(src.count("store.clearContents("), 3)
+        self.assertIn("store.clearContents(keepEditor ? openId : undefined)", src)
 
 
 class TestEnsureContentGuard(unittest.TestCase):

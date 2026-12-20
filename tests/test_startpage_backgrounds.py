@@ -169,13 +169,23 @@ const els = new Proxy({}, {get: (t, k) => t[k] || (t[k] = el())});
 const state = {backgrounds: [], selected: -1, wallpaper: {dim: .2, blur: 3, ink: 'auto'},
   rotation: {enabled: false, mode: 'sequence'}};
 const hints = [], saved = [];
-const context = {window: {DGStart: {}}, Promise, console, document: {hidden: false}};
+const upload = {
+  task(file) {
+    const bad = file.name === 'bad.png';
+    return {
+      name: file.name, video: false,
+      run: () => bad ? Promise.reject(new Error('坏文件'))
+        : Promise.resolve({file: file.name, kind: 'image'}),
+      finish() {}, fail() {}, remove() {}
+    };
+  }
+};
+const context = {window: {DGStart: {wallpaperUpload: upload}}, Promise, console,
+  document: {hidden: false}};
 vm.runInNewContext(fs.readFileSync('web/js/start/wallpaper-list.js', 'utf8'), context);
 context.window.DGStart.wallpaperList.init({state, els,
   save: patch => { saved.push(patch); return Promise.resolve(); },
   hint: text => hints.push(text),
-  upload: file => file.name === 'bad.png' ? Promise.reject(new Error('坏文件'))
-    : Promise.resolve({file: file.name, kind: 'image'}),
   applySelected() {}, reduced: {matches: false}});
 context.window.DGStart.wallpaperList.add([{name: 'a.png'}, {name: 'bad.png'}, {name: 'b.png'}]);
 setTimeout(() => console.log(JSON.stringify({files: state.backgrounds.map(x => x.file),

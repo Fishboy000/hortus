@@ -3,7 +3,7 @@
 不起 GUI：只钉住 normalize_url / overlay_rect / popup_url 的分支、TkWindow 交给
 WinControl 的那层形状（句柄、几何兜底、动作只入队不执行），以及 webview_events
 在「拿不到 COM」时的退让。真拦不拦得住 _blank 由隔离实例探针说话
-（tools/_tabs_probe.py；模块机制见 docs/04-模块手册/内置浏览器.md）。
+（tools/_tabs_probe.py，见 docs/05-施工日志/2026-11-10-内置浏览器新窗口拦截.md）。
 标签集合本身的规矩在 tests/test_browser_tabs.py。
 """
 
@@ -22,6 +22,7 @@ from app.platform.browser_url import (display_url, normalize_url, overlay_rect,
                                       popup_url, start_url)
 from app.platform.instance import wake_window
 from app.platform.tk_window import TkWindow
+from app.platform.window import minimize_window
 
 CFG = {"home_url": "about:blank", "search_url": "https://s.example/?q="}
 
@@ -449,6 +450,27 @@ class TestWakeWindow(unittest.TestCase):
             self.assertTrue(wake_window(4242, "Hortus · 数字花园"))
         user32.ShowWindow.assert_not_called()
         user32.SetForegroundWindow.assert_called_once_with(101)
+
+
+class TestMinimizeWindow(unittest.TestCase):
+    """最小化必须走异步：同步 ShowWindow 会在 ctypes 释放 GIL 时派发窗口消息，
+    WebView2 回调再进 Python 会把线程状态打空（2026-12-15 最小化崩溃）。"""
+
+    def test_uses_show_window_async(self):
+        user32 = mock.Mock()
+        user32.GetAncestor.return_value = 101
+        with mock.patch("app.platform.window._win32", return_value=(user32, None)):
+            self.assertTrue(minimize_window(4242))
+        user32.GetAncestor.assert_called_once_with(4242, 2)
+        user32.ShowWindowAsync.assert_called_once_with(101, 6)
+        user32.ShowWindow.assert_not_called()
+
+    def test_falls_back_when_async_missing(self):
+        user32 = mock.Mock(spec=["GetAncestor", "ShowWindow"])
+        user32.GetAncestor.return_value = 101
+        with mock.patch("app.platform.window._win32", return_value=(user32, None)):
+            self.assertTrue(minimize_window(4242))
+        user32.ShowWindow.assert_called_once_with(101, 6)
 
 
 if __name__ == "__main__":

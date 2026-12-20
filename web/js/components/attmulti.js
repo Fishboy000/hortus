@@ -145,6 +145,20 @@ function pruneMissing(present) {
   if (changed) repaint();
 }
 
+/* 从附件页跳去所属节点再回来：按跳走前记下的选中集与主选中原样复原（render 时可能已清过） */
+function restore(nextIds, nextLead) {
+  const keep = new Set();
+  for (const raw of nextIds || []) {
+    const k = key(raw);
+    if (k) keep.add(k);
+  }
+  ids = keep;
+  const want = key(nextLead);
+  lead = keep.has(want) ? want : (keep.size ? [...keep][0] : null);
+  anchor = lead;
+  repaint();
+}
+
 /* ---------------- 画 ---------------- */
 /* 同一份附件可能在两处出现：左栏附件视图（`.att-row[data-id]`）与树内附件组
    （`.node.att-inline-row[data-attid]`）。选中集只有一份，所以两处一起刷。 */
@@ -180,6 +194,6 @@ function visibleIds() {
   return out;
 }
 
-G.attmulti = { bind, has, size, list, leadId, only, clear, pick, selectAll, pruneMissing,
-               pruneHidden, repaint, visibleIds };
+G.attmulti = { bind, has, size, list, leadId, only, clear, pick, selectAll, restore,
+               pruneMissing, pruneHidden, repaint, visibleIds };
 })(window.Garden);

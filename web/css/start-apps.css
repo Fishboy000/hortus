@@ -70,7 +70,7 @@ body.drag-sorting .apps { overflow: hidden; }
 /* 原卡留在格里当半透明占位，投影在 body 上跟指针飞 */
 .app.app-dragging { opacity: .35; }
 body.drag-sorting { cursor: grabbing; }
-body.drag-sorting .app:hover .app-ico { transform: none; border-color: var(--line); }
+@media (hover: hover) and (pointer: fine) { body.drag-sorting .app:hover .app-ico { transform: none; border-color: var(--line); } }
 
 /* 跟手投影：fixed 定位挂在 body 上，不受网格 overflow 裁剪，指针穿透 */
 .app-ghost {
@@ -115,10 +115,10 @@ body.drag-sorting .app:hover .app-ico { transform: none; border-color: var(--lin
   transition: transform .15s ease, border-color .15s ease;
 }
 
-.app:hover .app-ico {
+@media (hover: hover) and (pointer: fine) { .app:hover .app-ico {
   transform: translateY(-2px);
   border-color: var(--accent);
-}
+} }
 
 /* 无壁纸时 `--panel` 是**不透明**的（白 / #1e2129）：37 块图标的 blur 全被自己的
    底色盖住，采不到任何背后内容 —— 纯烧光栅。玻璃只在有壁纸（`html.has-wall` 把

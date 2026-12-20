@@ -129,6 +129,7 @@ const G = {
     },
     toast: (text) => toasts.push(text),
     failCard: () => makeEl('div'),
+    // ui.js 的忙碌态：返回 done 回调即可，这批断言不验按钮文案。
     busyScope: () => () => {},
   },
   api: {
@@ -153,12 +154,6 @@ const G = {
     },
   },
   appdata: { refreshAttachmentCounts: () => {} },
-  trashskel: {
-    schedule: () => {},
-    clear: () => {},
-    consume: () => false,
-    fadeIn: () => {},
-  },
   attachview: { reload: () => {} },
   editView: { renderPreview: () => {} },
   // 首屏骨架屏只管观感，不参与这批断言：给它一套什么都不做的桩，

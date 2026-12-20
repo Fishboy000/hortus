@@ -36,6 +36,14 @@ class EncryptionApi:
         return self.service.reset_password(as_str(params, "new"))
 
     @envelope
+    def new_recovery(self, params: dict) -> dict:
+        return self.service.new_recovery()
+
+    @envelope
+    def discard_unused(self, params: dict) -> dict:
+        return self.service.discard_unused()
+
+    @envelope
     def set_hint(self, params: dict) -> dict:
         return self.service.set_hint(as_str(params, "hint"))
 

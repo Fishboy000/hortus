@@ -10,9 +10,13 @@ from __future__ import annotations
 import hashlib
 import re
 
-# 常见音频格式。tinytag 也能读更多，这里只放行"能交给 APlayer/浏览器播"的。
+# 扫描白名单：给 tinytag 面子，能读出标签的常见格式都收进来。
+# 其中 .wma / .aiff 浏览器解不了，收进曲库但标 playable=False，前端不再假装能播。
 AUDIO_SUFFIXES = (".mp3", ".flac", ".m4a", ".aac", ".ogg", ".oga",
                   ".opus", ".wav", ".wma", ".aiff", ".aif", ".mp4", ".webm")
+# Chromium / WebView2 媒体栈真正能解码的容器（WMA、AIFF 不在内）。
+BROWSER_PLAYABLE = (".mp3", ".flac", ".m4a", ".aac", ".ogg", ".oga",
+                    ".opus", ".wav", ".mp4", ".webm")
 
 VERSION = 1
 MAX_TRACKS = 20000
@@ -54,6 +58,11 @@ def suffix_ok(name: str) -> bool:
     return name.lower().endswith(AUDIO_SUFFIXES)
 
 
+def playable(name: str) -> bool:
+    """浏览器能不能直接解码。只影响播放与前端提示，不影响是否收录进曲库。"""
+    return name.lower().endswith(BROWSER_PLAYABLE)
+
+
 def stable_id(rel_path: str) -> str:
     r"""相对路径 → 稳定 16 位十六进制 id。统一正斜杠，避免 \ / 差异产生两个身份。"""
     norm = re.sub(r"\\", "/", rel_path).strip().lower()
@@ -77,6 +86,9 @@ def clean_track(raw: dict) -> dict | None:
 
     dir 是扫描根目录（绝对路径），rel 是相对它的路径；播放时 dir/rel 拼回真实文件，
     并校验拼出的路径仍落在登记的目录内。id 只由 rel 派生，换盘不失效。
+
+    mtime 记文件修改时间，给增量扫描判断「这行还能不能复用」；playable 表示浏览器
+    能不能直接解码（wma/aiff 能入库但不标可播）。
     """
     if not isinstance(raw, dict):
         return None
@@ -94,6 +106,10 @@ def clean_track(raw: dict) -> dict | None:
         "album": _text(raw.get("album")),
         "duration": round(float(_num(raw.get("duration"), float)), 1),
         "size": int(_num(raw.get("size"), int)),
+        "mtime": round(float(_num(raw.get("mtime"), float)), 3),
+        # playable 是派生值，不采信存档里的旧值：白名单以后增减格式时，
+        # 老索引必须跟着新口径走，否则「改了规则但老行永远不生效」。
+        "playable": playable(rel),
     }
 
 
@@ -198,8 +214,8 @@ def clean_history(raw) -> list[str]:
 
 def default_data() -> dict:
     return {"version": VERSION, "dirs": [], "tracks": [],
-            "playlists": [favorite_playlist()], "settings": clean_settings({}),
-            "history": []}
+            "playlists": [favorite_playlist()], "online_playlists": [],
+            "online_tracks": {}, "settings": clean_settings({}), "history": []}
 
 
 def sort_tracks(tracks: list[dict]) -> list[dict]:

@@ -128,7 +128,7 @@ function ctxEvent(target) {
   ok('命中链接时拦掉原生菜单', ev.state.prevented === true);
   ok('只弹一个菜单', menuCalls.length === 1, 'calls=' + menuCalls.length);
   const items = menuCalls.length ? menuCalls[0].items : [];
-  ok('恰好四项（打开 / 定位 / 复制 / 导出）', items.length === 4, 'len=' + items.length);
+  ok('恰好四项（多出来的只有只读的导出）', items.length === 4, 'len=' + items.length);
   ok('文案与附件栏一致',
     items.map((i) => i.label).join('|') === '打开|在资源管理器里定位|复制附件链接|导出…',
     items.map((i) => i.label).join('|'));

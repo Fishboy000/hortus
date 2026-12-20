@@ -352,8 +352,7 @@ function bindInput() {
   document.addEventListener('keydown', hit, true);
 }
 
-async function boot() {
-  if (!(await G.pet.assets.check())) { G.pet.log('未安装桌宠素材包，桌宠跳过；安装见 web/assets/pet/README.md'); return; }
+function boot() {
   if (!G.pet.boot()) { G.pet.log('桌宠未挂载（没有 .app）'); return; }
   if (!M().boot()) { G.pet.log('桌宠播放内核初始化失败'); return; }
   if (G.pet.menu) G.pet.menu.mount();     // 花朵菜单：建 DOM + 绑右键，不占状态机

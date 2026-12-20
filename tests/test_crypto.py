@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import base64
+import subprocess
+import sys
 import unittest
 
 from app.core import crypto
@@ -138,6 +140,15 @@ class TestRecovery(unittest.TestCase):
         _, meta, code = self.make()
         meta["wrapped_key_recovery"] = meta["wrapped_key_recovery"][:-4] + "AAAA"
         self.assertIsNone(crypto.unwrap_recovery(code, meta))
+
+
+class TestLazyImport(unittest.TestCase):
+    def test_import_crypto_does_not_import_cryptography(self):
+        """启动路径只导入纯函数；Fernet 留到真正加解密时再取。"""
+        code = "import sys, app.core.crypto; print('cryptography' in sys.modules)"
+        out = subprocess.run([sys.executable, "-c", code],
+                             capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout.strip(), "False")
 
 
 if __name__ == "__main__":

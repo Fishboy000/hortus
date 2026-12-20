@@ -21,6 +21,7 @@ IMG_MIN_BYTES = 1 << 20           # 1MB 以下图片本来就不大
 VID_MIN_BYTES = 10 << 20          # 10MB 以下视频多半已二次压缩
 LOW_BITRATE_KBPS = 2500           # 2.5Mbps 以下重编码省不了多少，还会掉画质
 
+# 下面三个常量保留给旧调用方（探针测试、脚本），档位表才是唯一口径来源
 JPEG_QUALITY = 92                 # 实测 9.8MB → 3.5MB，PSNR 39.9dB（肉眼无损）
 WEBP_QUALITY = 82
 VIDEO_CRF = "18"                  # 实测手机原片 601MB → 约 41%，PSNR 52dB
@@ -33,7 +34,54 @@ PROBE_TIMEOUT = 8                 # 探测单个文件的上限，卡住就当�
 ENCODE_TIMEOUT = 900              # 后台编码的整体上限（15 分钟），超时按失败回报
 
 
-def video_cmd(exe: str, src, tmp, kbps: int = 0) -> list[str]:
+class Mode(NamedTuple):
+    """一个压缩档位。范围全在这里，service 只按档位取参数，不再散着判断。
+
+    long_edge 是「长边上限」，0 表示不缩放。缩放只做在体积优先档：
+    附件放大看细节是刚需，默认档一旦降分辨率就等于毁素材。
+    """
+
+    key: str
+    label: str
+    crf: str
+    cap: float                    # 输出码率上限 = 源码率 × cap
+    long_edge: int                # 长边超过它就等比缩，0 = 不缩
+    audio_k: int
+    jpeg: int
+    webp: int
+
+
+MODES = {
+    # 默认档就是 0.2.x 一直在用的口径，换成档位不改变既有行为
+    "quality": Mode("quality", "画质优先", "18", 0.60, 0, 128, 92, 82),
+    "balanced": Mode("balanced", "均衡", "22", 0.45, 0, 96, 86, 76),
+    "small": Mode("small", "体积优先", "26", 0.30, 1920, 96, 80, 70),
+}
+DEFAULT_MODE = "quality"
+
+
+def mode_of(key: str | None) -> Mode:
+    """认不出就回默认档：前端传旧值 / 空值时不该把任务打回去。"""
+    return MODES.get(str(key or "").strip().lower(), MODES[DEFAULT_MODE])
+
+
+def scale_filter(mode: Mode, long_edge: int) -> str:
+    """按长边等比缩到 mode.long_edge 以内；宽高都取偶数，x264 的 yuv420p 要求。
+
+    横竖屏各写一遍表达式：ffmpeg 的 scale 里 -2 只能落在「自动算」的那一边，
+    固定在宽或高会拉变形。
+    """
+    cap = mode.long_edge
+    if not cap or long_edge <= cap:
+        return ""
+    even = f"2*trunc(min(iw,{cap})/2)"
+    even_h = f"2*trunc(min(ih,{cap})/2)"
+    return (f"scale=w='if(gte(iw,ih),{even},-2)':"
+            f"h='if(gte(iw,ih),-2,{even_h})':flags=lanczos")
+
+
+def video_cmd(exe: str, src, tmp, kbps: int = 0, mode: str = DEFAULT_MODE,
+              long_edge: int = 0) -> list[str]:
     """拼 ffmpeg 命令行；放 core 是为了让「上限怎么算」能被单测直接钉住。
 
     -progress pipe:1 让编码过程吐出时间进度；-f mp4 补上 .tmp 后缀的容器。
@@ -41,13 +89,17 @@ def video_cmd(exe: str, src, tmp, kbps: int = 0) -> list[str]:
     重编码会比源还大（实测 24.3 → 25.3 Mbps）；给源码率打六折当上限后，同一素材
     20 秒切片 60.4MB → 36.1MB，CRF 在上限内仍按 18 走，画质优先、体积有底。
     """
+    m = mode_of(mode)
     cmd = [exe, "-v", "error", "-y", "-nostats", "-progress", "pipe:1",
-           "-i", os.fspath(src), "-c:v", "libx264", "-preset", VIDEO_PRESET,
-           "-crf", VIDEO_CRF]
-    cap = int(kbps * VIDEO_CAP_RATIO)
+           "-i", os.fspath(src)]
+    vf = scale_filter(m, long_edge)
+    if vf:
+        cmd += ["-vf", vf]
+    cmd += ["-c:v", "libx264", "-preset", VIDEO_PRESET, "-crf", m.crf]
+    cap = int(kbps * m.cap)
     if cap >= VIDEO_CAP_MIN_KBPS:
         cmd += ["-maxrate", f"{cap}k", "-bufsize", f"{cap * 2}k"]
-    cmd += ["-c:a", "aac", "-b:a", "128k", "-f", "mp4",
+    cmd += ["-c:a", "aac", "-b:a", f"{m.audio_k}k", "-f", "mp4",
             "-movflags", "+faststart", os.fspath(tmp)]
     return cmd
 
@@ -87,6 +139,7 @@ class ScanOptions(NamedTuple):
     progress: object = None
     entries: object = None
     cache: object = None
+    mode: str = DEFAULT_MODE
 
 
 _RE_VIDEO = re.compile(r"Video:\s*(\w+)")
@@ -142,11 +195,12 @@ def parse_probe(stderr: str) -> dict:
     }
 
 
-def recommend(kind: str, size: int, probe: dict) -> tuple[bool, str]:
+def recommend(kind: str, size: int, probe: dict,
+              mode: str = DEFAULT_MODE) -> tuple[bool, str]:
     """探测后的最终判断：只压「压得动且不伤画质」的，其余明确告诉用户为什么跳过。"""
     if kind == "image":
         return _image_verdict(probe)
-    return _video_verdict(size, probe)
+    return _video_verdict(size, probe, mode_of(mode))
 
 
 def _image_verdict(probe: dict) -> tuple[bool, str]:
@@ -156,16 +210,24 @@ def _image_verdict(probe: dict) -> tuple[bool, str]:
     return True, "可压缩"
 
 
-def _video_verdict(size: int, probe: dict) -> tuple[bool, str]:
-    """视频：低码率的高效编码不碰、小文件不碰，其余给可压理由。"""
+def _video_verdict(size: int, probe: dict, m: Mode) -> tuple[bool, str]:
+    """视频：低码率的高效编码不碰、小文件不碰，其余给可压理由。
+
+    例外是「体积优先」且这片子确实要降分辨率：那种情况下砍的是像素，
+    跟码率高低无关，2 Mbps 的 4K 也照样值得缩——所以放行。
+    """
     codec = (probe.get("codec") or "").lower()
     kbps = int(probe.get("kbps") or 0)
     if not codec:
         return False, "读不出视频编码"
-    if _already_compact(codec, kbps, size):
+    long_edge = max(int(probe.get("width") or 0), int(probe.get("height") or 0))
+    will_scale = bool(scale_filter(m, long_edge))
+    if _already_compact(codec, kbps, size) and not will_scale:
         return False, f"已是高效编码的低码率视频（{kbps} kb/s），重编码会变大"
     if codec == "mjpeg":
         return True, "MJPEG 几乎未压缩，收益极大"
+    if will_scale:
+        return True, f"可压，长边缩到 {m.long_edge}"
     return True, "可压缩"
 
 
@@ -174,6 +236,45 @@ def _already_compact(codec: str, kbps: int, size: int) -> bool:
     if size < VID_MIN_BYTES:
         return True
     return codec in ("hevc", "h265", "h264", "avc1") and 0 < kbps < LOW_BITRATE_KBPS
+
+
+# 预估保留比例（越小省得越多）。这是「排序用的经验值」，不是承诺值，所以宁可保守。
+#
+# 校准样本（同一套参数真压，保留比例 = 压后体积 / 源体积）：
+#   · 1080p60 19.8Mbps 手机原片：画质 0.606 / 均衡 0.453 / 体积 0.309
+#   · 1080p MJPEG 19Mbps 老录像：画质 0.617 / 体积 0.308
+#   · 4K30 44Mbps 低运动量母版：画质 0.297 / 均衡 0.152 / 体积 0.0224
+#   · JPEG q92/q86/q80：0.358 / 0.257 / 0.197
+# 结论：高码率、正常运动量的片子，三档都被 maxrate 上限卡住，落在「上限 + 音频」
+# 附近，跟 CRF 关系不大；只有低运动量素材才由 CRF 主导、压得比上限小得多。
+# 预估按「上限」给——对多数素材准，对极端干净的 4K 会低估收益；宁可少报，不虚标。
+_KEEP_LO = {"quality": 0.75, "balanced": 0.70, "small": 0.60}
+# 缩放能额外省，但省多少取决于画面细节，只按像素比给一半折扣，其余当保守余量
+_SCALE_CREDIT = 0.6
+_IMAGE_KEEP = {"quality": 0.35, "balanced": 0.26, "small": 0.20}
+_AUDIO_TAX = 0.02        # AAC 重编码的音频占比，上限只约束视频流
+HI_KBPS = 8000
+
+
+def ratio_for(kind: str, probe: dict, mode: str = DEFAULT_MODE) -> float:
+    """体积预估的保留比例：给「先压谁」排序和面板数字用，不是承诺值。
+
+    视频两条线：码率高的按 maxrate 上限估（实测 1080p60 三档分别落在 0.61/0.45/0.31）；
+    码率低的（<8Mbps）上限基本不生效，CRF 重编码省得有限，给保守的 0.75/0.70/0.60。
+    体积优先要缩分辨率时，再乘一个打折后的像素比——缩放确实能多省，但省多少看细节。
+    """
+    m = mode_of(mode)
+    if kind == "image":
+        return _IMAGE_KEEP[m.key]
+    kbps = int(probe.get("kbps") or 0)
+    if kbps and kbps < HI_KBPS:
+        return _KEEP_LO[m.key]
+    keep = m.cap + _AUDIO_TAX
+    long_edge = max(int(probe.get("width") or 0), int(probe.get("height") or 0))
+    if scale_filter(m, long_edge):
+        pixel = (m.long_edge / long_edge) ** 2
+        keep *= _SCALE_CREDIT + (1 - _SCALE_CREDIT) * pixel
+    return round(min(1.0, keep), 4)
 
 
 def done_refusal(info: dict | None, replace: bool) -> str:

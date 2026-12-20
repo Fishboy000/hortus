@@ -28,7 +28,7 @@ def _row(role: str, text: str, session: str = "s1") -> dict:
 class _Client:
     """假模型：记下被问了几次、问了什么；可以指定返回或抛错。"""
 
-    def __init__(self, text: str = "小岚那件事", boom: Exception | None = None):
+    def __init__(self, text: str = "小葵花那件事", boom: Exception | None = None):
         self.text, self.boom, self.calls = text, boom, []
 
     def chat(self, messages, tools=None):
@@ -54,8 +54,8 @@ class TestGuessTitle(unittest.TestCase):
     def test_skips_deep_chat_prompt_and_uses_next_meaningful_line(self):
         self.store.append("s1", _row("user", "现在进入贤者时间，这个时间下你当一个理性的知心朋友"))
         self.store.append("s1", _row("assistant", "嗯"))
-        self.store.append("s1", _row("user", "遇到过 小岚"))
-        self.assertEqual(self._title(), "遇到过 小岚")
+        self.store.append("s1", _row("user", "遇到过 小葵花"))
+        self.assertEqual(self._title(), "遇到过 小葵花")
         self.assertEqual(self.store.list()[0]["title_kind"], "guess")
 
     def test_skips_too_short_lines(self):
@@ -121,9 +121,9 @@ class TestTitleRows(unittest.TestCase):
 class TestCleanTitle(unittest.TestCase):
 
     def test_strips_quotes_and_prefix_and_tail(self):
-        for raw in ("「小岚那件事」", "《小岚那件事》", "标题：小岚那件事。",
-                    "  小岚那件事  "):
-            self.assertEqual(ai_compact.clean_title(raw), "小岚那件事", raw)
+        for raw in ("「小葵花那件事」", "《小葵花那件事》", "标题：小葵花那件事。",
+                    "  小葵花那件事  "):
+            self.assertEqual(ai_compact.clean_title(raw), "小葵花那件事", raw)
 
     def test_caps_length(self):
         self.assertEqual(len(ai_compact.clean_title("名" * 60)), 16)
@@ -176,7 +176,7 @@ class TestAutoTitle(unittest.TestCase):
     def test_names_once_and_marks_auto(self):
         self._fill(6)
         with patch.dict(CONFIG, FAST):
-            self.assertEqual(self._service().maybe_title("s1"), "小岚那件事")
+            self.assertEqual(self._service().maybe_title("s1"), "小葵花那件事")
         rows = self.store.read("s1")
         saved = [r for r in rows if r.get("role") == "title"]
         self.assertEqual(len(saved), 1)
@@ -276,12 +276,12 @@ class TestSearch(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_hits_title_and_body_across_both_zones(self):
-        self.store.append("s1", _row("user", "小岚"))
+        self.store.append("s1", _row("user", "小葵花"))
         self.store.append("s2", _row("user", "别的"))
         self.store.append("s2", _row("assistant", "那天提到中秋的雨"))
-        self.store.append("s3", _row("user", "归档那段也说到小岚"))
+        self.store.append("s3", _row("user", "归档那段也说到小葵花"))
         self.store.archive_session("s3")
-        hits = self.store.search("小岚")
+        hits = self.store.search("小葵花")
         self.assertEqual({item["id"] for item in hits}, {"s1", "s3"})
         self.assertTrue(any(item["archived"] for item in hits))
 

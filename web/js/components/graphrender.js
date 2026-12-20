@@ -12,6 +12,9 @@ const PAD = 24;     // 适配四周留白
 const SAFE_R = 66;
 const FLY = 500;    // 飞行 / 适配动画时长，照 v1
 const DENSE = 420;  // 超过这个可见量就进「密集模式」：标签分级 + 只留父子骨架
+const DENSE_MOBILE = 200;  // 手机端阈值减半：小屏 + 较弱 GPU，358 个可见点也不该摊开全部引用线
+function mobileHost() { return document.documentElement.getAttribute('data-host') === 'mobile'; }
+function denseAt(count) { return count >= (mobileHost() ? DENSE_MOBILE : DENSE); }
 const LABEL_MID = 0.95;  // 放出笔记标签的缩放阈值（首屏适配约 0.68，先只留 key）
 const LABEL_CLOSE = 1.4; // 再放大才放出结构型 folder 的标签
 /* 标签分层阈值（2026-12-01 用户定「按层放名字」）：k 每跨一档多放一层。
@@ -24,14 +27,15 @@ function depthFor(k) {
   for (const step of DEPTH_STEPS) if (k >= step) cap += 1;
   return cap;
 }
-const { build, labelText } = G.graphdraw;
+const { build } = G.graphdraw;
 
 let at = null;
 let framed = false;        // 布局是否已收敛并钉住
 let interacted = false;    // 用户是否自己缩放/平移过（动过就别再自动 fit，否则视图会突然跳）
 let keepView = false;      // 本次是增量重绘（展开/收起）：收敛后不许再自动适配
 let panTimer = 0;          // 手势结束后多久摘掉 .panning（标签/滤镜恢复）
-let litRoots = [];         // 当前高亮的根（聚焦视图要读「选中了谁」）
+let flySeq = 0;            // 当前程序化飞行（flyTo / fit / zoomBy）的序号，防止旧 transition 的收尾误清新飞行
+let flying = false;        // 飞行期间不跑全量 cull：跨档只切类，落定后补一次
 
 /* opts.keep = 增量重绘：在同一张图上加/减节点，缩放与"用户动过"的标记都要带过去。
    不带的话点一下展开徽标视图就弹回 1x —— 那比不展开更难受。
@@ -41,6 +45,8 @@ let litRoots = [];         // 当前高亮的根（聚焦视图要读「选中�
    opts.onExpand(id, d): 点徽标时回调（单击节点仍是高亮 + 面板，两个手势不混用）。 */
 function render(opts) {
   const badges = opts.badges || new Map();
+  flySeq += 1;                               // 换一张图：上一段飞行的收尾作废
+  flying = false;
   G.graphreheat.stop();                      // 换一张图：上一段回弹作废
   if (G.graphhover) G.graphhover.hide();     // 重绘会把鼠标下那个圆换掉，不留旧卡在屏上
   const prev = opts.keep && at
@@ -78,7 +84,7 @@ function canvasOf(opts, prev) {
   const svg = d3.select(opts.canvas).append('svg')
     .attr('viewBox', `0 0 ${size.w} ${size.h}`)
     .attr('preserveAspectRatio', 'xMidYMid meet')
-    .classed('dense', opts.visible.length >= DENSE)
+    .classed('dense', denseAt(opts.visible.length))
     .classed('refs-on', !!opts.refs)
     .classed('refs-off', !opts.refs);
   const root = svg.append('g');
@@ -112,6 +118,7 @@ function attachZoom(svg, root) {
 /* 节点悬停：圆和标签都带 data-node-id，只有圆挂 hover —— 标签悬停时也报同一个节点会闪。
    每次 render 都会换掉整批圆，所以绑在这里而不是绑定一次。 */
 function bindHover(scene) {
+  if (mobileHost()) return;              // 手机没有鼠标悬停：不挂 mouseenter/leave，也避免点一下后提示卡粘着不走
   scene.node
     .on('mouseenter', (event, d) => { if (G.graphhover) G.graphhover.show(d, event); })
     .on('mouseleave', () => { if (G.graphhover) G.graphhover.hide(); });
@@ -140,6 +147,28 @@ function markPan(svg) {
     // 手势期间 .panning 把标签整片 display:none，量不到宽度，避让只能在停手后补做
     G.graphdraw.cull(svg.node(), svg.node().__gvTier || 'mid');
   }, 160);
+}
+
+/* 程序化飞行（flyTo / fit / zoomBy）也按一次手势降载：飞行期间挂 .panning，
+   CSS 把标签与模糊滤镜收起（不然 345 个标签描边 + drop-shadow 每帧重绘）；
+   飞行中跨档不跑 cull（它要逐标签量宽度，会同步阻塞十几到上百毫秒），
+   落定后再摘 .panning 并补一次避让。返回 transition，便于继续链 .call。 */
+function flight(svg, trans) {
+  const seq = ++flySeq;
+  flying = true;
+  window.clearTimeout(panTimer);
+  panTimer = 0;
+  svg.classed('panning', true);
+  const done = () => {
+    if (seq !== flySeq) return;              // 已被新飞行 / 新图接管
+    flying = false;
+    const node = svg.node();
+    if (!node || !at || at.svg.node() !== node) return;
+    svg.classed('panning', false);
+    G.graphdraw.cull(node, node.__gvTier || 'mid');
+  };
+  trans.on('end.fly', done).on('interrupt.fly', done);
+  return trans;
 }
 
 function onBlankClick(cb) {
@@ -208,7 +237,9 @@ function setZoom(svg, k) {
     deeper = true;
   }
   // 同档位里互相压住的名字按优先级收掉；分层变了可见集也变了，避让得重算
-  if (changed || deeper) G.graphdraw.cull(node, tier);
+  // 飞行中跳过：等落定后由 flight() 的收尾补一次，别在动画中途同步量全部标签
+  // 手机端手势进行中（panTimer 未落）先不跑 cull：跨档/跨层那一下要量一圈标签，留到停手后由 markPan 的统一收尾补跑
+  if (!flying && (changed || deeper) && !(panTimer && mobileHost())) G.graphdraw.cull(node, tier);
 }
 
 /* 按层放名字：超档的标签打 .deep；hit / near 由 CSS 豁免，选中项与一跳邻居永远读得出名字 */
@@ -236,7 +267,7 @@ function isDense() {
 
 /* 给定可见量会不会进密集模式：展开前先问，跨档那一刻引用边会整片消失 */
 function isDenseAt(count) {
-  return count >= DENSE;
+  return denseAt(count);
 }
 
 /* 就地改单个节点：只动这一个元素的标签/类名，不重建布局、不重贴别处的
@@ -261,51 +292,13 @@ function beginDrag() {
   if (!framed) settle(false);
 }
 
-/* 高亮变化后重贴标签：命中 / 邻居给全名，其余回短名 */
-function relabel() {
-  if (!at) return;
-  at.label.text(function (d) { return labelText(d, this); });
-}
-
-/* 单击高亮一跳邻居：白名单 = 命中项（可多个）+ 它们的一跳邻居，其余 dim */
+/* 高亮一跳邻居 / 清高亮：状态与重贴标签在 components/graphhighlight.js，这里保留对外入口 */
 function highlight(target) {
-  if (!at) return;
-  const roots = (Array.isArray(target) ? target : [target]).map((one) => String(one));
-  litRoots = roots.slice();
-  const near = new Set(roots);
-  for (const one of at.links) {
-    const src = String(one.source);
-    const dst = String(one.target);
-    if (roots.includes(src)) near.add(dst);
-    if (roots.includes(dst)) near.add(src);
-  }
-  const inside = (each) => near.has(String(each));
-  at.node.classed('hit', (d) => roots.includes(String(d.id)))
-    .classed('near', (d) => inside(d.id) && !roots.includes(String(d.id)))
-    .classed('dim', (d) => !inside(d.id));
-  at.label.classed('dim', (d) => !inside(d.id))
-    .classed('near', (d) => inside(d.id))
-    .classed('hit', (d) => roots.includes(String(d.id)));   // 命中项标签强制显示（缩小时也不许藏）
-  // forceLink 已经把绘制用的 source/target 换成节点对象，两端都得转回 id 再比
-  const linkId = (one) => (one && typeof one === 'object' ? one.id : one);
-  const ends = (l) => [linkId(l.source), linkId(l.target)];
-  // 命中圈内（命中项 + 一跳邻居）之间的线全亮；直接连着命中项的记 .spoke 再亮一档（见 graph-edge.css）
-  const linked = (l) => ends(l).every(inside);
-  const incident = (l) => ends(l).some((id) => roots.includes(String(id)));
-  at.link.classed('dim', (l) => !linked(l)).classed('lit', linked).classed('spoke', incident);
-  // 徽标跟着一起压暗：不然一圈亮点浮在灰掉的图上，看着像另一层 UI
-  if (at.badge) at.badge.classed('dim', (d) => !inside(d.id));
-  relabel();
+  G.graphhighlight.highlight(at, target);
 }
 
 function clearHighlight() {
-  if (!at) return;
-  litRoots = [];
-  at.node.classed('hit', false).classed('near', false).classed('dim', false);
-  at.label.classed('dim', false).classed('hit', false).classed('near', false);
-  at.link.classed('dim', false).classed('lit', false).classed('spoke', false);
-  if (at.badge) at.badge.classed('dim', false);
-  relabel();
+  G.graphhighlight.clearHighlight(at);
 }
 
 /* 视口定位（FLY 过渡）：把 origin 挪到中央、按 minK 兜底缩放。走同一个 zoom 实例才不会跟 d3 的 record 打架 */
@@ -313,7 +306,7 @@ function place(origin, minK) {
   if (!at || !origin || origin.x === undefined) return false;
   const next = d3.zoomIdentity.translate(at.size.w / 2, at.size.h / 2)
     .scale(Math.max(minK, scale())).translate(-origin.x, -origin.y);
-  at.svg.transition().duration(FLY).call(at.zoom.transform, next);
+  flight(at.svg, at.svg.transition().duration(FLY)).call(at.zoom.transform, next);
   return true;
 }
 
@@ -327,7 +320,7 @@ function flyTo(target) {
 /* 缩放一档：右下角缩放条用；必须走同一个 zoom 实例，自己改 transform 下次滚轮就跳回原比例 */
 function zoomBy(factor) {
   if (!at) return false;
-  at.svg.transition().duration(180).call(at.zoom.scaleBy, factor);
+  flight(at.svg, at.svg.transition().duration(180)).call(at.zoom.scaleBy, factor);
   return true;
 }
 
@@ -358,7 +351,7 @@ function fit(animate = true) {
   const cx = (PAD + at.size.w - padR) / 2 + shift;
   const next = d3.zoomIdentity.translate(cx, at.size.h / 2).scale(k)
     .translate(-(box.x + box.width / 2), -(box.y + box.height / 2));
-  const run = animate ? at.svg.transition().duration(FLY) : at.svg;
+  const run = animate ? flight(at.svg, at.svg.transition().duration(FLY)) : at.svg;
   run.call(at.zoom.transform, next);
   return true;
 }
@@ -376,6 +369,8 @@ function resize(size) {
 function pause() {
   window.clearTimeout(panTimer);
   panTimer = 0;
+  flySeq += 1;                             // 关图：还在飞的 transition 收尾作废
+  flying = false;
   G.graphreheat.stop();                    // 关图时连同回弹一起停，不留后台帧
   if (at) at.svg.classed('panning', false);
   if (at && at.sim) at.sim.stop();
@@ -384,5 +379,5 @@ function pause() {
 
 G.graphrender = { render, highlight, clearHighlight, flyTo, fit, relayout, resize, pause,
   zoomBy, scale, centerOn, setName, setStarred, isDense, isDenseAt, setRefs, refit,
-  lit: () => litRoots.slice() };
+  lit: () => G.graphhighlight.lit() };
 })(window.Garden);

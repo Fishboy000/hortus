@@ -43,10 +43,10 @@
   white-space: nowrap;
 }
 
-.crumb:hover {
+@media (hover: hover) and (pointer: fine) { .crumb:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 两位祖先平分剩下的宽度（不再按名字长短抢），但最多长到自己的自然宽：
    名字短就停在自然宽、右侧留白，不会为了铺满把「层6」拉成一整块 */
@@ -72,9 +72,9 @@
   max-width: 6.5em;
 }
 
-.crumb.current:hover {
+@media (hover: hover) and (pointer: fine) { .crumb.current:hover {
   background: none;
-}
+} }
 
 /* 标签胶囊保原宽，不走尾巴省略；放不下让整条横向滚 */
 .crumbs.tags .crumb {
@@ -107,9 +107,9 @@
   line-height: 1;
 }
 
-.crumb.more:hover .cm-n {
+@media (hover: hover) and (pointer: fine) { .crumb.more:hover .cm-n {
   color: var(--muted);
-}
+} }
 
 /* ---------------- 全链浮层（… 悬停 / 点击 / 拖拽时展开） ---------------- */
 
@@ -143,10 +143,10 @@
   cursor: pointer;
 }
 
-.cp-row:hover {
+@media (hover: hover) and (pointer: fine) { .cp-row:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 当前层：左侧一道强调线，和普通行区分开，点了也不再跳（它本来就是这儿） */
 .cp-row.on {

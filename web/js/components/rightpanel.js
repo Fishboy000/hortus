@@ -17,11 +17,25 @@ let onJump = null;
 
 /* 偏好读取统一走 persist：localStorage 先行，后端 ui_state 兜底（private_mode
    下 localStorage 重启清空，没有后端兜底用户会觉得「状态切换不稳定」）。 */
+function isMobileHost() {
+  const root = document.documentElement;
+  return !!(root && root.dataset && root.dataset.host === 'mobile');
+}
+
 function loadPrefs() {
+  const mobile = isMobileHost();
   tocOpen = G.persist.readStr('dg-rp-toc') !== '0';
-  blOpen = G.persist.readStr('dg-rp-bl') === '1';
-  olOpen = G.persist.readStr('dg-rp-ol') === '1';
-  rpCollapsed = G.persist.readStr('dg-rp') === '1';
+  if (mobile) {
+    // 手机端（M25）：右栏是右缘滑出的抽屉，每次进 App 都从收起开始（与左树抽屉一致）；
+    // 反链/引用区块默认展开，滑出就能看到。
+    blOpen = G.persist.readStr('dg-rp-bl') !== '0';
+    olOpen = G.persist.readStr('dg-rp-ol') !== '0';
+    rpCollapsed = true;
+  } else {
+    blOpen = G.persist.readStr('dg-rp-bl') === '1';
+    olOpen = G.persist.readStr('dg-rp-ol') === '1';
+    rpCollapsed = G.persist.readStr('dg-rp') === '1';
+  }
 }
 
 function init(refs) {
@@ -55,6 +69,14 @@ function togglePanel() {
   // 按 class 推会把「再点一次」误判成「又要收」，点了没反应
   rpCollapsed = !rpCollapsed;
   G.persist.set('dg-rp', rpCollapsed ? '1' : '0');
+  G.rpcollapse.foldPanel(rpCollapsed);
+}
+
+/* 由手机端抽屉手势（components/mobile-rpanel.js）按落点直接置开/合，避免 toggle 在边界来回抖。 */
+function setPanelCollapsed(collapsed) {
+  const changed = rpCollapsed !== collapsed;
+  rpCollapsed = collapsed;
+  if (changed) G.persist.set('dg-rp', rpCollapsed ? '1' : '0');
   G.rpcollapse.foldPanel(rpCollapsed);
 }
 
@@ -304,5 +326,5 @@ function renderOutlinks(node) {
   if (G.outlinks) G.outlinks.render(node);
 }
 
-G.rightpanel = { init, togglePanel, toggleSection, renderToc, renderBacklinks, renderOutlinks };
+G.rightpanel = { init, togglePanel, setPanelCollapsed, toggleSection, renderToc, renderBacklinks, renderOutlinks };
 })(window.Garden);

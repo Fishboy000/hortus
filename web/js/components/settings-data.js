@@ -48,6 +48,7 @@ function paint(data) {
   if (!hostEl) return;
   clear(hostEl);
   hostEl.appendChild(statsGroup(data));
+  if (G.settingsSync) hostEl.appendChild(G.settingsSync.group());
   hostEl.appendChild(cardsGroup(data.stats));
   hostEl.appendChild(recordsGroup(data.records));
   hostEl.appendChild(historyGroup(data.hist, data.settings));

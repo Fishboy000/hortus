@@ -33,7 +33,7 @@ function chipsHTML(node) {
   const kids = node.children || [];
   const shown = kids.slice(0, 24);
   let chips = '';
-  for (const kid of shown) chips += `<span class="chip" data-id="${kid.id}">${esc(kid.name)}</span>`;
+  for (const kid of shown) chips += `<span class="chip" role="button" tabindex="0" data-id="${kid.id}">${esc(kid.name)}</span>`;
   const more = kids.length > shown.length
     ? `<span class="chip-more">… 还有 ${kids.length - shown.length} 项</span>` : '';
   return chips + more;

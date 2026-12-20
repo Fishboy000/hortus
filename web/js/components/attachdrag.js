@@ -24,7 +24,10 @@ let drag = null;
 function attach(row, item, owner) {
   if (!item || !item.id) return;
   if (item.exists === false) return;      // 离线的附件没有可搬的文件，拖了只会报错
-  row.addEventListener('pointerdown', (event) => onDown(event, row, item, owner));
+  // 手机端树状栏里不挂 5px 即刻起拖：看列表滑动时太容易误拖；正文附件卡片保持原行为
+  const mobile = G.mobile && G.mobile.isMobile && G.mobile.isMobile();
+  const inSidebar = row.closest && row.closest('.sidebar');
+  if (!(mobile && inSidebar)) row.addEventListener('pointerdown', (event) => onDown(event, row, item, owner));
   // 行里的 <img> 默认是原生可拖的：一旦浏览器接手 dragstart，pointermove 就断流，
   // 幽灵行会卡在半路。整行拦掉，拖拽只走我们自己这套
   row.addEventListener('dragstart', (event) => event.preventDefault());

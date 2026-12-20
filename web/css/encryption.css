@@ -84,3 +84,46 @@
   line-height: 1.65;
   color: var(--faint);
 }
+
+.enc-code-dlg {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+
+.enc-code-note {
+  margin-bottom: 12px;
+}
+
+.enc-code {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: .08em;
+  text-align: center;
+  outline: none;
+}
+
+.enc-code:focus {
+  border-color: var(--accent);
+}
+
+.enc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.enc-check input {
+  margin: 0;
+  accent-color: var(--accent);
+}

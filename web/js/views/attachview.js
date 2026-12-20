@@ -18,6 +18,8 @@ const OPEN_KEY = 'dg-attach-body-open';
 let bodyEl = null;
 let seq = 0;
 let cur = null;                             // 正文当前对应的节点：附件被拖走后要按它重画
+let pendingFocus = null;                    // { id, nodeId }：从附件页「前往所属节点」跳来，要定位的正文附件卡
+let lastView = null;                        // 已画出的附件区视图：{ nodeId, has, isOpen, expand }
 
 function bind(host) {
   bodyEl = host;
@@ -48,6 +50,8 @@ function setOpen(id, open) {
 async function load(node) {
   if (!bodyEl) return;
   cur = node ? node.id : null;
+  if (pendingFocus && pendingFocus.nodeId !== cur) pendingFocus = null;
+  lastView = null;
   const old = bodyEl.querySelector('.md-attach');
   if (old) old.remove();
   const my = ++seq;
@@ -56,10 +60,11 @@ async function load(node) {
     const res = await api.attachmentsOf(node.id);
     items = (res && res.items) || [];
   } catch (err) {
+    dropFocus(node.id);
     return;                                  // 附件服务不可用时静默，不打扰正文
   }
   if (my !== seq) return;                    // 请求期间已切到别的节点，别把区块贴错地方
-  if (!items.length) return;
+  if (!items.length) { dropFocus(node.id); return; }
   const sec = el('div', 'md-attach');
   const grid = el('div', 'att-grid');
   let open = isOpen(node.id);
@@ -82,6 +87,10 @@ async function load(node) {
   sec.appendChild(grid);
   paint();
   bodyEl.appendChild(sec);
+  lastView = { nodeId: cur, has: (id) => items.some((it) => String(it.id) === id),
+               isOpen: () => open,
+               expand: () => { if (!open) { open = true; setOpen(cur, true); paint(); } } };
+  applyFocus();
 }
 
 /* 附件被拖到别的节点后重画这一块：卡片还留在原笔记里就是在说假话 */
@@ -265,11 +274,12 @@ function cancelPendingFlash() {
   if (pendingFlashTimer) { clearTimeout(pendingFlashTimer); pendingFlashTimer = null; }
 }
 
-function flashNow(target) {
+function flashNow(target, cls) {
   if (!target || target.isConnected === false) return;   // 正文被异步重绘过就别闪游离节点
-  target.classList.remove('anchor-flash');
+  const name = cls || 'anchor-flash';
+  target.classList.remove(name);
   void target.offsetWidth;                              // 强制回流，连点同一标题也能重播
-  target.classList.add('anchor-flash');
+  target.classList.add(name);
 }
 
 function targetInView(target, scroller) {
@@ -283,9 +293,9 @@ function targetInView(target, scroller) {
    setTimeout 仅作 scrollend 不触发时的兜底。
    注意：早期用 rAF 轮询 scrollTop 判停稳，但在 headless + 超长笔记（>10 万字符）下，那个并发 rAF 循环
    会干扰平滑滚动动画，导致滚动被提前截断、到位时反而漏闪——故不再依赖 rAF。 */
-function flashOnArrival(target) {
+function flashOnArrival(target, cls) {
   const scroller = bodyEl || document.scrollingElement || document.documentElement;
-  if (!scroller) { flashNow(target); return; }
+  if (!scroller) { flashNow(target, cls); return; }
   const myToken = ++pendingFlashToken;
   const startTop = scroller.scrollTop;
   let fired = false;
@@ -295,7 +305,7 @@ function flashOnArrival(target) {
     if (pendingFlashTimer) { clearTimeout(pendingFlashTimer); pendingFlashTimer = null; }
     scroller.removeEventListener('scrollend', finish);
     if (myToken !== pendingFlashToken) return;           // 已被新的跳转取代
-    if (targetInView(target, scroller)) flashNow(target);
+    if (targetInView(target, scroller)) flashNow(target, cls);
   };
   scroller.addEventListener('scrollend', finish, { once: true });
   pendingFlashTimer = setTimeout(finish, FLASH_MAX_WAIT);
@@ -345,6 +355,42 @@ function jumpAnchor(href) {
   target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-G.attachview = { bind, load, reload, dropItem, openWiki, allNodes, jumpAnchor,
+/* ---------------- 从附件页跳来：定位并高亮正文附件卡 ---------------- */
+/* 附件页「前往所属节点」跳转成功后调 focusItem。此时目标笔记的 load 可能还在等接口，
+   所以这里只记下目标，由 load 画完后 applyFocus 消费；折叠在「查看全部」后面的卡先
+   展开再找。滚动与高亮沿用目录锚点那一套（滚动停稳后再闪，避免长文平滑滚动把高亮吃掉）。 */
+function dropFocus(nodeId) {
+  if (pendingFocus && pendingFocus.nodeId === nodeId) pendingFocus = null;
+}
+
+function findAttCard(id) {
+  if (!bodyEl) return null;
+  for (const card of bodyEl.querySelectorAll('.md-attach .att-item')) {
+    if (String(card.dataset.attid) === String(id)) return card;
+  }
+  return null;
+}
+
+function applyFocus() {
+  const want = pendingFocus;
+  if (!want || !lastView || want.nodeId !== cur || lastView.nodeId !== cur) return;
+  let card = findAttCard(want.id);
+  if (!card && lastView.has(want.id) && !lastView.isOpen()) {
+    lastView.expand();
+    card = findAttCard(want.id);
+  }
+  pendingFocus = null;                         // 一次跳转只消费一次，别留给以后打开的笔记
+  if (!card) return;
+  flashOnArrival(card, 'att-focus');
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function focusItem(attId, nodeId) {
+  if (attId === null || attId === undefined || attId === '') return;
+  pendingFocus = { id: String(attId), nodeId: nodeId === undefined ? cur : Number(nodeId) };
+  applyFocus();
+}
+
+G.attachview = { bind, load, reload, dropItem, openWiki, allNodes, jumpAnchor, focusItem,
   getCur: () => cur };
 })(window.Garden);

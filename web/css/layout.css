@@ -110,37 +110,29 @@
   transition: color 160ms ease;
 }
 
-.tab:hover {
+@media (hover: hover) and (pointer: fine) { .tab:hover {
   color: var(--text);
   background: var(--hover);
-}
+} }
 
 /* 底色归 .tab-pill，按钮自己不再涂；连带压掉 hover 底色，否则鼠标停在
    选中项上会盖出一层 --hover，把滑过来的高亮块糊掉 */
-.tab.active,
-.tab.active:hover {
+.tab.active{
   background: transparent;
   color: var(--accent);
   font-weight: 500;
 }
+@media (hover: hover) and (pointer: fine) { 
+.tab.active:hover {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 500;
+} }
 
 .tb-right {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
-  min-width: 0;
-  justify-content: flex-end;
-}
-
-/* 1280/1366 窄屏或 150% DPI 下，顶栏右侧整组会挤出窗口（搜索框被裁、设置按钮点不到）。
-   窄屏先收起标签下拉，再收起全局搜索；设置与 AI 入口始终保留。 */
-@media (max-width: 1100px) {
-  .tagdd { display: none; }
-  .gsearch { max-width: 150px; }
-}
-
-@media (max-width: 900px) {
-  .gsearch { display: none; }
+  flex: none;
 }

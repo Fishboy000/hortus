@@ -14,6 +14,13 @@ const MAX_TRIES = 5;
 const gate = document.getElementById('loginGate');
 if (!gate) return;
 
+/* 手机端（安卓壳 ?host=mobile）不做登录锁：boot-theme.js 首帧已摘掉 data-locked，
+   这里直接移除门禁元素并早退，不绑事件、不请求 auth_status / auth_background。桌面端照旧。 */
+if (document.documentElement.dataset.host === 'mobile') {
+  if (gate.parentNode) gate.parentNode.removeChild(gate);
+  return;
+}
+
 const root = document.documentElement;
 const $ = (id) => document.getElementById(id);
 const head = $('lgHead'), card = $('lgCard'), pwd = $('lgPwd'), field = $('lgField');
@@ -110,31 +117,38 @@ function toggleEye() {
    auth_background 回的是 data URI（app/services/auth_service.py 里 _encode），
    不走网络，画布不会被跨域污染，像素读得到，不必为此动 Python。
    只取中央 50%×60%：卡片压在这块，四个角的亮度不该参与判断。 */
+/* 724KB 的登录壁纸在主线程同步 drawImage 会当场解码 200ms 左右；采样前先
+   img.decode() 把解码放到异步线程，解码完成后再做 16×16 亮度采样。 */
+function sampleTone(img) {
+  if (!img.width || !img.height) return 'mid';   // SVG 之类画不出像素，走中间档
+  try {
+    const n = 16;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = n;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img,
+      img.width * .25, img.height * .2, img.width * .5, img.height * .6,
+      0, 0, n, n);
+    const d = ctx.getImageData(0, 0, n, n).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    }
+    const luma = sum / (n * n);
+    return luma > 150 ? 'light' : (luma < 80 ? 'dark' : 'mid');
+  } catch (e) {
+    return 'mid';                   // 读不出来就走中间档，不能让登录卡在这
+  }
+}
+
 function toneOf(uri) {
   return new Promise((resolve) => {
     const img = new Image();
     img.decoding = 'async';
+    const finish = () => resolve(sampleTone(img));
     img.onload = () => {
-      // 没有固有尺寸的图（SVG 之类）画不出像素，直接走中间档
-      if (!img.width || !img.height) { resolve('mid'); return; }
-      try {
-        const n = 16;
-        const cv = document.createElement('canvas');
-        cv.width = cv.height = n;
-        const ctx = cv.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(img,
-          img.width * .25, img.height * .2, img.width * .5, img.height * .6,
-          0, 0, n, n);
-        const d = ctx.getImageData(0, 0, n, n).data;
-        let sum = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        const luma = sum / (n * n);
-        resolve(luma > 150 ? 'light' : (luma < 80 ? 'dark' : 'mid'));
-      } catch (e) {
-        resolve('mid');                 // 读不出来就走中间档，不能让登录卡在这
-      }
+      if (typeof img.decode === 'function') img.decode().then(finish).catch(() => resolve('mid'));
+      else finish();
     };
     img.onerror = () => resolve('mid');
     img.src = uri;
@@ -203,7 +217,7 @@ function stopDrag() {
    但 autofocus 只发生一次，窗口激活、首次合成都可能把它打回 body，所以仍要补几轮：
    短间隔补 15 轮（≈1.8s），窗口重新激活时补一次，点卡片空白处也补一次。 */
 function focusPwd() {
-  if (open || gate.hasAttribute('data-checking') || !pwd || pwd.disabled) return;
+  if (open || !pwd || pwd.disabled) return;
   const el = document.activeElement;
   if (el === pwd) return;                     // 已在框里，重复 focus 会把光标顶到末尾
   if (el && el.tagName === 'BUTTON') return;   // 眼睛/窗控的焦点归它们自己管
@@ -250,14 +264,9 @@ window.addEventListener('mouseup', onUp);
 
 /* 门禁开关在库里：关掉时这次启动直接放行，不用再输一遍密码。
    状态取不到就按「有密码」处理——宁可多问一次，也不无凭据放行。 */
-function revealLogin() {
-  gate.removeAttribute('data-checking');
-}
-
 async function bootGate(ok) {
   if (open) return;
   if (!ok) {
-    revealLogin();
     if (state) state.textContent = '后端未连接';
     showErr('后端未连接：请确认服务已启动后重开窗口');
     return;
@@ -269,7 +278,6 @@ async function bootGate(ok) {
     disabled = !!(res && res.ok === true && res.data && res.data.disabled);
   } catch (err) { /* 拿不到状态就走正常口令流程 */ }
   if (disabled) { unlock(); initShell(true); return; }
-  revealLogin();                   // 确认要密码，才把启动页换成登录卡
   focusPwd();                      // 桥就绪时窗口多半已安定，补一次，别赌加载时那一下
   loadBackground();
   initShell();                     // 窗控探测要等桥就绪，否则 winGetRect 全是 null

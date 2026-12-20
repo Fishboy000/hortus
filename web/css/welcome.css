@@ -88,10 +88,10 @@
   white-space: nowrap;
 }
 
-.welcome-primary:hover:not(:disabled),
+@media (hover: hover) and (pointer: fine) { .welcome-primary:hover:not(:disabled),
 .welcome-secondary:hover:not(:disabled) {
   border-color: var(--accent);
-}
+} }
 
 .welcome-switch {
   position: relative;
@@ -193,9 +193,9 @@
   color: var(--text);
 }
 
-.welcome-recent-row:hover {
+@media (hover: hover) and (pointer: fine) { .welcome-recent-row:hover {
   background: var(--hover);
-}
+} }
 
 .welcome-recent-icon {
   width: 30px;
@@ -235,9 +235,9 @@
   transition: opacity .15s ease;
 }
 
-.welcome-recent-row:hover .welcome-recent-arrow {
+@media (hover: hover) and (pointer: fine) { .welcome-recent-row:hover .welcome-recent-arrow {
   opacity: 1;
-}
+} }
 
 .welcome-recent-empty {
   padding: 18px 4px;

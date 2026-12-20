@@ -21,7 +21,7 @@
   }
 
   // ---- API ----
-  async function api(name, params) {
+  async function api(name, params, quiet) {
     try {
       const res = await fetch('/api/' + name, {
         method: 'POST',
@@ -35,7 +35,7 @@
       }
       throw Error((payload && payload.error && payload.error.message) || '接口失败');
     } catch (e) {
-      toast(e.message || '请求失败');
+      if (!quiet) toast(e.message || '请求失败');
       throw e;
     }
   }
@@ -168,16 +168,20 @@
     const name = await askText('重命名歌单', p.name);
     if (!name) return;
     try {
-      await api('music_playlist_rename', { id: p.id, name: name });
+      const apiName = p.online ? 'music_online_playlist_rename' : 'music_playlist_rename';
+      await api(apiName, { id: p.id, name: name });
       toast('已改名');
       loadPlaylists();
     } catch (e) { /* toast 已在 api */ }
   }
   async function dropPlaylist(p) {
-    await api('music_playlist_delete', { id: p.id });
-    if (state.current === p.id) state.current = null;
-    toast('已移除歌单');
-    loadPlaylists();
+    try {
+      const apiName = p.online ? 'music_online_playlist_unpin' : 'music_playlist_delete';
+      await api(apiName, { id: p.id });
+      if (state.current === p.id) state.current = null;
+      toast('已移除歌单');
+      loadPlaylists();
+    } catch (e) { /* toast 已在 api */ }
   }
   async function renameTrack(t) {
     const stem = (t.rel || '').split('/').pop().replace(/\.[^.]+$/, '');
@@ -201,8 +205,12 @@
   function isStarred(t) { return !!(t && t.favorite); }
   async function toggleFavorite(t) {
     const liked = !isStarred(t);
+    const params = { id: t.id, liked: liked };
+    /* 在线收藏（只出现在收藏歌单里）也带上元数据，后端据此重存 online_tracks。 */
+    if (t.online) params.track = { id: t.id, title: t.title || '', artist: t.artist || '',
+      album: t.album || '', duration: Number(t.duration) || 0, fee: Number(t.fee) || 0 };
     try {
-      await api('music_favorite_set', { id: t.id, liked: liked });
+      await api('music_favorite_set', params);
       toast(liked ? '已收藏到「收藏」歌单' : '已取消收藏');
       loadTracks($('search').value);
       if (state.current || state.playlists.length) loadPlaylists();
@@ -279,6 +287,23 @@
     } catch (e) { /* toast 已在 api */ }
   }
 
+  /* 歌单内上/下移一格：整份 id 顺序回传，后端只按给定顺序重排已有条目。 */
+  async function moveInPlaylist(list, i, delta, plId) {
+    const j = i + delta;
+    if (j < 0 || j >= list.length) return;
+    const ids = list.map((x) => x.id);
+    const moved = ids[i];
+    ids.splice(i, 1);
+    ids.splice(j, 0, moved);
+    try {
+      await api('music_playlist_reorder', { id: plId, track_ids: ids });
+      const item = list[i];
+      list.splice(i, 1);
+      list.splice(j, 0, item);
+      renderDetailRows();
+    } catch (e) { /* toast 已在 api */ }
+  }
+
   // ---- 歌单选择器：曲库=加入歌单；歌单内=移除当前 / 移动到其它歌单 ----
   async function openPlaylistPicker(t, fromPlId) {
     let playlists;
@@ -323,6 +348,10 @@
   // ---- 歌曲右键菜单：曲库与歌单共用一套，只有歌单选择器的上下文不同 ----
   // isFav：当前在「收藏」歌单里——收藏是自动归集，选歌单只做加入，不做移出。
   function songMenu(t, plId, isFav) {
+    /* 在线收藏行（收藏歌单里带 online 标记）：不入曲库，只有收藏 / 取消收藏有意义。 */
+    if (t && t.online) {
+      return [{ label: isStarred(t) ? '取消收藏歌曲' : '收藏歌曲', act: () => toggleFavorite(t) }];
+    }
     return [
       { label: isStarred(t) ? '取消收藏歌曲' : '收藏歌曲', act: () => toggleFavorite(t) },
       { label: '移动到歌单…', act: () => openPlaylistPicker(t, isFav ? null : (plId || null)) },
@@ -342,8 +371,16 @@
   }
 
   // ---- 状态 ----
+  let detailSeq = 0;     // 歌单详情请求序号：连点两个歌单只认最后一次
+  let onlineOpenSeq = 0; // 在线歌单打开序号：慢响应不覆盖后来打开的歌单
   const state = {
-    tracks: [], playlists: [], current: null, dirs: [], detail: null, online: [],
+    tracks: [], total: 0, playlists: [], current: null, dirs: [], detail: null, online: [],
+    onlineMode: 'song',    // 在线页的两种搜法：单曲 / 歌单
+    onlinePlaylists: [],   // 歌单搜索结果
+    onlinePlaylist: null,  // 正在看的在线歌单（null = 还在结果列表）
+    onlineCached: false,   // 当前详情来自本地缓存（后端快照 / 浏览器缓存）
+    onlineStale: false,    // 当前详情是旧快照，后台正在静默校验
+    pinnedOnline: [],      // 已固定的在线歌单（星标 + 本地快照；算默认来源）
     imported: new Set(),   // 已入库的在线 id：搜索结果重建时按钮不回退，免得重复下载
     badOnline: new Set(),  // 实际验证过拿不到音频的在线 id：行灰掉，避免反复点
     settings: { download_dir: '', search_limit: 20, name_format: 'artist-title' },
@@ -421,10 +458,21 @@
   }
 
   // ---- 曲库 ----
-  async function loadTracks(q) {
+  /* 分页载入：一次 1000 首，滚到底再按 offset 续。以前固定拉 2000，曲库超过
+     2000 首时列表和「播放全部」会静默少一截，而「共 N 首」还显示全量。 */
+  const PAGE_SIZE = 1000;
+  let tracksSeq = 0;         // 请求序号：慢请求回来时若已有新搜索，丢弃它，别把旧页拼进新结果
+  async function loadTracks(q, offset) {
+    const at = offset || 0;
+    const seq = ++tracksSeq;
     try {
-      const data = await api('music_tracks', q ? { q: q, limit: 2000 } : { limit: 2000 });
-      state.tracks = data.tracks || [];
+      const params = { limit: PAGE_SIZE, offset: at };
+      if (q) params.q = q;
+      const data = await api('music_tracks', params);
+      if (seq !== tracksSeq) return;
+      const page = data.tracks || [];
+      state.tracks = at > 0 ? state.tracks.concat(page) : page;
+      state.total = Number(data.total) || state.tracks.length;
       renderTracks();
       $('libCount').textContent = '共 ' + data.total + ' 首';
       $('stamp').textContent = data.total + ' 首曲目';
@@ -464,7 +512,33 @@
     main.appendChild(el('div', 's', subtitle));
     row.appendChild(main);
     if (!inPlaylist) row.appendChild(el('span', 'dur', fmtDur(t.duration)));
-    const activate = () => activateTrack(t, tracks, i, source);
+    if (t.playable === false) {
+      row.classList.add('is-unplayable');
+      row.appendChild(el('span', 'bad-fmt', '不支持'));
+    }
+    /* 歌单内手动排序：后端早就有 playlist_reorder，界面一直没入口，
+       用户只能删了再加。两个小按钮只在歌单详情里出现，曲库列表保持干净。 */
+    if (inPlaylist && plId && plId !== 'favorites') {
+      const tools = el('span', 'row-order');
+      [['↑', -1], ['↓', 1]].forEach(([label, delta]) => {
+        const btn = el('button', 'ghost row-move', label);
+        btn.type = 'button';
+        btn.title = delta < 0 ? '上移' : '下移';
+        btn.setAttribute('aria-label', (delta < 0 ? '上移：' : '下移：') + (t.title || t.rel || ''));
+        btn.disabled = (delta < 0 && i === 0) || (delta > 0 && i === tracks.length - 1);
+        btn.onclick = (ev) => { ev.stopPropagation(); moveInPlaylist(tracks, i, delta, plId); };
+        tools.appendChild(btn);
+      });
+      row.appendChild(tools);
+    }
+    const activate = () => {
+      if (t.playable === false) {
+        const ext = String(t.rel || '').split('.').pop().toUpperCase();
+        toast('浏览器解不了 ' + ext + '，转成 mp3 再加进曲库就能播了');
+        return;
+      }
+      activateTrack(t, tracks, i, source);
+    };
     play.onclick = (e) => { e.stopPropagation(); activate(); };
     row.onclick = activate;
     row.tabIndex = 0;
@@ -489,6 +563,19 @@
     } else {
       const source = { id: '', name: $('search').value.trim() ? '搜索结果' : '整个曲库' };
       state.tracks.forEach((t, i) => box.appendChild(makeTrackRow(t, i, state.tracks, source)));
+      if (state.total > state.tracks.length) {
+        /* 以前这里静默截断：列表只有前 2000 首，「共 N 首」却写全量。
+           现在把差额摊开说清楚，并给一个继续载入的入口。 */
+        const more = el('button', 'ghost load-more',
+          '加载更多（已载入 ' + state.tracks.length + ' / 共 ' + state.total + ' 首）');
+        more.type = 'button';
+        more.onclick = () => {
+          more.disabled = true;
+          more.textContent = '载入中…';
+          loadTracks($('search').value.trim(), state.tracks.length);
+        };
+        box.appendChild(more);
+      }
     }
     box.scrollTop = scrollTop;
     syncLibraryPlayButtons();
@@ -567,14 +654,26 @@
   }
   async function searchOnline() {
     const q = $('onlineSearch').value.trim();
-    if (!q) { toast('输入歌名或歌手再搜'); return; }
+    if (!q) { toast(state.onlineMode === 'playlist' ? '输入歌单关键词再搜' : '输入歌名或歌手再搜'); return; }
     const btn = $('onlineGo');
     btn.disabled = true;
     $('onlineCount').textContent = '搜索中…';
     try {
+      if (state.onlineMode === 'playlist') {
+        onlineOpenSeq++;
+        const data = await api('music_online_playlist_search', { q: q, limit: 12 });
+        state.onlinePlaylists = data.playlists || [];
+        state.onlineProvider = data.provider_name || '';
+        state.onlinePlaylist = null;
+        state.online = [];
+        pushHist(q);
+        renderOnline();
+        return;
+      }
       const data = await api('music_online_search', { q: q });
       state.online = data.tracks || [];
       state.onlineProvider = data.provider_name || '';
+      state.onlinePlaylist = null;
       state.badOnline.clear();   // 新的一页结果，之前的失败记录不再适用
       pushHist(q);               // 先记再画：空结果时这一笔也要出现在空框里
       renderOnline();
@@ -584,22 +683,270 @@
       btn.disabled = false;
     }
   }
+  /* 空框里：有搜索记录就只摆记录标签（可以管理、删除），一条都没有才退回那句提示。 */
+  function emptyOnline(box, hint) {
+    const hist = readHist();
+    if (hist.length) renderHist(box, hist);
+    else box.appendChild(el('div', 'empty', hint));
+  }
   function renderOnline() {
     const box = $('onlineList');
+    if (!box) return;
+    if (state.onlineMode === 'playlist' && state.onlinePlaylist) {
+      renderOnlinePlaylist(box);
+      return;
+    }
     /* 计数和列表同一个出口：行渲染出来，文案一定同步，
        不会出现「列表有 20 行、统计还停在搜索中」的半截状态。 */
     const bad = state.badOnline.size;
+    box.textContent = '';
+    if (state.onlineMode === 'playlist') {
+      $('onlineCount').textContent = state.onlinePlaylists.length
+        ? '共 ' + state.onlinePlaylists.length + ' 个歌单 · ' + (state.onlineProvider || '在线')
+        : '';
+      if (!state.onlinePlaylists.length) {
+        emptyOnline(box, '输入关键词，点「搜索」找在线歌单');
+        return;
+      }
+      const grid = el('div', 'pl-cards');
+      state.onlinePlaylists.forEach((p) => grid.appendChild(makePlaylistCard(p)));
+      box.appendChild(grid);
+      box.scrollTop = 0;
+      return;
+    }
     $('onlineCount').textContent = state.online.length
       ? '共 ' + state.online.length + ' 首 · ' + (state.onlineProvider || '在线')
         + (bad ? '（' + bad + ' 首拿不到音频）' : '')
       : '';
-    box.textContent = '';
     if (!state.online.length) {
-      /* 空框里：有搜索记录就只摆记录标签（可以管理、删除），
-         一条都没有才退回那句提示。 */
-      const hist = readHist();
-      if (hist.length) renderHist(box, hist);
-      else box.appendChild(el('div', 'empty', '输入歌名或歌手，点「搜索」找在线歌'));
+      emptyOnline(box, '输入歌名或歌手，点「搜索」找在线歌');
+      return;
+    }
+    state.online.forEach((t) => box.appendChild(makeOnlineRow(t)));
+    box.scrollTop = 0;
+  }
+
+  // ---- 在线歌单：搜歌单 → 点开看整单 → 整单试听（仍是临时队列） ----
+  function setOnlineMode(mode) {
+    if (mode !== 'song' && mode !== 'playlist') return;
+    onlineOpenSeq++;
+    state.onlineMode = mode;
+    state.online = [];
+    state.onlinePlaylists = [];
+    state.onlinePlaylist = null;
+    state.badOnline.clear();
+    const group = $('onlineMode');
+    if (group) {
+      group.querySelectorAll('.om-btn').forEach((b) => {
+        const on = b.dataset.mode === mode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    $('onlineSearch').placeholder = mode === 'playlist'
+      ? '搜索在线歌单：名称 / 关键词' : '搜索在线歌曲：歌名 / 歌手';
+    renderOnline();
+  }
+  function pinnedByPid(pid) {
+    const key = String(pid || '');
+    return state.pinnedOnline.find((p) => String(p.playlist_id) === key) || null;
+  }
+  async function loadPinnedOnline() {
+    try { state.pinnedOnline = (await api('music_playlists', {}, true)).online_playlists || []; }
+    catch (e) { /* 读不到就按当前为空的星标画 */ }
+    renderOnline();
+  }
+  function pinStar(pid) {
+    const pin = pinnedByPid(pid);
+    const btn = el('button', 'pl-star' + (pin ? ' on' : ''), pin ? '★' : '☆');
+    btn.type = 'button';
+    btn.title = pin ? '取消固定在线歌单' : '固定到歌单列表（保存本地快照）';
+    btn.setAttribute('aria-label', btn.title);
+    btn.setAttribute('aria-pressed', pin ? 'true' : 'false');
+    btn.dataset.pid = String(pid);
+    btn.onclick = (e) => { e.stopPropagation(); togglePin(pid, btn); };
+    return btn;
+  }
+  async function togglePin(pid, btn) {
+    if (btn && btn.disabled) return;
+    const pin = pinnedByPid(pid);
+    const stars = Array.from(document.querySelectorAll('#onlineList .pl-star[data-pid="' + pid + '"]'));
+    if (btn && stars.indexOf(btn) < 0) stars.push(btn);
+    /* 先改星标再等接口：固定要拉整张歌单快照并落盘，慢的时候要等几秒，
+       先把 ★/☆ 跟手翻过去、按钮禁用防连点；失败再翻回并恢复可点。 */
+    const paintStar = (on) => {
+      stars.forEach((b) => {
+        b.classList.toggle('on', on);
+        b.textContent = on ? '★' : '☆';
+        const title = on ? '取消固定在线歌单' : '固定到歌单列表（保存本地快照）';
+        b.title = title;
+        b.setAttribute('aria-label', title);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+    const setBusy = (busy) => { stars.forEach((b) => { b.disabled = busy; }); };
+    setBusy(true);
+    paintStar(!pin);
+    try {
+      if (pin) {
+        const data = await api('music_online_playlist_unpin', { id: pin.id });
+        state.pinnedOnline = data.online_playlists || state.pinnedOnline;
+        toast('已取消固定「' + pin.name + '」');
+      } else {
+        const data = await api('music_online_playlist_pin', { playlist_id: pid });
+        state.pinnedOnline = data.online_playlists || state.pinnedOnline;
+        toast((data.added ? '已固定「' : '已固定过「') + (data.playlist.name || '在线歌单') + '」，可在歌单页管理');
+      }
+      renderOnline();
+      if (!pin) {
+        document.querySelectorAll('#onlineList .pl-star[data-pid="' + pid + '"]')
+          .forEach((b) => b.classList.add('pop'));
+      }
+      if ($('pane-pl') && $('pane-pl').classList.contains('on')) loadPlaylists();
+    } catch (e) {
+      paintStar(!!pin);
+      setBusy(false);
+    }
+  }
+  function makePlaylistCard(p) {
+    const card = el('div', 'pl-card');
+    card.dataset.playlistId = p.playlist_id;
+    const cover = el('div', 'pl-card-cover', '♪');
+    card.appendChild(cover);
+    if (p.cover) {
+      /* 封面是外链：图到了再换掉占位块，图挂了就保持 ♪，不留一个破图标。 */
+      const img = new Image();
+      img.className = 'pl-card-cover';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onload = () => { if (cover.parentNode === card) card.replaceChild(img, cover); };
+      img.src = p.cover;
+      if (img.complete && img.naturalWidth) card.replaceChild(img, cover);
+    }
+    const main = el('div', 'pl-card-main');
+    main.appendChild(el('div', 'pl-card-name', p.name || '未命名歌单'));
+    const meta = [p.track_count ? p.track_count + ' 首' : '', p.creator].filter(Boolean).join(' · ');
+    main.appendChild(el('div', 'pl-card-meta', meta || '在线歌单'));
+    card.appendChild(main);
+    card.appendChild(pinStar(p.playlist_id));
+    card.onclick = () => openOnlinePlaylist(p);
+    return card;
+  }
+  async function revalidateOnlineDetail(p, seq) {
+    /* SWR：旧缓存先展示，后台校验成功后只更新页面与缓存；失败保留旧快照不打扰。
+       保留当前滚动位置，别让人看到一半被异步刷新拽回顶部。 */
+    api('music_online_playlist_detail', { playlist_id: p.playlist_id, refresh: true }, true).then((fresh) => {
+      if (seq !== onlineOpenSeq) return;
+      const cur = state.onlinePlaylist;
+      if (!cur || String(cur.playlist_id) !== String(p.playlist_id)) return;
+      if (!fresh || fresh.stale || !Array.isArray(fresh.tracks) || !fresh.tracks.length) {
+        state.onlineStale = false; renderOnline(); return;
+      }
+      const keepTop = $('onlineList') ? $('onlineList').scrollTop : 0;
+      state.onlinePlaylist = fresh.playlist || cur;
+      state.online = fresh.tracks;
+      state.onlineProvider = fresh.provider_name || state.onlineProvider;
+      state.onlineCached = false;
+      state.onlineStale = false;
+      state.badOnline.clear();
+      const prefs = window.Garden && window.Garden.musicPrefs;
+      if (prefs && prefs.saveOnlineCache) {
+        prefs.saveOnlineCache('online:' + p.playlist_id,
+          (fresh.playlist && fresh.playlist.name) || p.name, fresh.tracks);
+      }
+      renderOnline();
+      if ($('onlineList')) $('onlineList').scrollTop = keepTop;
+    }).catch(() => {
+      if (seq !== onlineOpenSeq) return;
+      state.onlineStale = false;
+      renderOnline();
+    });
+  }
+  async function openOnlinePlaylist(p) {
+    const seq = ++onlineOpenSeq;
+    $('onlineCount').textContent = '读取歌单…';
+    const pin = pinnedByPid(p.playlist_id);
+    try {
+      let data;
+      if (pin) {
+        /* 已固定的歌单先读本地快照秒开；打开后再后台静默刷新上游，
+           刷新回来时若还停在同一个歌单才替换曲目，失败就继续用旧快照。 */
+        data = await api('music_playlist_detail', { id: pin.id });
+        if (seq !== onlineOpenSeq) return;
+        state.onlinePlaylist = data.playlist || p;
+        state.online = data.tracks || [];
+        state.onlineProvider = data.provider_name || state.onlineProvider || '网易云';
+        state.onlineCached = true;
+        state.onlineStale = false;
+        state.badOnline.clear();
+        renderOnline();
+        api('music_online_playlist_refresh', { id: pin.id }, true).then((res) => {
+          if (seq !== onlineOpenSeq || !pinnedByPid(p.playlist_id)) return;
+          const cur = state.onlinePlaylist;
+          if (!cur || String(cur.playlist_id) !== String(p.playlist_id)) return;
+          state.onlinePlaylist = res.playlist || cur;
+          state.online = res.tracks || state.online;
+          state.onlineProvider = res.provider_name || state.onlineProvider;
+          state.onlineCached = false;
+          state.onlineStale = false;
+          state.badOnline.clear();
+          renderOnline();
+        }).catch(() => {});
+        return;
+      }
+      data = await api('music_online_playlist_detail', { playlist_id: p.playlist_id });
+      if (seq !== onlineOpenSeq) return;
+      state.onlinePlaylist = data.playlist || p;
+      state.online = data.tracks || [];
+      state.onlineProvider = data.provider_name || state.onlineProvider || '网易云';
+      state.onlineCached = !!data.cached;
+      state.onlineStale = !!data.stale;
+      state.badOnline.clear();
+      /* 顺手写一份浏览器本地快照，主应用歌单面板切回这张临时在线歌单可秒开。 */
+      const prefs = window.Garden && window.Garden.musicPrefs;
+      if (prefs && prefs.saveOnlineCache) {
+        prefs.saveOnlineCache('online:' + p.playlist_id,
+          (data.playlist && data.playlist.name) || p.name, data.tracks || []);
+      }
+    } catch (e) {
+      if (seq !== onlineOpenSeq) return;
+      state.onlinePlaylist = null;   // 读失败就留在结果页，别进一个空壳
+    }
+    renderOnline();
+    if (state.onlinePlaylist && !pin && state.onlineStale) revalidateOnlineDetail(p, seq);
+  }
+  function renderOnlinePlaylist(box) {
+    const pl = state.onlinePlaylist;
+    box.textContent = '';
+    const head = el('div', 'opl-head');
+    const back = el('button', 'ghost mini opl-back', '← 歌单');
+    back.type = 'button';
+    back.title = '返回歌单结果';
+    back.onclick = () => {
+      onlineOpenSeq++;
+      state.onlinePlaylist = null;
+      state.online = [];
+      state.badOnline.clear();
+      renderOnline();
+    };
+    head.appendChild(back);
+    head.appendChild(el('div', 'opl-name', pl.name || '在线歌单'));
+    head.appendChild(el('span', 'opl-count', state.online.length + ' 首'));
+    if (state.onlineCached) {
+      head.appendChild(el('span', 'opl-cache', state.onlineStale ? '本地快照 · 更新中' : '本地快照'));
+    }
+    if (pl.playlist_id) head.appendChild(pinStar(pl.playlist_id));
+    const all = el('button', 'solid opl-more', '播放全部');
+    all.type = 'button';
+    all.disabled = !state.online.length;
+    all.onclick = () => { if (state.online.length) previewOnline(state.online[0]); };
+    head.appendChild(all);
+    box.appendChild(head);
+    const bad = state.badOnline.size;
+    $('onlineCount').textContent = '共 ' + state.online.length + ' 首 · '
+      + (state.onlineProvider || '在线') + (bad ? '（' + bad + ' 首拿不到音频）' : '');
+    if (!state.online.length) {
+      box.appendChild(el('div', 'empty', '这个歌单没有可试听的曲目'));
       return;
     }
     state.online.forEach((t) => box.appendChild(makeOnlineRow(t)));
@@ -636,16 +983,32 @@
     row.onclick = () => previewOnline(t);
     return row;
   }
+  function mapOnlineList(rows) {
+    return (rows || []).map((x) => ({
+      id: x.online_id || x.id, title: x.title, artist: x.artist, album: x.album,
+      duration: x.duration, online: true
+    }));
+  }
   function previewOnline(t) {
     /* 整页结果入队、从点的那首开始：播不了的自动跳下一首，
        而不是让人对着停住的那首反复点。在线 id 是临时的，
-       所以歌单 / 收藏里看不到它们——要长期留着就走「入库」。 */
-    const list = state.online.map((x) => ({
-      id: x.online_id, title: x.title, artist: x.artist, album: x.album,
-      duration: x.duration, online: true
-    }));
+       所以歌单正文里看不到它们（收藏歌单支持在线收藏）——要长期留在曲库就走「入库」。
+       已用 ☆ 固定的在线歌单算「默认来源」（不带 temp，重启后按本地快照恢复）；
+       没固定的在线歌单 / 在线搜索仍是临时队列，不顶替用户选的默认来源。 */
+    const list = mapOnlineList(state.online);
     const at = list.findIndex((x) => x.id === t.online_id);
-    playTracks(list, at < 0 ? 0 : at, { id: 'online', name: '在线搜索' });
+    const pl = state.onlinePlaylist;
+    const pin = pl ? pinnedByPid(pl.playlist_id) : null;
+    let source;
+    if (pl) {
+      source = pin
+        ? { id: pin.id, name: pin.name || pl.name || '在线歌单' }
+        : { id: 'online:' + (pl.playlist_id || ''), name: pl.name || '在线歌单', temp: true };
+    } else source = { id: 'online', name: '在线搜索', temp: true };
+    /* 搜索结果没法按 id 重放：把这队结果记一份，音乐卡歌单面板切回「在线搜索」标签 / 重启续播时靠它。 */
+    const prefs = window.Garden && window.Garden.musicPrefs;
+    if (!pl && prefs && prefs.rememberSearch) prefs.rememberSearch(list);
+    playTracks(list, at < 0 ? 0 : at, source);
   }
   async function importOnline(t, btn) {
     btn.disabled = true;
@@ -655,7 +1018,8 @@
         online_id: t.online_id, title: t.title, artist: t.artist
       });
       const name = (data.track && data.track.title) || t.title;
-      toast('已入库：' + name);
+      if (data.duplicate) toast('目标文件夹已有这首，无需重复下载：' + name);
+      else toast('已入库：' + name);
       state.imported.add(t.online_id);
       btn.textContent = '已入库';
       loadTracks($('search').value);
@@ -756,9 +1120,15 @@
     try {
       const data = await api('music_playlists', {});
       state.playlists = data.playlists || [];
+      state.pinnedOnline = data.online_playlists || [];
       renderPlaylists();
-      $('plCount').textContent = state.playlists.length + ' 个歌单';
-      if (!state.current && state.playlists.length) state.current = state.playlists[0].id;
+      $('plCount').textContent = (state.playlists.length + state.pinnedOnline.length) + ' 个歌单';
+      const known = state.playlists.some((p) => p.id === state.current)
+        || state.pinnedOnline.some((p) => p.id === state.current);
+      if (!state.current || !known) {
+        state.current = state.playlists.length ? state.playlists[0].id
+          : (state.pinnedOnline.length ? state.pinnedOnline[0].id : null);
+      }
       if (state.current) await loadDetail(state.current);
       else { state.detail = null; $('plDetail').textContent = ''; }
       if (!$('plDetail').children.length) {
@@ -769,7 +1139,7 @@
   function renderPlaylists() {
     const box = $('plList');
     box.textContent = '';
-    if (!state.playlists.length) {
+    if (!state.playlists.length && !state.pinnedOnline.length) {
       box.appendChild(el('div', 'empty', '还没有歌单'));
       return;
     }
@@ -790,9 +1160,27 @@
       item.onclick = () => { state.current = p.id; loadPlaylists(); };
       box.appendChild(item);
     });
+    /* 固定在线歌单排在本地歌单下面：同样支持右键「改名 / 移除歌单」，移除即取消固定。 */
+    state.pinnedOnline.forEach((p) => {
+      const item = el('div', 'pl-item online' + (p.id === state.current ? ' on' : ''));
+      item.dataset.onlineId = p.playlist_id;
+      item.appendChild(el('span', 'nm', p.name));
+      item.appendChild(el('span', 'otag', '在线'));
+      item.appendChild(el('span', 'cnt', (p.track_count || 0) + ' 首'));
+      item.oncontextmenu = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openMenu(e.clientX, e.clientY, playlistMenu(Object.assign({ online: true }, p)));
+      };
+      item.onclick = () => { state.current = p.id; loadPlaylists(); };
+      box.appendChild(item);
+    });
   }
   async function loadDetail(id) {
+    const seq = ++detailSeq;
+    if (String(id).indexOf('online:') === 0) return loadPinnedDetail(id, seq);
     const data = await api('music_playlist_detail', { id: id });
+    if (seq !== detailSeq || state.current !== id) return;
     state.detail = data;
     const box = $('plDetail');
     box.textContent = '';
@@ -852,6 +1240,83 @@
     }
     pickers.forEach((n) => rows.appendChild(n));
     rows.scrollTop = scrollTop;
+  }
+  /* 固定在线歌单详情：头部改名/播放/随机/刷新，列表来自本地快照；播放按「默认来源」走。 */
+  async function loadPinnedDetail(id, seq) {
+    let data;
+    try { data = await api('music_playlist_detail', { id: id }); }
+    catch (e) { return; }
+    if (seq !== detailSeq || state.current !== id) return;
+    state.detail = data;
+    const pl = data.playlist || {};
+    const list = mapOnlineList(data.tracks);
+    const source = { id: id, name: pl.name || '在线歌单' };   // 不带 temp：算默认来源
+    const box = $('plDetail');
+    box.textContent = '';
+    const head = el('div', 'pl-head');
+    head.appendChild(el('span', 'otag', '在线'));
+    const nameInput = el('input');
+    nameInput.type = 'text';
+    nameInput.value = pl.name || '';
+    nameInput.title = '改名（只改本地显示名，刷新快照不会覆盖）';
+    nameInput.onchange = async () => {
+      const v = nameInput.value.trim();
+      if (!v) { nameInput.value = pl.name || ''; return; }
+      try {
+        const res = await api('music_online_playlist_rename', { id: id, name: v });
+        state.pinnedOnline = res.online_playlists || state.pinnedOnline;
+        toast('已改名');
+        loadPlaylists();
+      } catch (e) { nameInput.value = pl.name || ''; }
+    };
+    head.appendChild(nameInput);
+    const playAll = el('button', 'solid', '播放全部');
+    playAll.type = 'button';
+    playAll.onclick = () => playTracks(list, 0, source);
+    head.appendChild(playAll);
+    const shuffle = el('button', 'ghost', '随机');
+    shuffle.type = 'button';
+    shuffle.onclick = () => shuffleTracks(list, source);
+    head.appendChild(shuffle);
+    const refresh = el('button', 'ghost', '刷新曲目');
+    refresh.type = 'button';
+    refresh.title = '从网易云重新拉取最新曲目写回快照';
+    refresh.onclick = async () => {
+      refresh.disabled = true;
+      try {
+        const res = await api('music_online_playlist_refresh', { id: id });
+        state.pinnedOnline = res.online_playlists || state.pinnedOnline;
+        toast('已刷新在线歌单');
+        loadPlaylists();
+      } catch (e) { refresh.disabled = false; }
+    };
+    head.appendChild(refresh);
+    box.appendChild(head);
+    const rows = el('div', 'pl-rows');
+    box.appendChild(rows);
+    if (!list.length) {
+      rows.appendChild(el('div', 'empty', '在线歌单快照还是空的，点「刷新曲目」重试'));
+      return;
+    }
+    data.tracks.forEach((t, i) => {
+      const row = el('div', 'row online-row');
+      row.dataset.onlineId = t.online_id || t.id;
+      const play = el('button', 'row-play');
+      play.type = 'button';
+      play.title = '播放（在线流）';
+      play.setAttribute('aria-label', '播放：' + (t.title || ''));
+      play.appendChild(el('span', 'row-no', '▶'));
+      play.onclick = (e) => { e.stopPropagation(); playTracks(list, i, source); };
+      row.appendChild(play);
+      const main = el('div', 'main');
+      main.appendChild(el('div', 't', t.title || '（无标题）'));
+      main.appendChild(el('div', 's', [t.artist, t.album].filter(Boolean).join(' · ') || '未知歌手'));
+      row.appendChild(main);
+      if (t.fee === 1) row.appendChild(el('span', 'online-tag', '原版'));
+      row.appendChild(el('span', 'dur', fmtDur(t.duration)));
+      row.onclick = () => playTracks(list, i, source);
+      rows.appendChild(row);
+    });
   }
   function showAddPicker(plId) {
     const picker = el('div', 'panel');
@@ -948,6 +1413,28 @@
     $('mpTime').textContent = fmtDur(time);
     $('mpDuration').textContent = fmtDur(duration);
   }
+  /* 封面：先用首字母/♪ 兜底，图到了再换上；没有内嵌封面就维持首字母块。
+   后端 /music/<id>/cover 找不到图会回 404，img 的 onerror 让这一格保持原样。 */
+  let coverToken = 0;
+  function paintCover(track) {
+    const box = $('mpCover');
+    if (!box) return;
+    const title = track ? String(track.title || track.rel || '未知曲目') : '';
+    box.textContent = track ? (Array.from(title)[0] || '♪') : '♪';
+    box.classList.remove('has-art');
+    if (!track || !track.id) return;
+    const token = ++coverToken;
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => {
+      if (token !== coverToken) return;         // 已经切到别的歌，别把旧封面贴上来
+      box.textContent = '';
+      box.appendChild(img);
+      box.classList.add('has-art');
+    };
+    img.src = '/music/' + encodeURIComponent(String(track.id)) + '/cover?w=96';
+  }
+
   function updateMiniPlayer(snap, trackChanged, playingChanged, force) {
     const hasTrack = !!snap.track;
     $('miniPlayer').hidden = !hasTrack;
@@ -957,7 +1444,7 @@
       $('mpTitle').textContent = title;
       $('mpTitle').title = title;
       $('mpArtist').textContent = hasTrack ? (snap.track.artist || '未知歌手') : '';
-      $('mpCover').textContent = hasTrack ? (Array.from(title)[0] || '♪') : '♪';
+      paintCover(hasTrack ? snap.track : null);
       const source = musicPlayer() && musicPlayer().source();
       $('miniPlayer').title = source && source.name ? source.name : '';
     }
@@ -1107,16 +1594,50 @@
     $('libShuffle').onclick = () => shuffleTracks(state.tracks, {
       id: '', name: $('search').value.trim() ? '搜索结果' : '整个曲库'
     });
-    $('rescan').onclick = async () => {
+    /* 扫描状态：轮询失败就安静退场，不走 api() 的 toast——进度条断了不值得弹窗。 */
+  async function scanStatus() {
+    try {
+      const res = await fetch('/api/music_scan_status', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+      });
+      const payload = await res.json();
+      return payload && payload.ok ? (payload.data.status || null) : null;
+    } catch (e) { return null; }
+  }
+
+  $('rescan').onclick = async () => {
       const btn = $('rescan');
       btn.disabled = true;
       btn.textContent = '扫描中…';
+      /* 重扫是同步接口（一次请求等它扫完），但它已不占整库锁：
+         这期间可以并发轮询进度，别的地方（笔记、播放）也不会被冻住。 */
+      let stopped = false;
+      const tick = async () => {
+        if (stopped) return;
+        const st = await scanStatus();
+        if (stopped) return;
+        if (st && st.running) {
+          btn.textContent = st.total ? ('扫描中 ' + st.done + '/' + st.total) : '扫描中…';
+          setTimeout(tick, 500);
+        } else {
+          setTimeout(tick, 800);
+        }
+      };
+      setTimeout(tick, 300);
       try {
         const data = await api('music_rescan', {});
-        toast('扫描完成：' + data.tracks + ' 首，跳过 ' + data.skipped_dirs + ' 个目录');
+        /* 另一个窗口正在扫：这次没开工，别报「扫描完成：undefined 首」。 */
+        if (data.started === false) {
+          toast('已经有一次扫描在进行，稍等它跑完');
+        } else {
+          const extra = data.reused ? ('（复用 ' + data.reused + '，新增 ' + data.added + '）') : '';
+          toast('扫描完成：' + data.tracks + ' 首' + extra + '，跳过 ' + data.skipped_dirs + ' 个目录');
+        }
         loadTracks($('search').value);
+        loadDirs();
         if (state.current) loadDetail(state.current);
       } finally {
+        stopped = true;
         btn.disabled = false;
         btn.textContent = '重新扫描';
       }
@@ -1138,12 +1659,25 @@
     };
     $('dirInput').onkeydown = (e) => { if (e.key === 'Enter') $('dirAdd').click(); };
     $('onlineGo').onclick = searchOnline;
+    $('onlineMode').addEventListener('click', (e) => {
+      const btn = e.target.closest('.om-btn');
+      if (btn) setOnlineMode(btn.dataset.mode);
+    });
     $('onlineSearch').onkeydown = (e) => {
       if (e.key === 'Enter') { e.preventDefault(); searchOnline(); }
     };
     /* 清空搜索框就退回空态：那一框里重新摆出搜索记录 */
     $('onlineSearch').addEventListener('input', () => {
-      if ($('onlineSearch').value.trim() || !state.online.length) return;
+      if ($('onlineSearch').value.trim()) return;
+      if (state.onlineMode === 'playlist') {
+        if (!state.onlinePlaylists.length && !state.onlinePlaylist) return;
+        state.onlinePlaylists = [];
+        state.onlinePlaylist = null;
+        state.online = [];
+        renderOnline();
+        return;
+      }
+      if (!state.online.length) return;
       state.online = [];
       state.badOnline.clear();
       renderOnline();
@@ -1211,6 +1745,7 @@
   bind();
   initPlayer();
   renderOnline();
+  loadPinnedOnline();
   loadSettings();
   loadHistory();
   loadTracks('');

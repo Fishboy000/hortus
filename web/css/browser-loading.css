@@ -1,8 +1,10 @@
 /* 内置浏览器的加载页（--native 原生宿主）。
-   宿主在等第一份文档时把网页层压在应用页下面（app/platform/browser_loading.py），
-   这块绝对铺满 .browser-stage 顶上来——盖住 browser.css 里那张「没起原生宿主」的
-   降级占位。花与欢迎页同一份（js/components/flower.js），动效是 brandflower.css
-   的 .bf-load。从 browser.css 拆出来：那边加上这段就过了 400 行红线。
+   建块那半秒网页层还没铺上来，这块绝对铺满 .browser-stage 顶上来——盖住
+   browser.css 里那张「没起原生宿主」的降级占位；网页层一铺好就掀到最上面
+   盖住它（加载中的标签必须可见，压在应用页下面会被 Chromium 节流，见
+   app/platform/browser_loading.py）。花与欢迎页同一份（js/components/flower.js），
+   动效是 brandflower.css 的 .bf-load。从 browser.css 拆出来：那边加上这段就过了
+   400 行红线。
 
    形制跟图谱加载态（css/graph.css 的 .gv-bloom）对齐：46px 花 + 一行 12.5px 弱化
    小字、平铺底色、淡入。原来这里是 58px 花 + 两行（14px 标题 / 12px 站点名）+ 一层

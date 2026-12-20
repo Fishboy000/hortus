@@ -55,7 +55,8 @@ html::-webkit-scrollbar{display:none}
 
 /* 曲目行 */
 .row{display:flex;align-items:center;gap:12px;padding:8px 18px;min-height:48px;
-     border-bottom:1px solid var(--line)}
+     border-bottom:1px solid var(--line);
+     content-visibility:auto;contain-intrinsic-size:auto 48px}
 .row:last-child{border-bottom:none}
 .row:hover{background:var(--hover)}
 .row .no{width:24px;flex:none;font-family:var(--font-mono);font-size:12px;color:var(--faint);
@@ -116,6 +117,60 @@ html::-webkit-scrollbar{display:none}
 /* 点过、确认拿不到音频的那一行：灰掉划一道，别让人再点一次 */
 .online-row.online-bad .main .t{color:var(--faint);text-decoration:line-through}
 .online-row.online-bad .row-play{opacity:.35}
+
+/* 歌曲 / 歌单切换：一条细轨道，选中块反白（跟顶部 tabbar 一个口径） */
+.online-mode{display:inline-flex;gap:2px;padding:2px;margin-bottom:12px;
+             border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.om-btn{padding:4px 16px;border:none;border-radius:6px;background:transparent;
+        color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;
+        transition:color .16s,background .16s}
+.om-btn:hover{color:var(--text)}
+.om-btn.on{background:var(--panel);color:var(--text);font-weight:500;
+           box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* 歌单结果：封面 + 名称 + 曲目数/作者，点开看整单曲目 */
+.pl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));
+          gap:10px;padding:12px 16px}
+.pl-card{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);
+         border-radius:10px;background:var(--panel);cursor:pointer;
+         transition:border-color .16s,background .16s}
+.pl-card:hover{border-color:var(--accent);background:var(--hover)}
+.pl-card-cover{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;
+               background:var(--hover);display:grid;place-items:center;
+               color:var(--faint);font-size:17px}
+.pl-card-main{flex:1;min-width:0}
+.pl-card-name{font-size:13px;color:var(--text);overflow:hidden;
+              text-overflow:ellipsis;white-space:nowrap}
+.pl-card-meta{margin-top:2px;font-size:11.5px;color:var(--muted);overflow:hidden;
+              text-overflow:ellipsis;white-space:nowrap}
+/* 歌单详情头：返回 + 名字 + 曲目数 + 播放全部，滚动时钉在面板顶部 */
+.opl-head{display:flex;align-items:center;gap:10px;padding:10px 16px;
+          border-bottom:1px solid var(--line);background:var(--panel);
+          position:sticky;top:0;z-index:1}
+.opl-name{flex:1;min-width:0;font-size:13px;font-weight:500;overflow:hidden;
+          text-overflow:ellipsis;white-space:nowrap}
+.opl-count{flex:none;font-size:11.5px;color:var(--muted)}
+.opl-cache{flex:none;padding:2px 6px;border:1px solid var(--line);border-radius:999px;
+           font-size:10.5px;line-height:1.4;color:var(--muted);background:var(--hover)}
+.opl-back{flex:none}
+.opl-more{padding:4px 12px;font-size:12px}
+/* 星标按钮：口径照主应用收藏星（content.css .star-btn / 星标节点金色），点亮=金色实心星 */
+.pl-star{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;
+         border:1px solid var(--line);border-radius:7px;background:none;
+         color:var(--faint);font-size:15px;line-height:1;cursor:pointer;
+         transition:color .16s,border-color .16s,background .16s}
+.pl-star:hover{color:#e0a63c;border-color:#e0a63c}
+.pl-star.on{color:#e0a63c;border-color:#e0a63c;background:rgba(224,166,60,.12)}
+.pl-star:disabled{opacity:.55;cursor:default}
+.pl-star.pop{animation:plStarPop .52s cubic-bezier(.33,0,.25,1)}
+@keyframes plStarPop{0%{transform:scale(1)}28%{transform:scale(1.35)}52%{transform:scale(.93)}76%{transform:scale(1.07)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pl-star.pop{animation:none}}
+.otag{flex:none;font-size:10px;line-height:1;padding:3px 5px;border-radius:4px;
+      border:1px solid var(--line);background:var(--hover);color:var(--muted)}
+.pl-head .otag{font-size:11px;padding:4px 6px}
+.pl-item .star.on{color:#e0a63c}
+.pl-item .otag{margin-right:2px}
+.pl-card .pl-star{width:28px;height:28px;font-size:14px}
+.opl-head .pl-star{width:28px;height:28px;font-size:14px}
 
 /* 歌单两栏：左右等高，内容各自滚动（多了的歌不撑开页面） */
 .pl-layout{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:start}
@@ -310,3 +365,21 @@ body.player-active .toast{bottom:96px}
 .mset-select:focus{border-color:var(--accent)}
 .mset-tip{margin-top:8px;font-size:12px;color:var(--faint);line-height:1.6}
 .mset-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+/* ---- 2026-12-14：封面 / 不支持格式 / 歌单排序 / 分页 ---- */
+.mp-cover img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.mp-cover.has-art{background:none;font-size:0}
+
+/* wma / aiff 能扫进曲库但浏览器解不了：标出来，别让人反复点着试 */
+.row .bad-fmt{flex:none;font-size:10px;line-height:1;padding:3px 5px;border-radius:4px;
+color:var(--muted);border:1px solid var(--line);background:transparent}
+.track-row.is-unplayable .t{color:var(--faint)}
+
+/* 歌单内上/下移：平时收起来，悬停或键盘聚焦才出现 */
+.row-order{display:inline-flex;gap:2px;flex:none;opacity:0;transition:opacity .12s}
+.row:hover .row-order,.row:focus-within .row-order{opacity:1}
+.row-move{height:22px;min-width:22px;padding:0 4px;font-size:12px;line-height:1;color:var(--muted)}
+.row-move:disabled{opacity:.3;cursor:default}
+
+/* 分页尾巴：明确写清「已载入多少 / 共多少」 */
+.load-more{display:block;margin:10px auto 18px;padding:6px 14px;font-size:12px;color:var(--muted)}

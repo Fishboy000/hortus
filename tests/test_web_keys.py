@@ -26,6 +26,9 @@ def _run_app_keys(extra: str) -> dict:
         "globalThis.G = Garden;"
         "G.persist = { readJSON: function(){ return persistRead; },"
         "  set: function(){}, get: function(){}, readStr: function(){ return null; } };"
+        "globalThis.document = { activeElement: null,"
+        "  querySelector: function(){ return null; },"
+        "  querySelectorAll: function(){ return []; } };"
     )
     code = (setup
             + (root / "web/js/keys-map.js").read_text(encoding="utf-8")

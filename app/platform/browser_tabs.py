@@ -136,6 +136,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         self._levels: dict[int, str] = {}       # 隐藏标签的内存档位（见 browser_layout）
         self._sleep_jobs: dict[int, object] = {}  # 到点转省内存的定时器
         self._nav_jobs: dict[int, object] = {}  # 晚一拍还没发出去的导航
+        self._awake = None                     # 壁纸视频「谁在放」：标签 id 或 None
         self._seq = 0
         self._pushed = ""
         self._create = factory or self._build
@@ -285,6 +286,8 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
                                    " && window.Garden.browserhistory.onHostGone();")
         if self.loading.done(tid):
             self.reveal()
+        # 首帧到了：新文档的壁纸默认不播，这里按当前可见性重新通知一遍
+        self.media_reset()
 
     def reveal(self) -> None:
         """加载态变了要重铺一次；但浏览器标签没亮着时绝不能铺——那就是「加载完的网页
@@ -328,6 +331,8 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         self._cancel_nav(tab.id)         # 还没发出去的那次导航跟着标签一起作废
         self._cancel_sleep(tab.id)       # 待睡的那块先撤表，别对着拆掉的句柄降档
         self._levels.pop(tab.id, None)
+        if self._awake == tab.id:
+            self._awake = None       # 拆掉的那块别再被当成「正在放壁纸」
         index = self.tabs.index(tab)
         self.tabs.remove(tab)
         tab.holder.place_forget()

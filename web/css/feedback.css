@@ -59,11 +59,11 @@
   white-space: nowrap;
 }
 
-#toast .toast-act:hover {
+@media (hover: hover) and (pointer: fine) { #toast .toast-act:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
-}
+} }
 #toast .toast-act:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 /* 烧线：SVG 描边沿按钮外圈顺时针收完，不再铺整条气泡底边。 */

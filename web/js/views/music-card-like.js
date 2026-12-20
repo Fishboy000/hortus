@@ -54,7 +54,8 @@ function cancel(st) {
 }
 
 /* 收藏的唯一写入口：改状态，卡片正放着这首就把红心重画。
-   右键菜单「收藏歌曲」也走这里，两处不会画出两个状态。 */
+   右键菜单「收藏歌曲」也走这里，两处不会画出两个状态。
+   在线曲目（online_wy_…）现在也能收藏：后端在「收藏」歌单里存它的在线 id 与元数据快照。 */
 function set(id, liked, st) {
   const on = fav().set(id, liked);
   const track = P() && P().track();

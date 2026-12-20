@@ -39,10 +39,10 @@
   background: var(--mcard-scroll);
   background-clip: padding-box;
 }
-.mcard-q-list::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { .mcard-q-list::-webkit-scrollbar-thumb:hover {
   background: var(--mcard-scroll-hover);
   background-clip: padding-box;
-}
+} }
 .mcard-q-row {
   display: flex;
   align-items: center;
@@ -58,7 +58,7 @@
   cursor: pointer;
   transition: background .14s, color .14s;
 }
-.mcard-q-row:hover { background: var(--mcard-hover-soft); color: var(--mcard-fg); }
+@media (hover: hover) and (pointer: fine) { .mcard-q-row:hover { background: var(--mcard-hover-soft); color: var(--mcard-fg); } }
 .mcard-q-row.on { color: var(--mcard-accent); }
 .mcard-q-no {
   flex: none;

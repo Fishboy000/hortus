@@ -12,6 +12,8 @@ const shell = G.shell;
    而不是某一次调用的回调，所以这些路径不用各自补一次动画，也不会出现
    「换了 tab 高亮块留在原地」。 */
 function switchTab(tab) {
+  const active = document.querySelector('.tab.active');     // 切走前记下来源：图谱靠它判要不要自动聚焦当前节点
+  const from = active ? active.dataset.tab : '';
   document.querySelectorAll('.tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.tab === tab);
   });
@@ -19,17 +21,19 @@ function switchTab(tab) {
     v.style.display = v.id === `view-${tab}` ? '' : 'none';
   });
   G.hovercard.hide();
-  shell.dom.gsearchDd.style.display = 'none';
-  syncGraphView(tab);
+  syncGraphView(tab, from);
+  // 列表不随切 tab 收起：搜完切去别的页面仍能直接点（点一条时按「那一刻」的场景跳转）。
+  // 这里只让 gssearch 按新场景把徽标重画一遍（图谱补「未显示」、笔记页去掉）。
+  if (G.gssearch && G.gssearch.refresh) G.gssearch.refresh();
 }
 
 /* 顶栏「知识图谱」tab 与轨道按钮走同一条路：切到 graph 就开图，切走就关图。
    不开图的话 #view-graph 只有骨架没有画布，点了会看见空白页。 */
-function syncGraphView(tab) {
+function syncGraphView(tab, from) {
   if (!G.graphview) return;
   if (tab === 'graph') {
     setBackGraphVisible(false);          // 已经回到图谱了，返回按钮收起来
-    G.graphview.open();
+    G.graphview.open(from);              // from 给自动聚焦判来源（只有从笔记编辑切来才聚焦当前节点）
     return;
   }
   if (G.graphview.isOpen()) G.graphview.close();
@@ -46,7 +50,7 @@ function openGraphFromNote() {
     G.ui.toast('图谱功能还没加载');
     return;
   }
-  G.graphview.open();          // open() 内部会置顶栏 tab 为「知识图谱」并收起本按钮
+  G.graphview.open();          // 不带 from = 从笔记/白板回来（会聚焦当前节点）；内部会置顶栏 tab 并收起本按钮
 }
 
 /* 顶栏 tab 顺序循环（快捷键 Ctrl+Tab）：定位到下一个 tab 按钮再点它，

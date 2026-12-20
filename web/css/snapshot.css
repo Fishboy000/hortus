@@ -54,10 +54,10 @@
   cursor: pointer;
 }
 
-.snap .btn:hover {
+@media (hover: hover) and (pointer: fine) { .snap .btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .snap-x {
   height: 28px;
@@ -71,9 +71,9 @@
   cursor: pointer;
 }
 
-.snap-x:hover {
+@media (hover: hover) and (pointer: fine) { .snap-x:hover {
   color: var(--text);
-}
+} }
 
 .snap-body {
   flex: 1;
@@ -116,9 +116,9 @@
   cursor: pointer;
 }
 
-.snap-row:hover {
+@media (hover: hover) and (pointer: fine) { .snap-row:hover {
   background: var(--hover);
-}
+} }
 
 .snap-row.on {
   background: var(--accent-soft);

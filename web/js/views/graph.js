@@ -13,7 +13,7 @@ window.Garden = window.Garden || {};
 const { api } = G.api;
 const { toast } = G.ui;
 
-const DOM_IDS = { search: 'gvSearch', searchDd: 'gvSearchDd', fitBtn: 'gvFit', legendBtn: 'gvLegend',
+const DOM_IDS = { fitBtn: 'gvFit', legendBtn: 'gvLegend',
   starBtn: 'gvStar', closeBtn: 'gvClose', count: 'gvCount', notice: 'gvNotice' };
 
 /* 「只看这一圈」开关要动画面，画布那几步留在本文件（graphfocus 只记状态与浮标） */
@@ -84,7 +84,7 @@ function loadD3() {
   return d3pending;
 }
 
-async function open() {
+async function open(from) {
   cacheDom();
   wire();
   if (opened) return;                    // 顶栏 tab 与 rail 都可能触发，只画一次
@@ -101,13 +101,13 @@ async function open() {
     return;
   }
   if (!opened) return;                   // d3 还在路上时用户已经切走
-  // 数据没变就直接复用上次的画布：不请求、不重排，视口与节点位置原样保留。
-  // 窗口大小变过（关闭期间 resize 被跳过）才重新适配一次。
+  // 数据没变就直接复用上次的画布：不请求、不重排、视口与节点位置原样保留；窗口大小变过才重新适配一次。
   if (loaded && !stale) {
     if (G.graphrender.resize(measure())) G.graphrender.fit();
+    G.graphentry.enter(from);              // 从笔记切来：聚焦当前节点（components/graphentry.js）
     return;
   }
-  await reload();
+  if (await reload(G.graphentry.pre(from))) G.graphentry.enter(from);
 }
 
 function close() {
@@ -133,7 +133,7 @@ function isOpen() {
   return opened;
 }
 
-async function reload() {
+async function reload(pre) {
   // 首开时 app.js 才刚 await persist.load()，模块顶层那次 readDepth 只读到 localStorage；
   // 这里重读一次，把后端 ui_state 里的档位捞回来（改档只走 redraw，不会被这行冲掉）
   show.depth = readDepth();
@@ -149,6 +149,7 @@ async function reload() {
   if (!data || !data.stats || !data.stats.generated_at) return false;
   raw.nodes = data.nodes || [];
   raw.links = data.links || [];
+  if (pre) pre(raw, show);              // 重拉前预展开当前节点的沿途祖先，首遍渲染就带上它
   apply();
   loaded = true;
   stale = false;
@@ -158,7 +159,7 @@ async function reload() {
 /* 节点或正文改过：只标脏，等下次进入图谱再拉，不在后台重排。 */
 function invalidate() {
   stale = true;
-  G.graphsearch.reset();                 // 库变了：搜索的命中缓存一并作废
+  if (G.gssearch && G.gssearch.reset) G.gssearch.reset();   // 库变了：共享搜索的命中缓存一并作废
 }
 
 /* keep=true 是增量重绘（点展开/收起徽标）：graphrender 会保住当前缩放与平移，
@@ -232,9 +233,7 @@ function wire() {
   G.store.subscribe(() => G.graphpanel.syncStore());
   // 右键菜单：绑在画布容器上（SVG 每次重画都会换，容器不换），菜单内容交给 ctxmenu-graph
   G.ctxmenu.bind(dom.canvas, (event) => G.ctxmenuGraph.build(event));
-  // 搜索只出目标列表，点一条才定位（取数 / 画列表在 components/graphsearch.js）
-  G.graphsearch.init({ input: dom.search, dd: dom.searchDd, deps: searchDeps() });
-  dom.search.addEventListener('input', () => G.graphsearch.onInput(dom.search.value));
+  // 搜索框共用顶栏 #gsearch（components/gssearch.js）：点在哪个场景就走哪个场景的跳转
   dom.closeBtn.addEventListener('click', () => close());
   // 「只看这一圈」的状态机在 components/graphfocus.js，画布那几步由 FOCUS_HOOKS 注入；
   // 浮标与点击绑定也归它自己（module 顶部就能拿到 #gvFocusBack，不必在这里多插一手）
@@ -333,20 +332,9 @@ function blankClick() {
   clearHighlight();
 }
 
-/* ---------------- 搜索：只给三样真东西 ---------------- */
-/* 词怎么取、列表怎么画在 components/graphsearch.js；这里交出「当前加载的节点、
-   当前画布上的可见集、点了去哪」——不把画布状态复制到那边去。 */
-function searchDeps() {
-  return {
-    nodes: () => nodes,
-    visible: () => visSet,
-    search: (q, limit) => api.search(q, limit),
-    pick: pickHit,
-    clear: clearHighlight,
-    onList: (items) => G.graphhud.hits(items),
-  };
-}
-
+/* ---------------- 搜索：只给定位动作 ---------------- */
+/* 取数、列表、点击分派都在 components/gssearch.js（笔记页与图谱共用一个搜索框）；
+   这里只交出图谱侧的落点：点中一条命中怎么高亮 / 展开 / 飞行。 */
 /* 一条命中的落点：画布上有 → 高亮 + 飞过去 + 开面板（搜索是明确「找它」，仍自动开）；
    画布上没有 → 试就地展开沿途祖先，仍不可见（或密集模式拦下）就送去笔记并说明原因。 */
 function pickHit(item) {
@@ -388,12 +376,14 @@ async function toggleStarMode() {
 }
 
 /* nodeOf 给右键菜单用：dataset 取到的是字符串，真节点 id 是数字，两头都认 */
-G.graphview = { open, close, isOpen, invalidate, fit: () => G.graphrender.fit(), reload,
+G.graphview = { open, close, isOpen, invalidate, pickHit, fit: () => G.graphrender.fit(), reload,
   apply: (keep) => apply(keep), clear: clearHighlight,
   focusMode: () => G.graphfocus.on(),
   setFocusMode: (on) => G.graphfocus.set(on),
   enterFocus: (id) => G.graphfocus.enter(id),
   exitFocus: () => G.graphfocus.exit(),
   openBoard,
-  nodeOf: (id) => byId.get(id) || byId.get(Number(id)) || null };
+  nodeOf: (id) => byId.get(id) || byId.get(Number(id)) || null,
+  isShown: (id) => visSet.has(id) || visSet.has(Number(id)),
+  allNodes: () => nodes };
 })(window.Garden);

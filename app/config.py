@@ -7,21 +7,10 @@
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
-
-def _app_root() -> Path:
-    """可写根：源码模式是仓库根；PyInstaller 模式是 exe 所在目录。"""
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent.parent
-
-
-APP_ROOT = _app_root()                                  # 源码/资源根：源码模式为 garden_v2/
+APP_ROOT = Path(__file__).resolve().parent.parent      # 源码/资源根：garden_v2/
 ROOT = Path(os.environ.get("GARDEN_HOME") or APP_ROOT)  # 可写根：data / logs / backups
-RESOURCE_ROOT = (Path(getattr(sys, "_MEIPASS", ROOT))
-                 if getattr(sys, "frozen", False) else APP_ROOT)  # 只读资源根（web）
 
 
 def env_path(name: str, default: str) -> Path:
@@ -31,16 +20,9 @@ def env_path(name: str, default: str) -> Path:
 
 
 DATA_DIR = env_path("GARDEN_DATA_DIR", str(ROOT / "data"))
-
-
-def _default_legacy_data() -> Path:
-    """源码模式仍找相邻旧库；便携包不把作者本机的目录结构带进去。"""
-    if getattr(sys, "frozen", False):
-        return ROOT.parent / "digital_garden" / "data"
-    return DATA_DIR.parent.parent / "digital_garden" / "data"
-
-
-LEGACY_DATA_DIR = env_path("GARDEN_LEGACY_DATA_DIR", str(_default_legacy_data()))
+LEGACY_DATA_DIR = env_path(
+    "GARDEN_LEGACY_DATA_DIR", str(APP_ROOT.parent / "digital_garden" / "data")
+)
 ATTACHMENTS_DIR = env_path(
     "GARDEN_ATTACHMENTS_DIR", str(LEGACY_DATA_DIR / "attachments")
 )
@@ -50,7 +32,9 @@ if (not os.environ.get("GARDEN_ATTACHMENTS_DIR")
         and not os.environ.get("GARDEN_LEGACY_DATA_DIR")
         and not ATTACHMENTS_DIR.is_dir()):
     ATTACHMENTS_DIR = DATA_DIR / "attachments"
-WEB_DIR = RESOURCE_ROOT / "web"
+# 前端静态目录。安卓嵌入版把 web/ 解压到可执行目录后经 GARDEN_WEB_DIR 指过来；
+# 桌面默认仍是仓库内 web/。
+WEB_DIR = env_path("GARDEN_WEB_DIR", str(APP_ROOT / "web"))
 LOG_DIR = ROOT / "logs"
 # 右键导出的初始落点：系统「选择导出位置」从这个目录开始；
 # 这是用户导出的副本，不是库数据，单独目录且不进 git（.gitignore 已列 /exports/）。
@@ -283,6 +267,18 @@ CONFIG: dict = {
     "ai_plan_keep_days": 7,            # 计划与撤销快照的保留天数
     "ai_scope_max_ids": 200,           # 自定义范围最多选几个根
     "ai_job_keep": 30,                 # 内存里保留多少个任务
+    # ---- 外部 agent 入口（/agent/*，见 docs/04-模块手册/外部agent接口.md）----
+    # 口令文件落在 data/ 下：首次调用自动生成，删掉它等于吊销，下次调用自动重建。
+    # /api 的边界只有「回环 + 同站」，挡的是浏览器；给本机脚本用的写入口必须认口令，
+    # 否则等于把写库权限开放给整台机器。
+    "agent_enabled": True,
+    "agent_token_json": "agent_token.json",
+    # 外部 agent 写操作流水（旁路状态，不进备份）；管理器「最近写入/删除」读这里
+    "agent_audit_jsonl": "agent_audit.jsonl",
+    "agent_max_body_bytes": 8 * 1024 * 1024,   # 请求体上限：附件走路径不走字节，只收 JSON
+    "agent_note_max_title": 200,               # 与快捷记录同口径，撞上明确报错、不静默截断
+    "agent_note_max_body": 200_000,
+    "agent_tag_max_count": 20,                 # 单次写入最多带几个标签
     # ---- 随机漫游 ----
     # 最近漫游过多少篇内不重复。旧软件是 10，保持一致（用户的使用习惯不因重构而变）。
     # 候选池比这个数还小时，排除量会自动收窄到「至少留 1 篇」，不会出现无候选。

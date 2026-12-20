@@ -19,6 +19,7 @@ from contextlib import nullcontext
 from typing import NamedTuple
 
 from app.api.calls.ai import AiCalls
+from app.api.calls.agent import AgentCalls
 from app.api.calls.content import ContentCalls
 from app.api.calls.data import DataCalls
 from app.api.calls.export import ExportCalls
@@ -31,7 +32,9 @@ except ImportError:
         pass
 from app.api.calls.pet_chat import PetChatCalls
 from app.api.calls.system import SystemCalls
+from app.api.calls.sync import SyncCalls
 from app.api.handlers.ai import AiApi
+from app.api.handlers.ingest import IngestApi
 from app.api.handlers.pet_chat import PetChatApi
 from app.api.handlers.attachments import AttachmentsApi
 from app.api.handlers.media_compress import MediaCompressApi
@@ -54,17 +57,21 @@ from app.api.handlers.search import SearchApi, TagsApi
 from app.api.handlers.settings import SettingsApi
 from app.api.handlers.stats import StatsApi
 from app.api.handlers.startpage import StartPageApi
+from app.api.handlers.sync import SyncApi
 from app.api.handlers.trash import TrashApi
 from app.api.handlers.uistate import UiStateApi
 from app.api.handlers.wander import WanderApi
-from app.config import CONFIG
+from app.config import CONFIG, data_path
+from app.data.agent_audit import AgentAudit
 from app.events import subscribe
+from app.services.agent_scope import AgentScope
+from app.services.ingest_service import IngestGuards, IngestService
 
 logger = logging.getLogger(__name__)
 
-PUSH_EVENTS = ("node:created", "node:updated", "node:deleted", "tree:reloaded",
+PUSH_EVENTS = ("node:created", "node:updated", "node:deleted", "tree:reloaded", "sync:applied",
                "trash:changed", "attachments:changed", "encryption:changed",
-               "references:changed")
+               "references:changed", "agent:changed")
 _window = None
 _control = None                                  # WinControl，仅 pywebview 壳模式有值
 
@@ -98,6 +105,7 @@ class Handlers(NamedTuple):
     music: MusicApi
     export: ExportApi
     balance: object = None                  # 余额查询（AiBalance），补装时为 None
+    sync: object = None                     # 手机 ↔ 电脑互联同步
 
 
 class Services(NamedTuple):
@@ -140,21 +148,48 @@ class Services(NamedTuple):
     folder_picker: object
     balance: object = None                  # AiBalance（桌宠报余额用）
     music_online: object = None             # 在线音源未装时为 None
+    sync: object = None                     # 手机 ↔ 电脑互联同步
 
 
 class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCalls,
-          PetChatCalls, MoveUndoCalls, MusicCalls):
+          PetChatCalls, MoveUndoCalls, MusicCalls, AgentCalls, SyncCalls):
     """pywebview 的 js_api 对象。每个方法都返回统一的 {ok, data} 信封。"""
 
-    def __init__(self, handlers: Handlers, lock=None):
+    # 外部公开名 → 带范围校验的专用方法。不能直接把 `nodes_get` 改成范围版：
+    # 页面自己也要读全库，`/api` 与 `/agent` 必须共用方法表但不能共用权限语义。
+    AGENT_CALLS = {
+        "agent_ping": "agent_ping",
+        "agent_tree": "agent_tree",
+        "nodes_get": "agent_nodes_get",
+        "attachments_of": "agent_attachments_of",
+        "trash_list": "agent_trash_list",
+        "notes_upsert": "notes_upsert",
+        "notes_attach": "notes_attach",
+        "notes_delete": "notes_delete",
+        "notes_detach": "notes_detach",
+    }
+    # 这些方法只能从 `/agent/*` 进：`Api` 继承 `AgentCalls` 后，`/api/notes_upsert`
+    # 本来也能直接命中，等于绕开口令与范围；`/api` 只保留管理器的四件套。
+    # 注意：nodes_get / attachments_of / trash_list 同时是页面自己的读接口，
+    # 不能按「公开名」一刀切封掉，否则前端读正文、附件、回收站全部变成
+    # NO_SUCH_API（2026-12-15 草稿箱正文被锁事故）。只封真正只给 Agent 的方法。
+    AGENT_ONLY = frozenset({
+        "agent_ping", "agent_tree", "agent_nodes_get",
+        "agent_attachments_of", "agent_trash_list",
+        "notes_upsert", "notes_attach", "notes_delete", "notes_detach",
+    })
+
+    def __init__(self, handlers: Handlers, lock=None, agent_token=None):
         # 整库写锁（GardenStore.lock）：一次 API 调用内的「校验 → next_id → 写入」
         # 必须原子。不传时保持旧行为（单测 / 纯读装配）。
         self._lock = lock
+        self._agent_token = agent_token
         self._ai = handlers.ai
         if self._ai is not None:                 # 纯读测试可能只装配部分 handler
             self._ai.balance_svc = handlers.balance  # 余额旁路（AiBalance），4 参数钩子装不下
         self._petchat = handlers.pet_chat
         self._nodes = handlers.nodes
+        self._ingest = getattr(handlers.nodes, "agent", None)
         self._search = handlers.search
         self._tags = handlers.tags
         self._trash = handlers.trash
@@ -176,6 +211,7 @@ class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCal
         self._media = handlers.media_compress
         self._music = handlers.music
         self._export = handlers.export
+        self._sync = handlers.sync
 
     # ---------------- 传输入口 ----------------
     def invoke(self, name: str, params: dict | None = None) -> dict:
@@ -189,20 +225,42 @@ class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCal
         # getattr：少数测试用 object.__new__(Api) 只挂一个 handler 验分派，
         # 不经过构造函数，没有 _lock。
         # 选目录 / 打开导出目录不读库：文件夹对话框可能停很久，不能占着整库锁。
-        if name in ("export_pick_dir", "export_open_dir", "music_pick_dir"):
+        # 音乐重扫同理但更狠：2 万首要扫一分钟，抱着整库锁等于把笔记保存一起冻住；
+        # 它自己的并发由 MusicService._scan_lock 与 MusicStore 的事务锁负责。
+        if name in ("export_pick_dir", "export_open_dir", "music_pick_dir",
+                    "music_rescan", "music_scan_status",
+                    "sync_status", "sync_enable", "sync_new_code", "sync_pull", "sync_auto"):
+            # 同步要发局域网请求/等对端响应，不能抱着整库锁：锁由 SyncService 内部
+            # 的 _pull_lock / _apply_lock 与短临界区的 store.lock 自己管，否则一次同
+            # 步会把手机/电脑上的正文保存全部堵到前端超时（表现为保存失败后又落盘）。
             return self._dispatch(name, params)
         with (getattr(self, "_lock", None) or nullcontext()):
             return self._dispatch(name, params)
 
-    def _dispatch(self, name: str, params: dict | None) -> dict:
+    def _dispatch(self, name: str, params: dict | None, allow_agent: bool = False) -> dict:
         if not CONFIG.get("music_enabled", True) and name.startswith("music_"):
             return _no_such_api(name)
         if not name.isidentifier() or name.startswith("_"):
+            return _no_such_api(name)
+        if not allow_agent and name in self.AGENT_ONLY:
             return _no_such_api(name)
         fn = getattr(self, name, None)
         if not callable(fn):
             return _no_such_api(name)
         return fn(params or {})
+
+    def invoke_agent(self, name: str, params: dict | None = None) -> dict:
+        """`/agent/*` 专用分派：白名单公开名 → 带 AgentScope 的 `agent_*` 方法。
+
+        与 `invoke` 共用整库锁，但方法名不同：`nodes_get` 在 `/api` 仍是全库读，
+        在 `/agent` 必须落到 `agent_nodes_get` 先查范围。白名单本身仍由
+        `http_agent.ALLOWED` 把关，这里再兜一层，防止有人绕过 HTTP 直调。
+        """
+        target = self.AGENT_CALLS.get(name)
+        if target is None:
+            return _no_such_api(name)
+        with (getattr(self, "_lock", None) or nullcontext()):
+            return self._dispatch(target, params, allow_agent=True)
 
     @staticmethod
     def _win(action) -> dict:
@@ -221,9 +279,9 @@ def _no_window() -> dict:
                                    "message": "当前不在独立窗口模式，没有可控制的窗口"}}
 
 
-def build_api(services: Services, snippet_len: int = 80, lock=None) -> Api:
+def build_api(services: Services, snippet_len: int = 80, lock=None, agent_token=None) -> Api:
     return Api(handlers=Handlers(
-        nodes=NodesApi(services.node, services.node_batch, services.move_undo),
+        nodes=_nodes_api(services),
         search=SearchApi(services.search, snippet_len),
         tags=TagsApi(services.tag),
         trash=TrashApi(services.trash, services.attachments_trash),
@@ -236,10 +294,8 @@ def build_api(services: Services, snippet_len: int = 80, lock=None) -> Api:
         auth=AuthApi(services.auth),
         settings=SettingsApi(services.settings),
         uistate=UiStateApi(services.uistate),
-        backup=BackupApi(services.backup),
-        history=HistoryApi(services.history),
-        move_undo=MoveUndoApi(services.move_undo),
-        wander=WanderApi(services.wander),
+        backup=BackupApi(services.backup), history=HistoryApi(services.history),
+        move_undo=MoveUndoApi(services.move_undo), wander=WanderApi(services.wander),
         encryption=EncryptionApi(services.encryption), quicknote=QuickNoteApi(services.quicknote),
         ai=AiApi(services.ai, services.gardener, services.garden_runner),
         pet_chat=PetChatApi(services.pet_chat), startpage=StartPageApi(services.startpage),
@@ -250,7 +306,19 @@ def build_api(services: Services, snippet_len: int = 80, lock=None) -> Api:
         if MusicApi and CONFIG.get("music_enabled", True) else None,
         export=ExportApi(services.export, services.folder_picker),
         balance=services.balance,
-    ), lock=lock)
+        sync=SyncApi(services.sync) if services.sync else None,
+    ), lock=lock, agent_token=agent_token)
+
+
+def _nodes_api(services: Services) -> NodesApi:
+    """节点域入口 + 外部 agent 入口。挂载而不是加构造参数：NodesApi 已是 3 参数。"""
+    api = NodesApi(services.node, services.node_batch, services.move_undo)
+    scope = AgentScope(services.settings, services.node)
+    audit = AgentAudit(data_path("agent_audit_jsonl"))
+    api.agent = IngestApi(IngestService(
+        services.node, services.attachments_ops, services.attachments,
+        guards=IngestGuards(scope=scope, trash=services.trash, audit=audit)))
+    return api
 
 
 def _media_api(services: Services) -> MediaCompressApi:

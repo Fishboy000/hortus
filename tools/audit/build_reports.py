@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """把 5 份体检脚本的 JSON 结果渲染成 reports/ 下 5 份 .md 报告。
 
-唯一会写盘的地方：reports/*.md（新增，不覆盖、不改其它任何文件）。
+唯一会写盘的地方：garden_v2/reports/*.md（新增，不覆盖、不改其它任何文件）。
 """
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def head(title: str, script: str, extra: str = "") -> str:
         f"# {title}\n\n"
         f"> 生成时间：{NOW}　|　**只读体检**：未修改 / 移动 / 删除任何项目文件，未写 `data/`\n"
         f"> 生成脚本：`{script}`\n"
-        f"> 数据源：`data/garden.json`（{HY['nodes']} 节点）、"
-        f"`data/node_contents.json`（{HY['contents_records']} 键，"
+        f"> 数据源：`garden_v2/data/garden.json`（{HY['nodes']} 节点）、"
+        f"`garden_v2/data/node_contents.json`（{HY['contents_records']} 键，"
         f"其中 {HY['contents_mapped_to_nodes']} 个是节点正文，"
         f"另 1 个非节点键 `{HY['content_keys_non_numeric'][0]}`）\n"
         + (extra + "\n" if extra else "")
@@ -157,7 +157,7 @@ def build_md_render() -> int:
     lines += ["",
               f"合计 **{n_outside}** 条。其余 "
               f"{t['total_images'] - n_outside} 条图片引用均落在 "
-              "旧版附件目录内"
+              "`C:\\数字花园\\digital_garden\\data\\attachments` 内"
               "（解析明细见 `attachments.md`）。",
               ""]
 
@@ -193,7 +193,7 @@ def build_md_render() -> int:
               "被当正文渲染，源码里的 `![图片名](本地绝对路径)` 之类被当成真图片 | "
               "`docs_with_code` 名单里没有 462；`attachments.json` 中 462 有 2 条 "
               "`仅文件名` 写法且 `file_for` = missing |",
-              f"| 767 | 示例文档 | 正文里的 4 条附件示例"
+              f"| 767 | 18 笔记怎么管 | 正文里的 4 条附件示例"
               "（`attachment://att_xxxxxxxxxxxx` ×2、`attachment://att_9169d0f9f3b4`、"
               "`attachment://att_54cf2d6cb71d`、`attachments/节点路径/图片名.jpg`）"
               "都写在围栏内，渲染器正确地**没有**解析成图片 | "

@@ -4,7 +4,7 @@
    与 wallpaper.js 里那条「壁纸变了就重画」是两回事。混在一起时文件 700 行，
    改一个删除按钮要跨半个文件读上下文。
 
-   init(ctx)：{ state, els, save, hint, upload, applySelected, reduced }
+   init(ctx)：{ state, els, save, hint, applySelected, reduced }
    状态是同一个对象（引用传进来），本模块直接改 state.backgrounds / state.selected，
    wallpaper.js 那边读到的就是最新值 —— 不为「纯函数」再造一份镜像，那是另一种漂。 */
 
@@ -15,7 +15,6 @@
   var els = null;
   var save = null;
   var hint = null;
-  var upload = null;
   var applySelected = null;
   var reduced = null;
   var thumb = null;        /* DGStart.wallpaperThumb，视频行封面 */
@@ -26,7 +25,6 @@
     els = ctx.els;
     save = ctx.save;
     hint = ctx.hint;
-    upload = ctx.upload;
     applySelected = ctx.applySelected;
     reduced = ctx.reduced;
     thumb = window.DGStart.wallpaperThumb || null;
@@ -240,6 +238,23 @@
 
   /* ---------------- 增 / 删 / 排 ---------------- */
 
+  /* 上传与转码进度在 wallpaper-upload.js；这里只负责逐项排队、并入列表并保存。 */
+  function mergeAdded(added, failed) {
+    if (!added.length) {
+      hint(failed.length ? failed[0].message : '上传失败');
+      return null;
+    }
+    state.backgrounds = state.backgrounds.concat(added);
+    state.selected = state.backgrounds.length - 1;
+    return save({ backgrounds: state.backgrounds }, '已添加 ' + added.length + ' 个背景')
+      .then(function () {
+        if (failed.length) {
+          hint('已添加 ' + added.length + ' 个背景，'
+            + failed.length + ' 个上传失败：' + failed[0].name);
+        }
+      });
+  }
+
   function add(files) {
     if (!files || !files.length || busy) return;
     if (state.backgrounds.length + files.length > 30) {
@@ -248,44 +263,35 @@
     }
     busy = true;
     sync();
-    hint('上传中…');
+    var mod = window.DGStart.wallpaperUpload;
+    var tasks = Array.prototype.slice.call(files).map(function (file) { return mod.task(file); });
+    var anyVideo = tasks.some(function (t) { return t.video; });
+    hint(anyVideo ? '上传中，视频会自动转成 1080p…' : '上传中…');
     var added = [];
     var failed = [];
     var chain = Promise.resolve();
-    Array.prototype.forEach.call(files, function (file) {
+    tasks.forEach(function (t, idx) {
       chain = chain.then(function () {
-        return upload(file).then(function (data) {
+        if (tasks.length > 1) hint('正在处理 ' + (idx + 1) + '/' + tasks.length + '：' + t.name);
+        return t.run().then(function (data) {
+          t.finish();
           added.push({
-            id: data.file,
-            file: data.file,
-            kind: data.kind,
-            name: file.name,
-            dim: state.wallpaper.dim,
-            blur: state.wallpaper.blur,
-            ink: state.wallpaper.ink
+            id: data.file, file: data.file, kind: data.kind, name: t.name,
+            dim: state.wallpaper.dim, blur: state.wallpaper.blur, ink: state.wallpaper.ink
           });
         }).catch(function (err) {
-          failed.push({ name: file.name, message: err.message || '上传失败' });
+          var message = (err && err.message) || '上传失败';
+          t.fail(message);
+          failed.push({ name: t.name, message: message });
         });
       });
     });
     chain.then(function () {
-      if (!added.length) {
-        hint(failed.length ? failed[0].message : '上传失败');
-        return;
-      }
-      state.backgrounds = state.backgrounds.concat(added);
-      state.selected = state.backgrounds.length - 1;
-      return save({ backgrounds: state.backgrounds },
-        '已添加 ' + added.length + ' 个背景').then(function () {
-          if (failed.length) {
-            hint('已添加 ' + added.length + ' 个背景，'
-              + failed.length + ' 个上传失败：' + failed[0].name);
-          }
-        });
+      return mergeAdded(added, failed);
     }).catch(function (err) {
       hint(err.message || '上传失败');
     }).then(function () {
+      tasks.forEach(function (t) { t.remove(); });
       busy = false;
       sync();
     });

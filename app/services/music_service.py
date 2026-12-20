@@ -10,14 +10,14 @@ import logging
 import uuid
 from pathlib import Path
 
+from app.core.music_online import clean_online_meta, pinned_id_of, pinned_summary
 from app.core.music_rules import (FAVORITE_ID, MAX_NAME, clean_playlist,
-                                  clean_track, favorite_playlist,
-                                  folder_options, folder_track_ids,
-                                  remap_refs, rename_rel, sort_tracks,
-                                  stable_id)
+                                  favorite_playlist, folder_options,
+                                  folder_track_ids, sort_tracks)
 from app.data import music_history, music_settings
-from app.data.music_scan import scan_dirs
 from app.errors import AppError, NOT_FOUND, invalid_arg
+from app.data.music_files import MusicFiles
+from app.data.music_rescan import MusicScanRunner
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,15 @@ def _dir_exists(raw: str) -> bool:
         return False
 
 
+def _pinned_track(row: dict) -> dict:
+    """快照曲目 → 播放器 / 管理页共用的行：id 与 online_id 同值，带 online 走在线流。"""
+    oid = row.get("online_id") or ""
+    return {"id": oid, "online_id": oid, "title": row.get("title") or "",
+            "artist": row.get("artist") or "", "album": row.get("album") or "",
+            "duration": row.get("duration") or 0, "fee": row.get("fee") or 0,
+            "online": True}
+
+
 class MusicService:
     # 装配时注入：在线 id → 上游直链。None 时只有本地曲目，/music/<id> 不识别在线 id。
     online_resolver = None
@@ -38,6 +47,13 @@ class MusicService:
         self.store = store
         self._read_config = read_config          # () -> dict，注入而非反向依赖
         self.reveal = reveal                     # platform.reveal(path) -> bool
+        # 碰文件与扫描各成一体：本类只留曲库 / 歌单 / 收藏的业务编排。
+        # reveal 走一层转发：测试与装配层会在构造后替换 self.reveal，绑死实例就换不动了。
+        self._files = MusicFiles(store, self._reveal_hook)
+        self._scanner = MusicScanRunner(store)
+
+    def _reveal_hook(self, path) -> bool:
+        return bool(self.reveal(path)) if self.reveal else False
 
     # ---------------- 目录 ----------------
     def dirs(self) -> dict:
@@ -55,22 +71,22 @@ class MusicService:
             path = Path(raw).expanduser()
         except (OSError, ValueError, RuntimeError) as exc:
             raise invalid_arg("目录路径无法识别，请换成完整路径") from exc
-        data = self.store.read()
         normalized = str(path)
-        if normalized not in data["dirs"]:
-            data["dirs"].append(normalized)
-            self.store.write(data)
-        return {"dirs": data["dirs"], "added": normalized,
+        with self.store.transaction() as data:
+            if normalized not in data["dirs"]:
+                data["dirs"].append(normalized)
+            dirs = list(data["dirs"])
+        return {"dirs": dirs, "added": normalized,
                 "exists": _dir_exists(normalized)}
 
     def remove_dir(self, params: dict) -> dict:
         raw = str(params.get("path") or "")
-        data = self.store.read()
-        data["dirs"] = [d for d in data["dirs"] if d != raw]
-        # 该目录下的曲目一并从曲库摘掉；歌单里的引用留着，重扫回来能复活。
-        data["tracks"] = [t for t in data["tracks"] if t.get("dir") != raw]
-        self.store.write(data)
-        return {"dirs": data["dirs"], "tracks": len(data["tracks"])}
+        with self.store.transaction() as data:
+            data["dirs"] = [d for d in data["dirs"] if d != raw]
+            # 该目录下的曲目一并从曲库摘掉；歌单里的引用留着，重扫回来能复活。
+            data["tracks"] = [t for t in data["tracks"] if t.get("dir") != raw]
+            dirs, count = list(data["dirs"]), len(data["tracks"])
+        return {"dirs": dirs, "tracks": count}
 
     # ---------------- 设置 ----------------
     def settings(self) -> dict:
@@ -89,15 +105,15 @@ class MusicService:
         return music_history.save(self.store, params.get("history"))
 
     # ---------------- 曲库 ----------------
+
+    # ---------------- 曲库 ----------------
     def rescan(self, params: dict | None = None) -> dict:
-        data = self.store.read()
-        rows, skipped = scan_dirs(data["dirs"])
-        clean = [item for item in (clean_track(row) for row in rows)
-                 if item is not None]
-        data["tracks"] = clean
-        self.store.write(data)
-        return {"tracks": len(clean), "skipped_dirs": skipped,
-                "dirs": len(data["dirs"])}
+        """重扫：增量复用未变的行，进度可轮询，且不占 Api 的整库锁（见 runner）。"""
+        return self._scanner.rescan()
+
+    def scan_status(self) -> dict:
+        """扫描进度快照，前端轮询它画进度条。"""
+        return self._scanner.status()
 
     def tracks(self, params: dict | None = None) -> dict:
         params = params or {}
@@ -108,9 +124,12 @@ class MusicService:
             rows = [t for t in rows if q in (t.get("title", "") + " "
                     + t.get("artist", "") + " " + t.get("album", "")).lower()]
         limit = _limit(params)
+        offset = _offset(params)
         fav = set(self._favorite_tracks(data["playlists"]))
-        out = [{**t, "favorite": t["id"] in fav} for t in rows[:limit]]
-        return {"tracks": out, "total": len(rows), "returned": len(out)}
+        page = rows[offset:offset + limit]
+        out = [{**t, "favorite": t["id"] in fav} for t in page]
+        return {"tracks": out, "total": len(rows), "returned": len(out),
+                "offset": offset}
 
     @staticmethod
     def _favorite_tracks(playlists: list) -> list:
@@ -124,125 +143,50 @@ class MusicService:
         """曲库里可批量导入的文件夹（扫描根 + 各级子目录，带曲目数）。"""
         return {"folders": folder_options(self.store.read()["tracks"])}
 
-    # ---------------- 曲目改名（同步改磁盘文件） ----------------
+    # ---------------- 曲目文件（改名 / 删除 / 定位） ----------------
     def track_rename(self, params: dict) -> dict:
-        """改曲目文件名：磁盘 rename + 曲库 rel/id/title + 歌单引用一起改。
+        """改文件名并同步索引与歌单引用（实现见 services/music_files）。"""
+        return self._files.rename(params)
 
-        id 由 rel 派生，故改名必换 id；歌单里的旧引用必须同步重映射，否则断链。
-        顺序：先验所有前置条件 → 磁盘改名 → 写索引；写盘失败把文件改回。
-        """
-        ident = str(params.get("id") or "")
-        new_name = str(params.get("name") or "")
-        data = self.store.read()
-        track = next((t for t in data["tracks"] if t["id"] == ident), None)
-        if track is None:
-            raise AppError(NOT_FOUND, f"曲目不存在：{ident}")
-        rel = rename_rel(track["rel"], new_name)
-        if rel is None:
-            raise invalid_arg("文件名不合法（不能含 \\ / : * ? \" < > |）")
-        source = self._safe_path(data, track)
-        if source is None:
-            raise AppError(NOT_FOUND, "曲目文件不在登记的目录内")
-        target = source.with_name(rel.rsplit("/", 1)[-1])
-        if target.exists():
-            raise invalid_arg("同名文件已存在，换个名字")
-        try:
-            source.rename(target)
-        except OSError as exc:
-            raise AppError(500, f"文件改名失败：{exc}") from exc
-        new_id = stable_id(rel)
-        track.update({"id": new_id, "rel": rel, "title": new_name.strip()[:MAX_NAME]})
-        data["playlists"] = remap_refs(data["playlists"], ident, new_id)
-        try:
-            self.store.write(data)
-        except Exception:
-            target.rename(source)                    # 索引写失败，文件回滚
-            raise
-        return {"track": track, "id": new_id,
-                "playlists": data["playlists"]}
-
-    # ---------------- 曲目删除（同步删磁盘文件） ----------------
     def track_delete(self, params: dict) -> dict:
-        """删曲目：删磁盘文件 + 摘曲库 + 摘所有歌单引用。
+        """删磁盘文件并摘掉曲库与歌单引用（实现见 services/music_files）。"""
+        return self._files.delete(params)
 
-        文件必须仍落在登记的目录内才删（越界一律不碰）；文件已不在（用户手动删过
-        或目录已取消登记）不算失败，索引照样清理，返回 file_removed=False。
-        文件删除失败直接抛错且不写索引，避免「索引没了、文件还在」的假成功，
-        下次重扫会把文件重新收回来。
-        """
-        ident = str(params.get("id") or "")
-        data = self.store.read()
-        track = next((t for t in data["tracks"] if t["id"] == ident), None)
-        if track is None:
-            raise AppError(NOT_FOUND, f"曲目不存在：{ident}")
-        source = self._safe_path(data, track)
-        removed = False
-        if source is not None:
-            try:
-                source.unlink()
-            except OSError as exc:
-                raise AppError(500, f"文件删除失败：{exc}") from exc
-            removed = True
-        data["tracks"] = [t for t in data["tracks"] if t["id"] != ident]
-        data["playlists"] = [
-            {**p, "tracks": [x for x in p.get("tracks") or [] if x != ident]}
-            for p in data["playlists"]
-        ]
-        self.store.write(data)
-        return {"id": ident, "file_removed": removed,
-                "playlists": data["playlists"], "tracks": len(data["tracks"])}
-
-    # ---------------- 曲目定位（在系统文件管理器里选中） ----------------
     def track_reveal(self, params: dict) -> dict:
-        """在文件管理器里选中曲目文件：路径照旧过 _safe_path，越界与缺席一律拒绝。"""
-        ident = str(params.get("id") or "")
-        data = self.store.read()
-        track = next((t for t in data["tracks"] if t["id"] == ident), None)
-        if track is None:
-            raise AppError(NOT_FOUND, f"曲目不存在：{ident}")
-        source = self._safe_path(data, track)
-        if source is None:
-            raise AppError(NOT_FOUND, "文件已不在登记目录里，可能被手动删除或移走了")
-        if self.reveal is None or not self.reveal(source):
-            raise AppError(NOT_FOUND, "文件管理器没能打开这个位置")
-        return {"id": ident, "name": source.name}
-
-    @staticmethod
-    def _safe_path(data: dict, track: dict) -> Path | None:
-        """按曲目记录拼绝对路径，校验仍落在登记目录内（含符号链接越界）。"""
-        root = track.get("dir") or ""
-        if root not in data["dirs"]:
-            return None
-        try:
-            base = Path(root).resolve()
-            target = (Path(root) / track["rel"]).resolve()
-            target.relative_to(base)
-        except (ValueError, OSError):
-            return None
-        return target if target.is_file() else None
+        """在文件管理器里选中曲目（实现见 services/music_files）。"""
+        return self._files.show(params)
 
     # ---------------- 歌单 ----------------
     def playlists(self, params: dict | None = None) -> dict:
         data = self.store.read()
         rows = [{**p, "fav": p["id"] == FAVORITE_ID} for p in data["playlists"]]
-        return {"playlists": rows, "tracks": len(data["tracks"])}
+        pinned = [pinned_summary(p) for p in data.get("online_playlists") or []]
+        return {"playlists": rows, "online_playlists": pinned, "tracks": len(data["tracks"])}
 
     def _save_playlists(self, playlists: list) -> dict:
-        data = self.store.read()
-        data["playlists"] = playlists
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            data["playlists"] = playlists
+            saved = data["playlists"]
+        return {"playlists": saved}
+
+    @staticmethod
+    def _playlist(data: dict, ident: str) -> dict:
+        """按 id 取歌单，不存在就报错——写接口不能对不存在的歌单静默成功。"""
+        for item in data["playlists"]:
+            if item["id"] == ident:
+                return item
+        raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
 
     def playlist_create(self, params: dict) -> dict:
         name = str(params.get("name") or "").strip()[:MAX_NAME]
         if not name:
             raise invalid_arg("请填写歌单名称")
-        data = self.store.read()
         item = clean_playlist({"id": uuid.uuid4().hex[:12],
                                "name": name, "tracks": []})
-        data["playlists"].append(item)
-        self.store.write(data)
-        return {"playlist": item, "playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            data["playlists"].append(item)
+            saved = data["playlists"]
+        return {"playlist": item, "playlists": saved}
 
     def playlist_rename(self, params: dict) -> dict:
         ident = str(params.get("id") or "")
@@ -251,39 +195,34 @@ class MusicService:
             raise invalid_arg("请填写歌单名称")
         if ident == FAVORITE_ID:
             raise invalid_arg("收藏歌单是内置默认歌单，不能改名")
-        data = self.store.read()
-        found = False
-        for p in data["playlists"]:
-            if p["id"] == ident:
-                p["name"] = name
-                found = True
-                break
-        if not found:
-            raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            self._playlist(data, ident)["name"] = name
+            saved = data["playlists"]
+        return {"playlists": saved}
 
     def playlist_delete(self, params: dict) -> dict:
         ident = str(params.get("id") or "")
         if ident == FAVORITE_ID:
             raise invalid_arg("收藏歌单是内置默认歌单，不能删除")
-        data = self.store.read()
-        data["playlists"] = [p for p in data["playlists"] if p["id"] != ident]
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            if not any(p["id"] == ident for p in data["playlists"]):
+                raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
+            data["playlists"] = [p for p in data["playlists"] if p["id"] != ident]
+            saved = data["playlists"]
+        return {"playlists": saved}
 
     def playlist_add(self, params: dict) -> dict:
         ident, tid = str(params.get("id") or ""), str(params.get("track_id") or "")
-        data = self.store.read()
-        known = {t["id"] for t in data["tracks"]}
-        if tid not in known:
-            raise AppError(NOT_FOUND, f"曲目不存在：{tid}")
-        for p in data["playlists"]:
-            if p["id"] == ident and tid not in p["tracks"]:
-                p["tracks"].append(tid)
-                break
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            known = {t["id"] for t in data["tracks"]}
+            if tid not in known:
+                raise AppError(NOT_FOUND, f"曲目不存在：{tid}")
+            target = self._playlist(data, ident)
+            added = tid not in target["tracks"]
+            if added:
+                target["tracks"].append(tid)
+            saved = data["playlists"]
+        return {"playlists": saved, "added": added}
 
     def playlist_import_folder(self, params: dict) -> dict:
         """按文件夹批量加曲目：dir 是扫描根，prefix 是相对子目录（空=整棵）。
@@ -293,61 +232,58 @@ class MusicService:
         ident = str(params.get("id") or "")
         directory = str(params.get("dir") or "")
         prefix = str(params.get("prefix") or "")
-        data = self.store.read()
-        ids = folder_track_ids(data["tracks"], directory, prefix)
-        if not ids:
-            raise invalid_arg("该文件夹下没有可导入的曲目，请先重新扫描")
-        target = next((p for p in data["playlists"] if p["id"] == ident), None)
-        if target is None:
-            raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
-        existing = set(target["tracks"])
-        before = len(existing)
-        for tid in ids:
-            if tid not in existing:
-                existing.add(tid)
-                target["tracks"].append(tid)
-        self.store.write(data)
-        return {"playlist": target, "added": len(target["tracks"]) - before,
-                "matched": len(ids)}
+        with self.store.transaction() as data:
+            ids = folder_track_ids(data["tracks"], directory, prefix)
+            if not ids:
+                raise invalid_arg("该文件夹下没有可导入的曲目，请先重新扫描")
+            target = self._playlist(data, ident)
+            existing = set(target["tracks"])
+            before = len(existing)
+            for tid in ids:
+                if tid not in existing:
+                    existing.add(tid)
+                    target["tracks"].append(tid)
+            result = dict(target)
+            result["tracks"] = list(target["tracks"])
+            added = len(target["tracks"]) - before
+        return {"playlist": result, "added": added, "matched": len(ids)}
 
     def playlist_remove(self, params: dict) -> dict:
         ident, tid = str(params.get("id") or ""), str(params.get("track_id") or "")
-        data = self.store.read()
-        for p in data["playlists"]:
-            if p["id"] == ident:
-                p["tracks"] = [t for t in p["tracks"] if t != tid]
-                break
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            target = self._playlist(data, ident)
+            target["tracks"] = [t for t in target["tracks"] if t != tid]
+            saved = data["playlists"]
+        return {"playlists": saved}
 
     def playlist_reorder(self, params: dict) -> dict:
         ident = str(params.get("id") or "")
         order = params.get("track_ids")
         if not isinstance(order, list):
             raise invalid_arg("track_ids 必须是列表")
-        data = self.store.read()
-        for p in data["playlists"]:
-            if p["id"] == ident:
-                wanted = [str(t) for t in order]
-                # 只按给定顺序重排已有条目，不凭空加入新 id
-                present = set(p["tracks"])
-                p["tracks"] = [t for t in wanted if t in present] + [
-                    t for t in p["tracks"] if t not in wanted]
-                break
-        self.store.write(data)
-        return {"playlists": data["playlists"]}
+        with self.store.transaction() as data:
+            target = self._playlist(data, ident)
+            wanted = [str(t) for t in order]
+            # 只按给定顺序重排已有条目，不凭空加入新 id
+            present = set(target["tracks"])
+            target["tracks"] = [t for t in wanted if t in present] + [
+                t for t in target["tracks"] if t not in wanted]
+            saved = data["playlists"]
+        return {"playlists": saved}
 
     def playlist_detail(self, params: dict) -> dict:
         ident = str(params.get("id") or "")
         data = self.store.read()
+        # 固定在线歌单：走本地快照出曲目（online 标记让播放器按在线流播放），离线也能恢复默认来源。
+        if pinned_id_of(ident) is not None:
+            return _pinned_detail(data, ident)
         by_id = {t["id"]: t for t in data["tracks"]}
+        online = data.get("online_tracks") or {}
         fav = set(self._favorite_tracks(data["playlists"]))
         for p in data["playlists"]:
             if p["id"] == ident:
-                tracks = [{**by_id[t], "favorite": t in fav}
-                          for t in p["tracks"] if t in by_id]
                 return {"playlist": {**p, "fav": p["id"] == FAVORITE_ID},
-                        "tracks": tracks}
+                        "tracks": _playlist_tracks(p, by_id, online, fav)}
         raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
 
     # ---------------- 收藏（写内置收藏歌单） ----------------
@@ -356,45 +292,108 @@ class MusicService:
         return {"ids": self._favorite_tracks(self.store.read()["playlists"])}
 
     def favorite_set(self, params: dict) -> dict:
-        """收藏 / 取消收藏：就是往内置收藏歌单里加、摘曲目 id。
+        """收藏 / 取消收藏：往内置收藏歌单加、摘曲目 id（本地曲目与在线曲目都收）。
 
-        契约与音乐卡一致：入参 {id, liked}，返回 {id, liked}。
+        在线试听 id（online_wy_<数字>）不在本地曲库里：收藏时把 params.track 给的
+        元数据（标题 / 歌手 / 专辑 / 时长 / fee）存进 online_tracks，收藏歌单详情
+        靠它把在线收藏画成一行；取消收藏时一并清掉。契约与音乐卡一致：{id, liked}。
         """
         ident = str(params.get("id") or "")
-        data = self.store.read()
-        if not any(t["id"] == ident for t in data["tracks"]):
-            raise AppError(NOT_FOUND, f"曲目不存在：{ident}")
         liked = bool(params.get("liked"))
-        fav = next((p for p in data["playlists"]
-                    if p["id"] == FAVORITE_ID), favorite_playlist())
-        if liked and ident not in fav["tracks"]:
-            fav["tracks"].append(ident)
-        elif not liked:
-            fav["tracks"] = [t for t in fav["tracks"] if t != ident]
-        self.store.write(data)
+        with self.store.transaction() as data:
+            local, meta = _favorite_id_meta(data, ident, params.get("track"))
+            if not local and meta is None:
+                raise AppError(NOT_FOUND, f"曲目不存在：{ident}")
+            fav = _ensure_favorite(data)
+            if liked:
+                _set_online_meta(data, ident, meta)
+                if ident not in fav["tracks"]:
+                    fav["tracks"].append(ident)
+            else:
+                fav["tracks"] = [t for t in fav["tracks"] if t != ident]
+                if not local:
+                    data.setdefault("online_tracks", {}).pop(ident, None)
         return {"id": ident, "liked": liked}
 
     # ---------------- 播放定位 ----------------
     def stream_path(self, ident: str) -> Path | None:
         """按曲目 id 找绝对路径，并校验仍落在登记的目录内。越界返回 None。"""
-        data = self.store.read()
-        track = next((t for t in data["tracks"] if t["id"] == ident), None)
-        if track is None:
-            return None
-        root = track.get("dir") or ""
-        if root not in data["dirs"]:
-            return None                          # 目录已取消登记，不再播
-        try:
-            base = Path(root).resolve()
-            target = (Path(root) / track["rel"]).resolve()
-            target.relative_to(base)             # 越界（.. / 符号链接）会抛 ValueError
-        except (ValueError, OSError):
-            return None
-        return target if target.is_file() else None
+        return self._files.stream_path(ident)
+
+
+def _pinned_detail(data: dict, ident: str) -> dict:
+    """固定在线歌单详情：走本地快照出曲目（online 标记让播放器按在线流播放）。"""
+    for item in data.get("online_playlists") or []:
+        if item["id"] == ident:
+            tracks = [_pinned_track(row) for row in item["tracks"]]
+            meta = pinned_summary(item)
+            meta["online"] = True
+            return {"playlist": meta, "tracks": tracks, "online": True}
+    raise AppError(NOT_FOUND, f"歌单不存在：{ident}")
+
+
+def _favorite_id_meta(data: dict, ident: str, raw) -> tuple[bool, dict | None]:
+    """收藏入参身份：(是否本地曲目, 在线元数据)。本地曲目 / 合法在线 id 都收，其余 (False, None)。"""
+    if any(t["id"] == ident for t in data["tracks"]):
+        return True, None
+    payload = dict(raw) if isinstance(raw, dict) else {}
+    payload["id"] = ident
+    return False, clean_online_meta(payload)
+
+
+def _ensure_favorite(data: dict) -> dict:
+    fav = next((p for p in data["playlists"] if p["id"] == FAVORITE_ID), None)
+    if fav is None:                                  # 老库缺收藏歌单：补一条并置顶
+        fav = favorite_playlist()
+        data["playlists"].insert(0, fav)
+    return fav
+
+
+def _set_online_meta(data: dict, ident: str, meta: dict | None) -> None:
+    """在线收藏元数据：已有完整标题时不拿空壳覆盖（重收藏只传了 id 的兜底）。"""
+    online = data.setdefault("online_tracks", {})
+    if meta is not None and (meta["title"] or ident not in online):
+        online[ident] = meta
+
+
+def _playlist_tracks(playlist: dict, by_id: dict, online: dict, fav: set) -> list[dict]:
+    """歌单详情曲目：本地曲目出完整行；收藏歌单里的在线 id 用 online_tracks 补成在线行。"""
+    rows = []
+    for tid in playlist.get("tracks") or []:
+        if tid in by_id:
+            rows.append({**by_id[tid], "favorite": tid in fav})
+        elif tid in online:
+            rows.append(_online_favorite_row(online[tid]))
+    return rows
+
+
+def _online_favorite_row(meta: dict) -> dict:
+    """收藏歌单里的在线曲目行：id 是在线 id，online=True 让播放器走在线流。"""
+    return {"id": meta.get("id") or "", "online": True,
+            "title": meta.get("title") or "未知曲目",
+            "artist": meta.get("artist") or "", "album": meta.get("album") or "",
+            "duration": meta.get("duration") or 0, "fee": meta.get("fee") or 0,
+            "favorite": True}
 
 
 def _limit(params: dict) -> int:
+    """分页条数：没传 / 空串 / 非数字用默认 1000；0 与负数归一为 1。
+
+    这里不能用 `params.get("limit") or 1000`——0 是假值，会被悄悄放大成 1000，
+    与「负数夹到 1」的口径自相矛盾。
+    """
+    raw = params.get("limit")
+    if raw is None or raw == "":
+        return 1000
     try:
-        return max(1, min(int(params.get("limit") or 1000), 20000))
+        return max(1, min(int(raw), 20000))
     except (TypeError, ValueError):
         return 1000
+
+
+def _offset(params: dict) -> int:
+    try:
+        return max(0, int(params.get("offset") or 0))
+    except (TypeError, ValueError):
+        return 0
+

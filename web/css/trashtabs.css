@@ -24,9 +24,9 @@
   white-space: nowrap;
 }
 
-.trash-tab:hover {
+@media (hover: hover) and (pointer: fine) { .trash-tab:hover {
   color: var(--text);
-}
+} }
 
 .trash-tab.active {
   border-bottom-color: var(--text);

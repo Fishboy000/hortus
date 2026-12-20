@@ -145,10 +145,10 @@ html[data-theme="dark"] .settings .set-pane[data-pane="pet"] .petal-board {
   z-index: var(--z-inner);
 }
 
-.settings .set-pane[data-pane="pet"] .petal-node.is-custom:hover {
+@media (hover: hover) and (pointer: fine) { .settings .set-pane[data-pane="pet"] .petal-node.is-custom:hover {
   scale: 1.1;
   filter: brightness(1.1);
-}
+} }
 
 .settings .set-pane[data-pane="pet"] .petal-node.is-custom:active {
   cursor: grabbing;

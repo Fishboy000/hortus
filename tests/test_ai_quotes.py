@@ -17,13 +17,13 @@ from app.services.ai_service import AIService
 
 class TestPlainQuotes(unittest.TestCase):
     def test_corner_pair_becomes_curly(self):
-        self.assertEqual(ai_guard.plain_quotes("「示例工程」"), "“示例工程”")
+        self.assertEqual(ai_guard.plain_quotes("「夏蝉工程」"), "“夏蝉工程”")
 
     def test_nested_pair_becomes_single_curly(self):
         self.assertEqual(ai_guard.plain_quotes("「外层『内层』」"), "“外层‘内层’”")
 
     def test_links_and_curly_quotes_untouched(self):
-        text = "见 [[示例工程]] 与 [图](att_1)，他说：“好”。"
+        text = "见 [[夏蝉工程]] 与 [图](att_1)，他说：“好”。"
         self.assertEqual(ai_guard.plain_quotes(text), text)
 
     def test_empty_and_none(self):
@@ -93,10 +93,10 @@ class TestFinalText(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_reply_is_sanitized_before_result(self):
-        service = _service("找到了「示例工程」，里面有『井沿』。", self.store)
+        service = _service("找到了「夏蝉工程」，里面有『井沿』。", self.store)
         job = _job()
         service._think(job, GARDENER, {})
-        self.assertEqual(job["result"]["text"], "找到了“示例工程”，里面有‘井沿’。")
+        self.assertEqual(job["result"]["text"], "找到了“夏蝉工程”，里面有‘井沿’。")
 
     def test_honest_rewrite_is_also_sanitized(self):
         service = _service("我翻了记录，没找到相关节点。", self.store)
@@ -154,21 +154,21 @@ class TestHistoryDisplay(unittest.TestCase):
                 "agent_id": "gardener", "role": role, "text": text}
 
     def test_assistant_rows_sanitized_user_rows_untouched(self):
-        self.store.append(self._row("user", "看看「示例工程」"))
-        self.store.append(self._row("assistant", "「示例工程」里有『井沿』"))
+        self.store.append(self._row("user", "看看「夏蝉工程」"))
+        self.store.append(self._row("assistant", "「夏蝉工程」里有『井沿』"))
         rows = self.service.history(0, "gardener")
-        self.assertEqual(rows[0]["text"], "看看「示例工程」")
-        self.assertEqual(rows[1]["text"], "“示例工程”里有‘井沿’")
+        self.assertEqual(rows[0]["text"], "看看「夏蝉工程」")
+        self.assertEqual(rows[1]["text"], "“夏蝉工程”里有‘井沿’")
 
     def test_disk_rows_keep_original(self):
-        self.store.append(self._row("assistant", "「示例工程」"))
+        self.store.append(self._row("assistant", "「夏蝉工程」"))
         self.service.history(0, "gardener")
-        self.assertEqual(self.store.recent(None)[0]["text"], "「示例工程」")
+        self.assertEqual(self.store.recent(None)[0]["text"], "「夏蝉工程」")
 
     def test_context_gets_sanitized_text(self):
-        self.store.append(self._row("assistant", "「示例工程」"))
+        self.store.append(self._row("assistant", "「夏蝉工程」"))
         context = self.service._context("sess-t", "gardener")
-        self.assertEqual(context[0]["content"], "“示例工程”")
+        self.assertEqual(context[0]["content"], "“夏蝉工程”")
 
 
 if __name__ == "__main__":

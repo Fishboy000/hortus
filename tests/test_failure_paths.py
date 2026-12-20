@@ -253,20 +253,22 @@ class TestSearchFailureNotEmpty(unittest.TestCase):
     """P2：搜索竞态 + 失败当成没匹配。"""
 
     def test_迟到结果不覆盖新查询(self):
-        src = _read("web/js/app-bind.js")
-        self.assertIn("searchSeq", src)
-        self.assertIn("seq !== searchSeq", src)
+        src = _read("web/js/components/gssearch.js")
+        self.assertIn("seq", src)
+        self.assertIn("mine !== seq", src)
 
     def test_失败不再兜成空数组(self):
         # 只锁「失败兜底是 null」这个意图，不锁参数形状：2026-12 加了 limit 参数后
         # 原来那条整串匹配就废了，但代码行为没变（null 才分得清失败与空结果）。
         line = next(l for l in _read("web/js/api.js").splitlines() if "search_query" in l)
         self.assertTrue(line.rstrip().endswith(", null),"), f"失败兜底必须还是 null：{line.strip()}")
-        # runGlobalSearch 是 debounce(...) 赋值而不是 function 声明，取整段看
-        src = _read("web/js/app-bind.js")
-        head = src[src.index("runGlobalSearch"):src.index("function bindGlobalSearch")]
-        self.assertIn("hits === null", head)
-        self.assertIn("seq !== searchSeq", head)
+        # 取数搬到 gssearch.js：失败兜底仍是 null，且只有非 null 才进命中缓存（失败不进缓存）
+        src = _read("web/js/components/gssearch.js")
+        self.assertIn("let hits = null;", src)
+        self.assertIn("catch (err) { hits = null; }", src)
+        self.assertIn("if (hits !== null)", src)
+        self.assertIn("mine !== seq", src)
+        self.assertNotIn("hits = []", src)
 
 
 class HandlerCase(unittest.TestCase):

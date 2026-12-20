@@ -114,9 +114,9 @@
   cursor: pointer;
 }
 
-.qn-target:hover {
+@media (hover: hover) and (pointer: fine) { .qn-target:hover {
   border-color: var(--muted);
-}
+} }
 
 .qn-target:focus-visible {
   border-color: var(--accent);

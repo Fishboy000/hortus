@@ -1,5 +1,5 @@
 /* 桌宠 · 工作态 —— AI 任务进行中 / 整轮失败
-   行为手册：docs/04-模块手册/桌宠.md §1 #1~#3
+   行为手册：项目记录/2026-11-21_桌宠交互_取证与实现手册.md §1 #1~#3
 
    信号从 G.gardener.onBusy(busy, reason) 来，由 gardener-job.js::setBusy 广播。
    用「园丁命名空间上的回调」而不是去读 st.busy：桌宠不该知道 job / poll 这回事，

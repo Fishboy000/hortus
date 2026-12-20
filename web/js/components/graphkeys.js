@@ -29,8 +29,8 @@ function onKey(event) {
   if (G.graphrender) G.graphrender.zoomBy(factor);
 }
 
-/* Esc 逐层收：先搜索浮层，再「只看这一圈」（聚焦叠在筛选之上，先退这一层），
-   最后详情/图例面板；都收干净才把 Esc 让回「返回上一级」。
+/* Esc 逐层收：先顶栏搜索下拉（图谱里用的是同一个全局搜索框），再「只看这一圈」
+   （聚焦叠在筛选之上，先退这一层），最后详情/图例面板；都收干净才把 Esc 让回「返回上一级」。
    退聚焦走 graphview.exitFocus：它连面板与高亮一起收，并保住「只看这一圈」的开关——
    开关开着，回到全图后下一次单击节点还会照旧聚焦。
    最后一层面板只收面板、不动高亮（2026-12-09：单击不再自动弹详情，面板是独立的一层窗户，
@@ -39,8 +39,8 @@ function onKey(event) {
 function escapeLayer() {
   const el = view();
   if (!el) return false;
-  const float = el.querySelector('#gvSearchFloat');
-  if (float && !float.hidden) { float.hidden = true; return true; }
+  const dd = document.getElementById('gsearchDd');
+  if (dd && dd.style.display === 'block') { G.gslist.hide(dd); return true; }
   if (G.graphexpand && G.graphexpand.focus() != null) {
     if (G.graphview && G.graphview.exitFocus) { G.graphview.exitFocus(); return true; }
     // 兜底：exitFocus 没挂上时按老路径退（别因为一个方法缺失把 Esc 变成死键）

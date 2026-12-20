@@ -14,9 +14,11 @@ from app.config import CONFIG
 from app.core.models import TYPE_FOLDER, TYPE_NOTE, Node
 from app.core.node_naming import confirm_new_node
 from app.core.trash import snapshot_subtree
-from app.core.tree import build_children_map, build_index, build_path, build_tree, iter_descendant_ids
+from app.core.agent_tree import build_view, resolve_path
+from app.core.tree import (build_children_map, build_index, build_path, build_tree,
+                           iter_descendant_ids)
 from app.data.repository import ContentRepo, NodeRepo, now_str
-from app.errors import ENCRYPTION_LOCKED, AppError, invalid_arg
+from app.errors import ENCRYPTION_LOCKED, AppError, invalid_arg, not_found
 from app.events import emit
 
 logger = logging.getLogger(__name__)
@@ -59,6 +61,30 @@ class NodeService:
     # ---------------- 读 ----------------
     def get_tree(self) -> list[dict]:
         return build_tree(self.nodes.all())
+
+    def get_view(self, parent_id: int | None = None, depth: int = 2,
+                 folders_only: bool = True, chains=None) -> dict:
+        """结构视图：按层取，引用节点与真实子节点并列，只带 id / 名称 / 路径 / 子计数。
+
+        `get_tree` 是给左树渲染的，一次给全库且每个节点带标签星标；这里能只列
+        目录、只取几层，并交代「共多少 / 显示多少 / 有没有被截」。`chains` 是范围
+        模式下的可见位置链（`app/core/agent_tree.py::display_paths`），传了按它写 path。
+        """
+        return build_view(self.nodes.all(), parent_id, depth, folders_only, chains)
+
+    def find_by_path(self, text: str):
+        """「草稿箱 / 项目」→ 节点；重名给候选，找不到报 NODE_NOT_FOUND。
+
+        重名不替调用方挑一个：挂错父节点等于把内容塞进别人目录，
+        让它拿候选 id 自己决定，比猜一次便宜。
+        """
+        found = resolve_path(self.nodes.all(), text)
+        if found["ok"]:
+            return found["node"]
+        if found["candidates"]:
+            names = "、".join(f"#{n.id} {n.name}" for n in found["candidates"])
+            raise invalid_arg(f"路径「{text}」有歧义，换个 id 再来：{names}")
+        raise not_found("路径", text)
 
     def get_stats(self) -> dict:
         """欢迎页统计：节点数 / 有正文的节点数 / 正文记录数 / 总字符数。只读聚合，不改数据。"""

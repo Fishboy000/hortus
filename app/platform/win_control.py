@@ -8,10 +8,10 @@ width/height/x/y 在高 DPI 下是物理像素，与前端坐标系差一个缩�
 使用约束（前端 titlebar.js 依赖）：
 - move(x, y)：只动位置；
 - set_rect(x, y, w, h)：位置+尺寸一次原子设定。缩放左/上边缘必须用这个，
-  分两步「先 move 再 resize」会互相覆盖导致窗口被拖走（旧版实测踩过的坑）。
+  分两步「先 move 再 resize」会互相覆盖导致窗口被拖走（夏蝉实测踩过的坑）。
 
 边界夹取：位置与尺寸都会被夹在屏幕内，保证窗口永远有一部分留在屏幕上，
-不会拖丢（旧版 set_rect 同款做法）。
+不会拖丢（夏蝉 set_rect 同款做法）。
 """
 
 from __future__ import annotations
@@ -178,7 +178,7 @@ class WinControl:
         """物理像素 SetWindowPos；pw/ph 为 None 时尺寸不动。
 
         flags 语义（易错点）：给尺寸时**不能**加 SWP_NOMOVE——那会让位置被忽略，
-        缩放左/上边缘时窗口就钉在原地不跟手（旧版 set_rect 用「位置+尺寸一起给」
+        缩放左/上边缘时窗口就钉在原地不跟手（夏蝉 set_rect 用「位置+尺寸一起给」
         的写法，正是为此）。
         """
         flags = _SWP_NOZORDER
@@ -223,7 +223,7 @@ class WinControl:
         move() 与 set_rect() 用**同一条**规则——两条规则不一致时，
         「先拖到 y=-20 再缩一下」就会把窗口弹回，手感上是跳变。
         纵向不小于 0（标题栏始终留在屏幕上可抓），横向允许探出左沿，
-        只要右边还留着 80px 可见（旧版 set_rect 同款做法）。
+        只要右边还留着 80px 可见（夏蝉 set_rect 同款做法）。
         size 传 {"w": .., "h": ..}；调用方给的是**目标**尺寸，缩放时用它算边界。
         """
         sw, sh = self._screen_logical()

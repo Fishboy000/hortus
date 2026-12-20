@@ -100,6 +100,31 @@ class TestPassword(Base):
             self.enc.setup("另一个密码")
         self.assertEqual(ctx.exception.code, ENCRYPTION_CONFIGURED)
 
+    def test_discard_unused_clears_only_empty_metadata(self):
+        self.enc.setup(PASSWORD, with_recovery=True)
+        self.assertIn("encryption", self.raw_garden())
+        status = self.enc.discard_unused()
+        self.assertFalse(status["configured"])
+        self.assertFalse(status["unlocked"])
+        self.assertNotIn("encryption", self.raw_garden())
+        self.assertFalse(self.enc.status()["configured"])
+
+    def test_discard_unused_rejects_any_cipher(self):
+        self.enc.setup(PASSWORD)
+        self.enc.encrypt_node(1)
+        with self.assertRaises(AppError) as ctx:
+            self.enc.discard_unused()
+        self.assertEqual(ctx.exception.code, INVALID_ARG)
+        self.assertTrue(self.enc.configured)
+
+    def test_discard_unused_sees_orphan_content_record(self):
+        self.enc.setup(PASSWORD)
+        self.content_repo.save(2, "孤立密文", encrypted=True)
+        with self.assertRaises(AppError) as ctx:
+            self.enc.discard_unused()
+        self.assertEqual(ctx.exception.code, INVALID_ARG)
+        self.assertTrue(self.enc.configured)
+
     def test_unlock_and_lock(self):
         self.enc.setup(PASSWORD)
         self.enc.lock()
@@ -300,6 +325,34 @@ class TestHintAndRecovery(Base):
             self.enc.reset_password("新密码456")                 # 正常解锁态不许走重设
         self.assertEqual(ctx.exception.code, ENCRYPTION_LOCKED)
 
+    def test_new_recovery_rotates_code_without_rewriting_content(self):
+        code = self.enc.setup(PASSWORD, with_recovery=True)["recovery_code"]
+        self.enc.encrypt_node(1)
+        before = self.disk_text(1)                               # 密文
+        out = self.enc.new_recovery()
+        self.assertTrue(out["has_recovery"])
+        self.assertNotEqual(out["recovery_code"], code)
+        self.assertEqual(self.disk_text(1), before)              # 正文没有被重写
+        self.enc.lock()
+        with self.assertRaises(AppError):
+            self.enc.unlock_recovery(code)                       # 旧码立即失效
+        self.assertTrue(self.enc.unlock_recovery(out["recovery_code"])["unlocked"])
+
+    def test_new_recovery_can_create_first_code(self):
+        self.enc.setup(PASSWORD)                                 # 设置时没生成恢复码
+        self.assertFalse(self.enc.status()["has_recovery"])
+        out = self.enc.new_recovery()
+        self.assertTrue(out["has_recovery"])
+        self.enc.lock()
+        self.assertTrue(self.enc.unlock_recovery(out["recovery_code"])["unlocked"])
+
+    def test_new_recovery_requires_unlocked(self):
+        self.enc.setup(PASSWORD, with_recovery=True)
+        self.enc.lock()
+        with self.assertRaises(AppError) as ctx:
+            self.enc.new_recovery()
+        self.assertEqual(ctx.exception.code, ENCRYPTION_LOCKED)
+
     def test_unlock_recovery_without_config(self):
         with self.assertRaises(AppError) as ctx:
             self.enc.unlock_recovery("whatever")
@@ -414,6 +467,9 @@ class TestHandler(Base):
         self.assertTrue(api.setup({"password": PASSWORD})["ok"])
         wrong = api.unlock({"password": "错的"})
         self.assertEqual(wrong["error"]["code"], ENCRYPTION_BAD_PASSWORD)
+        fresh = api.new_recovery({})
+        self.assertTrue(fresh["ok"])
+        self.assertTrue(fresh["data"]["recovery_code"])
 
 
 if __name__ == "__main__":

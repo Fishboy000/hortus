@@ -29,6 +29,7 @@ from typing import Callable
 
 from app.platform.http_handler import Handler
 from app.platform.http_ports import bind_safe
+from app.platform import agent_token
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,8 @@ class WebServer:
 
     def start(self) -> str:
         """启动并返回可直接打开的 URL。"""
+        # 启动即发口令：外部工具第一次调用时文件已经在，不用先"随便打一次接口"。
+        agent_token.ensure()
         handler_cls = type("BoundHandler", (Handler,), {"api": self.api})
         handler = functools.partial(handler_cls, directory=self.directory)
         self._server = self._bind(handler)

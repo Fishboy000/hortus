@@ -49,6 +49,7 @@
 }
 
 .stepper button {
+  position: relative;
   width: 32px;
   height: 100%;
   border: none;
@@ -58,10 +59,31 @@
   cursor: pointer;
 }
 
-.stepper button:hover {
+/* 两条分隔线挂在左右按钮的内缘伪元素上（位置与原先 span 的左右边框一致）：
+   中间数值格只剩字形，弹跳缩放时不会带着分隔线一起位移。 */
+.stepper button:first-child::after,
+.stepper button:last-child::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.stepper button:first-child::after {
+  right: -1px;
+}
+
+.stepper button:last-child::before {
+  left: -1px;
+}
+
+@media (hover: hover) and (pointer: fine) { .stepper button:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .stepper span {
   display: grid;
@@ -70,9 +92,37 @@
   height: 100%;
   font-size: 13px;
   color: var(--text);
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- 步进器按压动效（参考 Motion Prompt #063）----
+   每次按下：数字从 1.18 线性回弹到 1（0.25s），回弹期间染成强调色；
+   按下的那一侧铺浅强调底：按下即亮，click 后保留 0.15s 再熄灭（JS 挂 .is-press / .is-pop）。
+   数值格本身透明无边框，缩放只动字形；数据页的 input 背景与容器同色，同样只看见字在弹。 */
+.stepper > span,
+.stepper > input {
+  transform-origin: 50% 50%;
+}
+
+.stepper > .is-pop {
+  animation: stepPop 250ms linear both;
+}
+
+@keyframes stepPop {
+  0%   { transform: scale(1.18); color: var(--accent); }
+  95%  { transform: scale(1.009); color: var(--accent); }
+  100% { transform: scale(1); color: var(--text); }
+}
+
+.stepper button.is-press {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper > .is-pop {
+    animation: none;
+  }
 }
 
 /* ---- 面板内通用按钮 / 标签 / 键值表 / 快捷键胶囊 ---- */
@@ -87,9 +137,9 @@
   cursor: pointer;
 }
 
-.settings .btn:hover {
+@media (hover: hover) and (pointer: fine) { .settings .btn:hover {
   background: var(--hover);
-}
+} }
 
 .settings .btn:disabled {
   opacity: .45;
@@ -193,10 +243,10 @@
   transition: border-color .16s, color .16s, background .16s;
 }
 
-.settings .key-chip:hover {
+@media (hover: hover) and (pointer: fine) { .settings .key-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .settings .key-chip.recording {
   border-color: var(--accent);

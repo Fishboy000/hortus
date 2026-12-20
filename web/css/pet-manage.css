@@ -76,7 +76,7 @@
   cursor: pointer;
   padding: 0 2px;
 }
-.pet .pm-x:hover { opacity: .7; }         /* accent 已是纯色，hover 调透明度不再叠色 */
+@media (hover: hover) and (pointer: fine) { .pet .pm-x:hover { opacity: .7; } }         /* accent 已是纯色，hover 调透明度不再叠色 */
 
 .pet .pm-row,
 .pet .pm-size {
@@ -96,7 +96,7 @@
   cursor: pointer;
   text-align: left;
 }
-.pet .pm-row:hover { background: rgba(var(--accent-rgb), .26); }
+@media (hover: hover) and (pointer: fine) { .pet .pm-row:hover { background: rgba(var(--accent-rgb), .26); } }
 .pet .pm-row b { color: rgb(var(--accent-rgb)); font-weight: 500; }
 
 .pet .pm-size { gap: 9px; padding: 0 11px; }

@@ -199,6 +199,7 @@ async function remove(item, ctxNodeId) {
   const dlg = G.ctxmenuDialog.open({
     title: item.is_ref ? '删除原件' : '删除附件',
     okText: '移入回收站',
+    acceptKey: 'delete',            // 再按一次删除快捷键 = 点这个确定（app-keys）
     hint: where.length
       ? `以下 ${where.length} 处引用了它（含白板里的引用卡），删除后这些引用会一并消失：`
       : (item.is_ref
@@ -245,6 +246,7 @@ async function removeMany(items, ctxNodeId) {
   G.ctxmenuDialog.open({
     title: `删除 ${list.length} 个附件`,
     okText: `移入回收站（${list.length} 个）`,
+    acceptKey: 'delete',            // 再按一次删除快捷键 = 点这个确定（app-keys）
     hint,
     onOk: async (close) => {
       close();

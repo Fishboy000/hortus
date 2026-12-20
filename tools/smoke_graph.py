@@ -176,24 +176,24 @@ def run(s: Session) -> None:
     s.check("节点数回到全图", abs(back["n"] - base_nodes) <= 2, "%s -> %s" % (base_nodes, back["n"]))
     s.check("全图重新适配", back["k"] < 1.0, "k=%.2f" % back["k"])
 
-    print("[5] 搜索浮层 → 选中 → 收起")
+    print("[5] 顶栏全局搜索 → 选中 → 收起")
     s.click('.gv-zoom [data-gvz="search"]')
     time.sleep(1)
     word = s.js("(function(){var c=document.querySelectorAll('#graphCanvas circle.gv-node')[1];"
                 "var t=document.querySelector('#graphCanvas text.gv-label[data-node-id=\"'+c.dataset.nodeId+'\"]');"
                 "return t ? t.textContent.slice(0,2) : 'a';})()") or "a"
-    s.js("(function(){var i=document.getElementById('gvSearch');i.value=%s;"
+    s.js("(function(){var i=document.getElementById('gsearch');i.value=%s;"
          "i.dispatchEvent(new Event('input',{bubbles:true}));return true;})()" % json.dumps(word))
     time.sleep(1.2)
-    rows = s.js("document.querySelectorAll('#gvSearchDd .gs-item').length")
+    rows = s.js("document.querySelectorAll('#gsearchDd .gs-item').length")
     s.check("搜索列出候选", rows > 0, "关键词=%s 条数=%s" % (word, rows))
     if rows:
-        s.click("#gvSearchDd .gs-item")
+        s.click("#gsearchDd .gs-item")
         time.sleep(1.5)
         s.shot("5-pick")
-        picked = s.js("({float:document.getElementById('gvSearchFloat').hidden,"
+        picked = s.js("({dd:document.getElementById('gsearchDd').style.display,"
                       "panel:document.getElementById('graphDetail').hidden})")
-        s.check("选中后浮层收起", picked["float"] is True, "hidden=%s" % picked["float"])
+        s.check("选中后列表收起", picked["dd"] == "none", "display=%s" % picked["dd"])
         s.check("选中后详情面板打开", picked["panel"] is False, "hidden=%s" % picked["panel"])
 
 

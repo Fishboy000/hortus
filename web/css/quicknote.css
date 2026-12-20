@@ -83,10 +83,10 @@
   transition: border-color .12s, color .12s, background .12s;
 }
 
-.qn-chip:hover {
+@media (hover: hover) and (pointer: fine) { .qn-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .qn-chip.on {
   background: var(--accent-soft);
@@ -206,9 +206,9 @@
   cursor: pointer;
 }
 
-.qn-dest-btn:hover {
+@media (hover: hover) and (pointer: fine) { .qn-dest-btn:hover {
   border-color: var(--accent);
-}
+} }
 
 .qn-dest-ico {
   flex: none;

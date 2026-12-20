@@ -19,7 +19,7 @@ from app.data.json_store import atomic_write
 from app.data.repository import GardenStore
 from app.data.settings_store import SettingsStore
 from app.errors import AppError
-from app.services.settings_service import SettingsService
+from app.services.settings_service import SettingsService, boot_theme
 
 LEGACY_SETTINGS = {
     "theme": "dark",
@@ -51,6 +51,13 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(got["theme"], "dark")
         self.assertEqual(got["font_size"], 16)
 
+    def test_boot_theme_reads_store_safely(self):
+        self.assertEqual(boot_theme(self.store), "dark")
+        self.store.raw["settings"] = {}
+        self.assertEqual(boot_theme(self.store), "light")
+        self.store.raw["settings"] = {"theme": "neon"}
+        self.assertEqual(boot_theme(self.store), "light")
+
     def test_defaults_when_settings_missing(self):
         self.store.raw["settings"] = {}
         got = self.svc.read()["settings"]
@@ -63,7 +70,7 @@ class TestSettings(unittest.TestCase):
         result = self.svc.read()
         self.assertEqual(result["extra_keys"], ["shortcuts"])
         self.assertEqual(result["writable"], [
-            "accent", "browser_plugins", "enc_auto_lock_minutes", "font_size",
+            "accent", "agent", "browser_plugins", "enc_auto_lock_minutes", "font_size",
             "history_keep", "history_min_chars", "max_recent_nodes", "pet", "theme"])
 
     def test_write_keeps_unknown_keys(self):
@@ -97,6 +104,27 @@ class TestSettings(unittest.TestCase):
         for bad in ("blue", "", None, 1):
             with self.assertRaises(AppError):
                 self.svc.update({"accent": bad})
+
+    def test_agent_policy_saved_and_normalized(self):
+        self.svc.update({"agent": {
+            "scopes": [{"id": 7, "read": False, "write": True}],
+            "allow_overwrite": True,
+            "allow_delete": False,
+        }})
+        disk = self.on_disk()["agent"]
+        self.assertEqual(disk["scopes"], [{"id": 7, "read": True, "write": True}])
+        self.assertTrue(disk["allow_overwrite"])
+        self.assertEqual(self.svc.read()["settings"]["agent"]["scopes"][0]["id"], 7)
+
+    def test_agent_policy_bad_row_rejected(self):
+        for bad in (
+            {"scopes": [{"id": 7}, {"id": 7}]},
+            {"scopes": [{"id": True}]},
+            {"allow_delete": 1},
+            {"unknown": 1},
+        ):
+            with self.assertRaises(AppError):
+                self.svc.update({"agent": bad})
 
     def test_rejects_out_of_range_numbers(self):
         for patch in ({"font_size": 4}, {"font_size": 99},

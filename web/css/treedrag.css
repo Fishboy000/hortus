@@ -31,9 +31,9 @@ body.td-no-drop .crumb {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.node.td-into:hover {
+@media (hover: hover) and (pointer: fine) { .node.td-into:hover {
   background: var(--accent-soft);
-}
+} }
 
 /* 面包屑当落点：附件组只画当前层，往上一层在树里没有行，路径条是它唯一的出口。
    高亮比节点行轻一档：它本来就窄，描边再重会糊成一团 */
@@ -45,13 +45,19 @@ body.td-no-drop .crumb {
 
 /* 当前层也能当落点：正文附件区里归属在更深一层的卡片，往上传就是「升到本层」。
    .crumb.current 自带 cursor:default 与 hover 无背景，优先级比上面这条高，得单独压回来 */
-.crumb.current.td-into,
-.crumb.current.td-into:hover {
+.crumb.current.td-into{
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--text);
   cursor: grabbing;
 }
+@media (hover: hover) and (pointer: fine) { 
+.crumb.current.td-into:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+  cursor: grabbing;
+} }
 
 /* ---------------- 跟随指针的那一层 ---------------- */
 .td-layer {

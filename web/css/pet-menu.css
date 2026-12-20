@@ -1,7 +1,8 @@
 /* 桌宠「深深」· 花朵径向菜单（右键打开）
    形态取自 CodeFronts · Petal Fan（MIT）：花瓣不用图片或 SVG 轮廓，只用非对称
    border-radius（50% 50% 50% 5px）把方块切成花瓣，再靠 slot 的 rotate + translate 放射。
-   行为与时序：docs/04-模块手册/桌宠.md §十
+   行为与时序：项目记录/2026-11-21_桌宠交互_取证与实现手册.md §十
+   搬入说明：项目记录/2026-11-22_桌宠花朵菜单_搬入正式版.md
 
    ★ 和样机唯一的结构差异：锚点基准
    样机的 .pet 盒子 = <video> 盒子（150×84），所以「框顶」就是花盘基准线，--pf-gap 一个
@@ -114,9 +115,9 @@
   transition-delay: calc(var(--i) * 42ms);
 }
 
-.pf-petal:hover {
+@media (hover: hover) and (pointer: fine) { .pf-petal:hover {
   filter: brightness(1.08);
-}
+} }
 
 .pf-petal:focus-visible {
   outline: 2px solid rgba(255, 255, 255, .9);
@@ -179,9 +180,9 @@
   pointer-events: auto;
 }
 
-.pf-bud:hover {
+@media (hover: hover) and (pointer: fine) { .pf-bud:hover {
   scale: 1.06;
-}
+} }
 
 .pf-bud.open {
   rotate: 180deg;

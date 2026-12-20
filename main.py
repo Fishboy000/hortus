@@ -8,7 +8,7 @@
     python main.py --browser    # 起本地服务，用默认浏览器的普通标签页打开
     python main.py --no-open    # 只起服务，自己决定用哪个浏览器打开
     python main.py --force      # 上一个实例卡住时也照起（会同时跑两份，慎用）
-    python main.py --headless   # 加载数据并跑自检，不打开界面（空目录会先初始化空库）
+    python main.py --headless   # 只加载数据并跑只读自检，不打开界面
     python main.py --pywebview  # 实验路径：pywebview 独立窗口（无内置浏览器）
 
 为什么要有原生宿主：
@@ -54,14 +54,14 @@ APP_WINDOW_SIZE = "1360,900"
 
 
 def _say(msg: str) -> None:
-    """CLI 输出；无控制台或 stdout 不可写时静默跳过。"""
+    """CLI 输出。用 stdout 而非 print，避免与调试残留混淆（禁区 5）。
+
+    pythonw 启动时没有控制台，sys.stdout 为 None —— 直接写会抛异常，这里静默跳过。
+    """
     if sys.stdout is None:
         return
-    try:
-        sys.stdout.write(msg + "\n")
-        sys.stdout.flush()
-    except (OSError, ValueError):
-        pass
+    sys.stdout.write(msg + "\n")
+    sys.stdout.flush()
 
 
 def find_edge() -> Path | None:
@@ -124,7 +124,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="Edge 应用窗口（无地址栏，但没有内置浏览器）")
     p.add_argument("--browser", action="store_true",
                    help="用默认浏览器的普通标签页打开")
-    p.add_argument("--headless", action="store_true", help="加载数据并自检（空目录会初始化空库）")
+    p.add_argument("--headless", action="store_true", help="只加载数据并自检")
     p.add_argument("--pywebview", action="store_true", help="实验：pywebview 独立窗口")
     p.add_argument("--debug", action="store_true", help="pywebview 模式下打开开发者工具")
     p.add_argument("--force", action="store_true",
@@ -133,11 +133,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def run_headless(container) -> int:
-    """加载数据并打印统计，不打开界面。
-
-    注意：启动流程在建 container 前会 ensure_dirs()/build()，空数据目录会先
-    初始化空库，因此“空目录首次运行”不是严格只读；已有库只读。
-    """
+    """只读自检：证明数据能被正确读出来，不写任何东西。"""
     stats = container.stats
     _say(f"[数据] 节点 {stats['nodes']}（笔记 {stats['notes']} / 文件夹 {stats['folders']}）"
          f"，顶层 {stats['roots']}，正文 {stats['contents']}")
@@ -164,13 +160,15 @@ def start_server(container, mode: str = "edge"):
 
     hub = Hub(container.api)
     attach_hub(hub)
+    from app.services.settings_service import boot_theme
+
     server = WebServer(WEB_DIR, CONFIG["http"]["host"], CONFIG["http"]["port"],
                        api=container.api, hub=hub,
                        attachments=container.attachment_service,
                        startpage=container.startpage_service,
                        favicons=container.favicon_service,
                        music=getattr(container, "music_service", None))
-    url = server.start()
+    url = server.start() + "?theme=" + boot_theme(container.store)
     lifecycle.register("instance_lock", release_lock)
     lifecycle.register("http_server", server.stop)
     lifecycle.register("instance_file", release_instance)
@@ -379,7 +377,7 @@ def _launch(argv: list[str] | None) -> int:
     if args.headless:
         return run_headless(container)
     _snapshot_data_repo()
-    warm_contents(container.store)
+    warm_contents(container.store, after=container.search_service.prewarm)
     mode = _shell_mode(args)
     if mode == "native":
         return serve_native(container)

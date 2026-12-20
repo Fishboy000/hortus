@@ -19,7 +19,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from app.api.handlers.auth import AuthApi
 from app.config import data_path
@@ -333,55 +332,6 @@ class TestAuthSettings(unittest.TestCase):
         self.assertIn("password_configured", api.status({})["data"])
         self.assertFalse(api.change_password({"old_password": "nope",
                                               "new_password": "new-secret"})["ok"])
-
-
-class FirstRunDefaultsTest(unittest.TestCase):
-    """没有口令的库默认免登录；有口令的库保持原开关。"""
-
-    def _load(self, root: Path):
-        from app import bootstrap
-        mapping = {
-            "garden_json": root / "garden.json",
-            "contents_json": root / "node_contents.json",
-        }
-        with patch("app.bootstrap.data_path", side_effect=lambda key: mapping[key]):
-            return bootstrap._load_store()
-
-    def test_new_library_disables_login_gate(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            store = self._load(root)
-            self.assertTrue(store.raw.get("login_disabled"))
-            self.assertTrue(store.raw.get("login_default_migrated"))
-            self.assertTrue((root / "garden.json").is_file())
-            self.assertTrue(json.loads((root / "garden.json").read_text("utf-8"))["login_disabled"])
-
-    def test_existing_library_with_password_keeps_its_own_gate_setting(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            garden = root / "garden.json"
-            atomic_write(garden, {"nodes": [], "password": "s3cret"})
-            store = self._load(root)
-            self.assertNotIn("login_disabled", store.raw)
-            self.assertEqual(store.raw["password"], "s3cret")
-
-    def test_existing_unconfigured_library_is_migrated_to_no_login(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            atomic_write(root / "garden.json", {"nodes": []})
-            store = self._load(root)
-            self.assertTrue(store.raw.get("login_disabled"))
-            self.assertTrue(store.raw.get("login_default_migrated"))
-
-    def test_enabled_gate_survives_restart(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            store = self._load(root)
-            AuthService(NodeRepo(store)).set_disabled(False)
-            self.assertNotIn("login_disabled", store.raw)
-            again = self._load(root)
-            self.assertNotIn("login_disabled", again.raw)
-            self.assertTrue(again.raw.get("login_default_migrated"))
 
 
 class ImportLegacyTest(unittest.TestCase):

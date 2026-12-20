@@ -8,7 +8,7 @@
 
 ## 一条命令跑完
 
-在仓库根目录下依次执行，`.venv` 的 python 或系统 python 都行（只用标准库）：
+在仓库根目录（`garden_v2/`）下依次执行，`.venv` 的 python 或系统 python 都行（只用标准库）：
 
 ```bash
 # 1) 五个体检脚本 → tools/audit/raw/*.json

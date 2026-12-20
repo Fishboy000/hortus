@@ -112,6 +112,45 @@ class TestToolRounds(unittest.TestCase):
         loop = TurnLoop(_Boom(), [], [], _hooks()[0])
         self.assertEqual(loop.finish("兜底"), "兜底")
 
+    def test_finish_falls_back_on_unexpected_network_error(self):
+        """收口轮断线/协议异常不能把整条长任务打成「助手内部出错了」。"""
+        class _Reset:
+            def chat(self, messages, tools):
+                raise ConnectionResetError("connection reset by peer")
+
+        loop = TurnLoop(_Reset(), [], [], _hooks()[0])
+        self.assertEqual(loop.finish("兜底"), "兜底")
+
+    def test_finish_falls_back_on_malformed_reply(self):
+        class _Odd:
+            def chat(self, messages, tools):
+                return "not-a-dict"
+
+        loop = TurnLoop(_Odd(), [], [], _hooks()[0])
+        self.assertEqual(loop.finish("兜底"), "兜底")
+
+    def test_exhausted_long_task_finishes_with_fallback_not_internal(self):
+        class _Exhausted:
+            def __init__(self):
+                self.calls = 0
+
+            def chat(self, messages, tools):
+                self.calls += 1
+                if self.calls <= 10:
+                    return {"content": "", "tool_calls": [{"id": "1", "name": "search_notes",
+                                                           "arguments": "{}"}]}
+                raise OSError("connection broke during finish")
+
+        hooks, calls = _hooks()
+        client = _Exhausted()
+        loop = TurnLoop(client, [], [], hooks)
+        final, exhausted = loop.run()
+        self.assertTrue(exhausted)
+        self.assertEqual(len(calls), 10)
+        self.assertEqual(client.calls, 10)
+        self.assertEqual(loop.finish("兜底"), "兜底")
+        self.assertEqual(client.calls, 11)
+
 
 if __name__ == "__main__":
     unittest.main()

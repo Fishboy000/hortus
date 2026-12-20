@@ -1,0 +1,333 @@
+/* 外部 Agent 接入管理器：一张范围表、两枚写权限开关、一条接入口令。
+   保存全部自动完成，不设底部保存键；最近记录按需打开。 */
+
+.fset.ctxdlg.fset-wide {
+  width: 760px;
+  max-width: calc(100vw - 48px);
+}
+
+.aa-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin: 2px 0 6px;
+}
+
+.aa-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.aa-sec {
+  padding: 12px 0;
+}
+
+.aa-sec:first-of-type {
+  padding-top: 2px;
+}
+
+.aa-sec + .aa-sec {
+  border-top: 1px solid var(--line);
+}
+
+.aa-sec h4 {
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--text);
+}
+
+.aa-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.aa-sec-head h4 {
+  margin: 0;
+}
+
+.aa-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.aa-table th,
+.aa-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+.aa-table th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.aa-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-table tbody tr:hover {
+  background: var(--hover);
+} }
+
+.aa-table .aa-c {
+  width: 58px;
+  text-align: center;
+}
+
+.aa-table .aa-c input {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+.aa-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-link:hover {
+  color: var(--danger, #c0392b);
+} }
+
+.aa-link.aa-danger {
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-link.aa-danger:hover {
+  color: var(--danger, #c0392b);
+  text-decoration: underline;
+} }
+
+.aa-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.aa-path {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.aa-invalid .aa-name,
+.aa-invalid .aa-path {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.aa-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.aa-empty {
+  padding: 4px 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.aa-empty strong {
+  color: var(--text);
+}
+
+.aa-empty-small {
+  padding: 18px 0;
+  text-align: center;
+}
+
+.aa-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.aa-switch-text {
+  min-width: 0;
+}
+
+.aa-switch-title {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.aa-switch-desc {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.aa-switch .switch {
+  margin-left: auto;
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-switch .switch:hover {
+  border-color: var(--accent);
+} }
+
+.aa-switch .switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.aa-access-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.aa-token-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.aa-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.aa-token-tail {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel-2, rgba(127, 127, 127, .06));
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.aa-access-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.aa-access-bar .btn.aa-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-access-bar .btn.aa-primary:hover {
+  opacity: .9;
+  color: #fff;
+} }
+
+.aa-mini {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.aa-primary {
+  min-width: 88px;
+}
+
+.aa-save-state {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: right;
+  cursor: default;
+}
+
+.aa-save-state.is-saving,
+.aa-save-state.is-dirty {
+  color: var(--muted);
+}
+
+.aa-save-state.is-error {
+  color: var(--danger, #c0392b);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) { .aa-save-state.is-error:hover {
+  text-decoration: underline;
+} }
+
+.aa-recent-dialog {
+  max-height: 48vh;
+  overflow: auto;
+}
+
+.aa-recent th,
+.aa-recent td {
+  padding: 6px 7px;
+  font-size: 11px;
+}
+
+.aa-recent th:nth-child(1),
+.aa-recent td:nth-child(1) {
+  width: 132px;
+  white-space: nowrap;
+}
+
+.aa-recent th:nth-child(2),
+.aa-recent td:nth-child(2) {
+  width: 78px;
+  white-space: nowrap;
+}
+
+.aa-recent td {
+  color: var(--muted);
+}
+
+.aa-recent td:nth-child(3) {
+  word-break: break-all;
+}
+
+.aa-loading,
+.aa-error {
+  padding: 18px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.aa-error {
+  color: var(--danger, #c0392b);
+}

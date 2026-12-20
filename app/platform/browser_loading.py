@@ -1,10 +1,11 @@
 """新标签的加载态：哪些标签还没交出第一份能看的页面。
 
 用户看到的现象：点外链之后新标签要现场建块、再等网络，前台不该先摆出起始页或应用页里
-那张旧占位，加载完也不该硬切一下。所以：加载中的标签照常铺好、但压在应用页下面（`place`
-不掀），应用页上那张 `.browser-loading`（数字花朵 + 文案）顶在前面，标签条上对应的标签
-同时转圈；等页面派发 `DOMContentLoaded`（`browser_report.REPORT_JS` 的 `reportLoaded`）
-再掀标签、收起加载页。
+那张旧占位，加载完也不该硬切一下。加载中的标签照常铺好并**立刻掀到最上面**：压在
+应用页下面会被 Chromium 按不可见节流，导航可能一直停在 `about:blank`（日志与用户实测：
+页面放到最上层才加载）。应用页那张 `.browser-loading` 只在建块前那一瞬顶在前面
+（掀上来后由网页层盖住，同一份状态在标签条上继续转圈）；等页面派发 `DOMContentLoaded`
+（`browser_report.REPORT_JS` 的 `reportLoaded`）收起加载态。
 
 兜底分三段：`PROBE_MS` 到点先**轻问一句**（页面已过 `loading` 就让它把 `reportLoaded` 重发一遍，
 不重载、不动页面）；`LOAD_GUARD_MS` 还没等到就**重载这一块标签**、再给 `RELOAD_GUARD_MS`；
@@ -19,8 +20,8 @@
 `browser_report` 在 `DOMContentLoaded` 那一刻调 `window.reportLoaded`，而桥那一刻还没挂上，
 `call` 静默返回 false、这条消息就丢了——没坐实，所以补的是「早问一句」而不是改上报时机。
 
-只记状态与兜底定时器；铺窗口的层叠顺序仍归 `BrowserTabs.place`。搬出来是因为
-`browser_tabs.py` 贴在 400 行红线上（见 PROJECT_MAP 的体量一节）。
+只记状态与兜底定时器；铺窗口的层叠顺序仍归 `BrowserTabs.place`（加载中照常掀）。
+搬出来是因为 `browser_tabs.py` 贴在 400 行红线上（见 PROJECT_MAP 的体量一节）。
 """
 
 from __future__ import annotations

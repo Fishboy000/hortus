@@ -46,12 +46,13 @@ class TestShellDocumentsInTabs(unittest.TestCase):
         return tab
 
     def test_about_blank_does_not_end_the_wait(self):
-        """`about:blank` 不是首帧：不掀标签、不改地址，加载页继续顶着。"""
+        """`about:blank` 不是首帧：加载态不收、不改地址；标签本身在加载期就掀着。"""
         tab = self.new_tab()
+        self.tabs.place()
+        self.assertEqual(tab.holder.lifted, 1)      # 加载期不压底下
         self.tabs.loaded((tab.id, "about:blank"))
         self.assertEqual(tab.url, "https://a.b/")
         self.assertEqual(self.tabs.loading.ids, {tab.id})
-        self.assertEqual(tab.holder.lifted, 0)
 
     def test_error_page_is_shown_with_the_old_address(self):
         """导航失败：错误页照露，但地址栏停在她原本要去的页。"""

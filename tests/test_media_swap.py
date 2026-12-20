@@ -147,7 +147,7 @@ class TestStage(Case):
 
     def test_nothing_staged_when_copy_also_fails(self):
         with patch.object(ms.os, "link", side_effect=OSError(1, "no link")), \
-                patch.object(ms.shutil, "copy2", side_effect=OSError(28, "磁盘满")):
+                patch.object(ms, "copy_any", side_effect=OSError(28, "磁盘满")):
             self.assertIsNone(ms.stage(self.target, self.dir / "落位.mp4"))
 
 

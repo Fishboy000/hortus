@@ -78,9 +78,9 @@
   font-size: 13px;
 }
 
-.side-row:hover {
+@media (hover: hover) and (pointer: fine) { .side-row:hover {
   background: var(--hover);
-}
+} }
 
 .side-row.active {
   background: var(--accent-soft);

@@ -6,6 +6,16 @@ let DATA = null;
 let KIND = 'all';
 let QUERY = '';
 
+/* 压缩档位：与后端 MODES 的 key 一一对应，文案写在这里（后端只回 key）。
+   默认画质优先 = 0.2.x 一直在用的口径，换档位不改变老用户看到的结果。 */
+const MODES = {
+  quality: { label: '画质优先', tip: '视频 CRF 18 · 码率上限 60% · 不降分辨率；图片 JPEG 92 / WebP 82' },
+  balanced: { label: '均衡', tip: '视频 CRF 22 · 上限 45% · 不降分辨率；图片 JPEG 86 / WebP 76' },
+  small: { label: '体积优先', tip: '视频 CRF 26 · 上限 30% · 长边压到 1920；图片 JPEG 80 / WebP 70' },
+};
+let MODE = 'quality';
+function modeLabel(key) { return (MODES[key] || MODES.quality).label; }
+
 function esc(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -120,10 +130,10 @@ function drawCards(D) {
     + (D.cache_hits ? ` · 复用缓存 ${D.cache_hits}` : '');
   $('#skipsum').textContent = `跳过的附件（${D.skipped_count} 个，展示前 ${(D.skipped || []).length} 个）`;
   const replace = $('#replace').checked;
-  $('#foot').innerHTML = `估算按 CRF 18 / JPEG 92 的经验区间给出，仅用于排序；实际省多少以压缩后回传为准。
-    当前模式：<b>${replace ? '替换原附件（不可撤销）' : '只生成副本，不写回附件目录'}</b>。
+  $('#foot').innerHTML = `估算按「${esc(modeLabel(MODE))}」档的经验区间给出，仅用于排序；实际省多少以压缩后回传为准。
+    当前模式：<b>${replace ? '替换原附件（不可撤销）' : '只生成副本，不写回附件目录'} · ${esc(modeLabel(MODE))}</b>。
     视频统一输出 MP4（H.264/AAC），图片保持原格式；失败或副本没变小会自动丢弃，不留半成品。
-    连点多个条目会按顺序排队压，队列里的任务按点击时的开关状态执行。
+    连点多个条目会按顺序排队压，队列里的任务按点击时的开关与档位执行。
     ${replace ? '' : '副本模式压完后，仍可在下面「已压过 · 待替换」里点「替换原件」——直接拿现成副本写回，不重新编码。'}
     压过的记在 <code>data/media_done.json</code>，重扫时不再推荐、也不会重复压；扫描结果在
     <code>data/media_scan_cache.json</code>，删除后下轮全量重建。`;
@@ -342,6 +352,7 @@ function enqueue(id) {
   TASKS.set(id, {
     state: 'queued', percent: 0, phase: '', error: '',
     replace: $('#replace').checked,     // 按点击那一刻的开关执行，中途切换不影响已排的
+    mode: MODE,                         // 档位同理：排队时锁定，改档只影响后面的
     name: item.name || '',
   });
   QUEUE.push(id);
@@ -368,7 +379,8 @@ async function runQueue() {
   task.phase = '准备压缩';
   paintQueue();
   try {
-    const started = await api('media_compress_start', { id, replace: !!task.replace });
+    const started = await api('media_compress_start',
+      { id, replace: !!task.replace, mode: task.mode || MODE });
     const job = await poll(started.job_id, (j) => {
       if (TASKS.get(id) !== task) return;
       task.percent = Number(j.percent) || 0;
@@ -494,10 +506,64 @@ $('#q').addEventListener('input', (event) => {
   queryTimer = setTimeout(() => { QUERY = value; drawList(); }, 120);
 });
 
+/* 开关记忆：localStorage 只负责本页立即生效，跨重启靠后端 ui_state。
+   本地 HTTP 服务每次启动端口都变，而 localStorage 按 origin（含端口）分区，
+   只存本地的话关掉软件就回到默认——这正是「选项重置」的根因。 */
+function remember(patch) {
+  fetch('/api/ui_state_set', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patch }),
+  }).catch(() => { /* 记不住不影响本次使用 */ });
+}
+async function recall() {
+  const ctrl = new AbortController();
+  let timer = 0;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => { ctrl.abort(); resolve(null); }, 3000);
+  });
+  const request = fetch('/api/ui_state_get', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: ctrl.signal,
+  }).then((res) => res.json()).then((payload) => (
+    payload && payload.ok && payload.data ? payload.data : null
+  )).catch(() => null);              // 后端没起来就按本地默认走
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 $('#replace').checked = localStorage.getItem('dg-compress-replace') === '1';
 $('#replace').addEventListener('change', (event) => {
-  localStorage.setItem('dg-compress-replace', event.target.checked ? '1' : '0');
+  const on = event.target.checked;
+  localStorage.setItem('dg-compress-replace', on ? '1' : '0');
+  remember({ 'dg-compress-replace': on ? '1' : '0' });
   if (DATA) drawCards(DATA);
+});
+
+/* 档位：记忆在 localStorage；换档就重扫一次——「预计可省」是按档位算的，
+   不重扫的话卡片上的数字还是上一档的口径。扫描走缓存，通常一秒内回来。 */
+function applyMode(key, reload) {
+  MODE = MODES[key] ? key : 'quality';
+  document.querySelectorAll('#modes .chip').forEach((chip) => {
+    const on = chip.dataset.mode === MODE;
+    chip.classList.toggle('on', on);
+    chip.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  $('#modeTip').textContent = MODES[MODE].tip;
+  localStorage.setItem('dg-compress-mode', MODE);
+  if (DATA) drawCards(DATA);
+  if (reload) load(false);
+}
+$('#modes').addEventListener('click', (event) => {
+  const chip = event.target.closest('.chip');
+  if (!chip || chip.dataset.mode === MODE) return;
+  applyMode(chip.dataset.mode, true);
+  remember({ 'dg-compress-mode': MODE });
 });
 
 window.addEventListener('storage', (event) => {
@@ -594,7 +660,7 @@ async function load(force) {
   resetBoot();
   armBoot();
   try {
-    const started = await api('media_scan_start', { force: !!force });
+    const started = await api('media_scan_start', { force: !!force, mode: MODE });
     const job = await poll(started.job_id, (j) => {
       setBar($('#bootBar'), j.percent, !j.percent);
       const text = $('#bootText');
@@ -613,4 +679,20 @@ async function load(force) {
 
 $('#reload').addEventListener('click', () => load(false));
 $('#force').addEventListener('click', () => load(true));
-load(false);
+
+/* 启动：先按本地缓存渲染，再拉后端保存的偏好覆盖（端口变了本地就是空的），
+   最后才发起扫描——免得用默认档位扫一遍、取回偏好又重扫。 */
+async function boot() {
+  applyMode(localStorage.getItem('dg-compress-mode') || 'quality', false);
+  const saved = await recall();
+  if (saved) {
+    if (saved['dg-compress-mode']) applyMode(saved['dg-compress-mode'], false);
+    if (saved['dg-compress-replace'] !== undefined) {
+      const on = saved['dg-compress-replace'] === true || saved['dg-compress-replace'] === '1';
+      $('#replace').checked = on;
+      localStorage.setItem('dg-compress-replace', on ? '1' : '0');
+    }
+  }
+  load(false);
+}
+boot();

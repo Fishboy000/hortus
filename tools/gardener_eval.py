@@ -17,7 +17,7 @@
     python tools/gardener_eval.py --arm b --thin 30          # 只跑两个变体臂
     python tools/gardener_eval.py --arm routing --thin 5     # 工具选择用例（会烧 token）
 
-结果落项目根下的 `eval\\<日期>\\`（已在 `.gitignore` 排除，不随仓库分发）。
+结果落 C:\\数字花园\\项目记录\\eval\\<日期>\\（不在 git 跟踪目录内）。
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ import gardener_routing_cases as routing                     # noqa: E402
 REAL_DATA_DIR = ROOT / "data"
 SAFETY_FILES = ("garden.json", "node_contents.json", "ai_plans.json",
                 "attachments.index.json", "ai_chat.jsonl", "ai_config.json")
-RESULT_ROOT = ROOT / "eval"
+RESULT_ROOT = ROOT.parent / "项目记录" / "eval"
 MAX_ROUNDS = 3                 # 单场景最多几轮模型调用（硬上限，防止预算失控）
 READ_TOOL_NAMES = None         # 由 tool_specs 动态判定：非 propose_plan 即只读
 

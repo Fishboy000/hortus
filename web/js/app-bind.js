@@ -5,85 +5,16 @@ window.Garden = window.Garden || {};
 // 这里只写「谁被点了 → 喊哪个模块」，业务一律在 app-* 与 components / views 里。
 // 顶栏右侧只保留设置入口：AI 助手、主题切换等小功能一律进设置面板 / 左侧快捷区。
 
-const { api } = G.api;
 const store = G.store;
 const shell = G.shell;
-const { toast, debounce } = G.ui;
+const { toast } = G.ui;
 const $ = (id) => document.getElementById(id);
 
 /* ---------------- 全局搜索 ---------------- */
-/* 每次输入自增一个序号：慢的老请求回来时直接丢掉，别用旧结果盖住新输入
-   （2026-11-28 体检 P2-19）。请求失败也不再伪装成「没有匹配」（P2-20）。
-   列表外壳（.gs-* 行 + ↑↓/Enter/Esc）走 G.gslist，与图谱搜索共用一套。 */
-let searchSeq = 0;
-
-const runGlobalSearch = debounce(async (keyword) => {
-  const q = keyword.trim();
-  const seq = ++searchSeq;
-  const dd = shell.dom.gsearchDd;
-  if (!q) {
-    G.gslist.hide(dd);
-    return;
-  }
-  let hits = null;
-  try {
-    hits = await api.search(q, 8);
-  } catch (err) {
-    hits = null;                             // 失败由 api 层 toast，这里不装成空结果
-  }
-  if (seq !== searchSeq) return;             // 迟到的旧查询：输入已经变了
-  if (hits === null) {
-    G.gslist.hide(dd);
-    return;
-  }
-  G.gslist.render(dd, hits.slice(0, 8).map(hitView), pickGlobal);
-}, 200);
-
-/* 一条命中怎么排成两行：白板写板名 + 挂在哪篇；路径/附件写附件名 + 路径。 */
-function hitView(hit) {
-  if (hit.matched_in === 'whiteboard') {
-    return {
-      key: hit.id,
-      label: '白板「' + (hit.board_name || '未命名白板') + '」',
-      sub: '在「' + (hit.name || '未命名节点') + '」下'
-        + (hit.snippet ? ' · ' + hit.snippet : ''),
-      matched_in: 'whiteboard',
-      att_id: hit.att_id || '',
-    };
-  }
-  if (hit.matched_in === 'path' || hit.matched_in === 'attachment') {
-    return {
-      key: hit.id,
-      label: (hit.att_name ? '📎 ' : '') + hit.name,
-      sub: hit.att_name ? hit.att_name + ' · ' + (hit.path || '') : (hit.path || ''),
-    };
-  }
-  return { key: hit.id, label: hit.name };
-}
-
-async function pickGlobal(hit) {
-  G.apptab.switchTab('edit');
-  if (G.appnav.clearLevelFilter) G.appnav.clearLevelFilter();
-  shell.dom.gsearch.value = '';
-  const id = Number(hit.key);
-  if (hit.matched_in === 'whiteboard' && hit.att_id) {
-    /* 白板结果的目标是那块板，不是只打开归属节点：
-       先走一次正常跳转（保留未保存守卫与导航栈），再把左树落进归属节点，
-       最后直接打开白板。只 jumpNote 会停在归属节点的父级目录。 */
-    if (!(await G.appnav.jumpNote(id))) return;
-    if (G.appnav.enterNode) G.appnav.enterNode(id);
-    if (G.whiteboard && G.whiteboard.open) {
-      const opened = await G.whiteboard.open(hit.att_id).catch(() => false);
-      if (!opened) G.ui.toast('白板打开失败');
-    }
-    return;
-  }
-  await G.appnav.jumpNote(id);
-}
-
+/* 取数 / 列表 / 点了去哪都在 components/gssearch.js（笔记页与知识图谱共用一套）：
+   这里只把顶栏输入框接给它。 */
 function bindGlobalSearch() {
-  G.ui.on('gsearch', 'input', (event) => runGlobalSearch(event.target.value));
-  G.gslist.bindKeys(shell.dom.gsearch, shell.dom.gsearchDd);
+  G.gssearch.init({ input: shell.dom.gsearch, dd: shell.dom.gsearchDd });
 }
 
 function bindActions() {
@@ -106,7 +37,6 @@ function bindActions() {
     }
     if (act === 'rpSection') return G.rightpanel.toggleSection(target.dataset.which);
     if (act === 'new') return G.whiteboard ? G.whiteboard.chooser() : G.appnode.createNode();
-    if (act === 'new-note') return G.appnode.createNode();
     if (act === 'trash') return G.trashpanel.toggle();
     if (act === 'quicknote') {
       shell.dom.moreMenu.style.display = 'none';
@@ -155,6 +85,7 @@ function bindTopbar() {
     }
   });
   G.ui.on('rpToggle', 'click', () => G.rightpanel.togglePanel());
+  G.ui.on('rpMobileBtn', 'click', () => G.rightpanel.togglePanel());
   /* 园丁入口：顶栏常驻，左轨道按钮同一入口（轨道配置可能没加 ai，顶栏保证可见） */
   const aiBtn = $('aiBtn');
   if (aiBtn) aiBtn.addEventListener('click', () => { if (G.gardener) G.gardener.open(); });
@@ -231,6 +162,39 @@ function bindAttachmentEvents() {
   });
 }
 
-G.appbind = { bindGlobalSearch, runGlobalSearch, bindActions, placeholder, bindTopbar,
-  bindOutsideClose, bindSidebarFilter, bindAttachmentEvents };
+/* 外部 agent 写 / 删之后：树与统计要跟着变；当前打开的这篇若被改，
+   清掉正文缓存再重载（不清缓存的话，切走再切回来还是旧文本）。
+   编辑态有未保存草稿时不重载——openNode 会先 flush，旧草稿会把刚写进来的正文盖掉。 */
+function bindAgentEvents() {
+  G.bus.bus.on('agent:changed', async (data) => {
+    const ids = ((data && data.ids) || []).map(Number).filter((id) => Number.isFinite(id));
+    for (const id of ids) store.clearContent(id);
+    try {
+      await G.appdata.reloadTree();
+      G.appside.renderTree();
+      await G.appdata.loadStats();
+      await G.appdata.refreshAttachmentCounts();
+    } catch (err) {
+      console.warn('[agent] 刷新界面失败', err);
+    }
+    const editor = shell.editor;
+    if (!editor || editor.nodeId === null || editor.nodeId === undefined) return;
+    if (!ids.includes(Number(editor.nodeId))) return;
+    if (data && data.deleted) {
+      toast('这篇已被外部删除');
+      if (data.parent_id !== null && data.parent_id !== undefined) {
+        await G.appnav.jumpToNode(Number(data.parent_id));
+      }
+      return;
+    }
+    if (editor.dirty) {
+      toast('外部刚改过这篇，你的编辑还没保存；先保存再刷新');
+      return;
+    }
+    await G.editView.reload();
+  });
+}
+
+G.appbind = { bindGlobalSearch, bindActions, placeholder, bindTopbar,
+  bindOutsideClose, bindSidebarFilter, bindAttachmentEvents, bindAgentEvents };
 })(window.Garden);

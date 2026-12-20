@@ -21,16 +21,20 @@ from app.data.media_tmp import abort
 logger = logging.getLogger(__name__)
 
 
-def save_image(img: Image.Image, tmp: Path) -> None:
-    """按原格式存：JPEG 走质量 92 + 渐进式，PNG 走无损，WebP 走质量 82。"""
+def save_image(img: Image.Image, tmp: Path, mode: str = mc.DEFAULT_MODE) -> None:
+    """按原格式存：JPEG 走档位质量 + 渐进式，PNG 走无损，WebP 同理。
+
+    质量取自档位表（画质优先 92 / 82，与老口径一致），不在这里另立一套数字。
+    """
+    m = mc.mode_of(mode)
     ext = mc.suffix(Path(tmp).name)
     if ext in ("jpg", "jpeg"):
         rgb = img.convert("RGB")               # RGBA / P 模式不能直接存 JPEG
-        rgb.save(tmp, format="JPEG", quality=mc.JPEG_QUALITY,
+        rgb.save(tmp, format="JPEG", quality=m.jpeg,
                  optimize=True, progressive=True)
         return
     if ext == "webp":
-        img.save(tmp, format="WEBP", quality=mc.WEBP_QUALITY, method=6)
+        img.save(tmp, format="WEBP", quality=m.webp, method=6)
         return
     img.save(tmp, format=img.format or ext.upper())
 

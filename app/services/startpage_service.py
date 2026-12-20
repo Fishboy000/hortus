@@ -30,6 +30,7 @@ from app.core import bookmark_ops
 from app.core import bookmark_tree
 from app.core import startpage_rules as page_rules
 from app.core import startpage_state as page_state
+from app.data import wallpaper_encode
 from app.data.startpage_store import StartPageStore
 from app.errors import INVALID_ARG, AppError
 
@@ -48,9 +49,12 @@ LIMITS = {"max_items": MAX_BOOKMARKS, "group_max": GROUP_MAX,
 
 
 class StartPageService:
-    def __init__(self, store: StartPageStore, wallpapers: Path | str):
+    def __init__(self, store: StartPageStore, wallpapers: Path | str,
+                 shrink=None):
         self._store = store
         self._wallpapers = Path(wallpapers)
+        # 视频转码是唯一会跑几十秒的写路径，单测用假函数替掉（签名 (src, dst)）
+        self._shrink = shrink if shrink is not None else wallpaper_encode.compact
         self._rotation_lock = threading.Lock()
         self._did_rotate = False
 
@@ -254,8 +258,15 @@ class StartPageService:
         self._wallpapers.mkdir(parents=True, exist_ok=True)
         return self._wallpapers / f".upload-{uuid.uuid4().hex}{suffix}"
 
-    def save_upload(self, temp: Path, name: str) -> dict:
-        """把临时文件收进壁纸目录，返回可写进配置的文件名与类型。"""
+    def save_upload(self, temp: Path, name: str, progress=None) -> dict:
+        """把临时文件收进壁纸目录，返回可写进配置的文件名与类型。
+
+        视频先过一遍「自动转 1080p」（交给 `data/wallpaper_encode.compact`）：4K
+        母版直接挂上去，WebView2 会一直解 4K，GPU 进程能顶到 800 MB 以上。转码
+        失败不阻断上传，原片照收——最多费点电，不能让用户传不上壁纸。体积上限
+        先按原片判，免得白跑几十秒转码再报「太大」。progress 是 HTTP 上传进度
+        轮询的可选回调，透传给转码；测试与内部调用不传时保持旧的两参约定。
+        """
         suffix = page_rules.suffix_of(name)
         if suffix not in CONFIG["startpage_wallpaper_suffixes"]:
             raise AppError(INVALID_ARG, "只支持图片或 mp4/webm 视频")
@@ -265,6 +276,12 @@ class StartPageService:
         if temp.stat().st_size > limit:
             raise AppError(INVALID_ARG,
                            f"壁纸不能超过 {CONFIG['startpage_wallpaper_max_mb']} MB")
+        if suffix in (".mp4", ".webm"):
+            if progress is None:
+                temp = self._shrink(temp, self._wallpapers)
+            else:
+                temp = self._shrink(temp, self._wallpapers, progress)
+            suffix = page_rules.suffix_of(temp.name)
         target = self._wallpapers / f"wp_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}{suffix}"
         try:
             os.replace(temp, target)

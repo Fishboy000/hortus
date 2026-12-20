@@ -1,0 +1,399 @@
+/* 手机端外壳适配（M2）：所有规则都挂在 html[data-host="mobile"] 下，桌面端一行不生效。
+   data-host 由 js/boot-theme.js 按 URL 的 ?host=mobile 在首帧同步挂上（app/mobile_entry.py::start 返回的地址带这个参数）。
+   形态：底部导航 + 侧栏变左侧抽屉 + 主区占满一屏；桌面专属入口（浏览器 tab、标签下拉、拓展工具、
+   首页音乐卡、右栏、设置里的桌宠 / 快捷键 / 登录页）在这里藏掉。行为在 js/mobile.js。
+   M3 起顶栏 AI 按钮可用；M8 起 AI 只留顶栏叶子、园丁改右侧半屏滑出。M10：左侧树状抽屉改 fixed 贴顶贴底（盖住顶栏/底栏），
+   与右侧园丁抽屉共用 --drawer-w 同宽、同 top/bottom 全高、同圆角/阴影/遮罩与 z 层级，左右镜像。 */
+
+html[data-host="mobile"] {
+  --mnav-h: 54px;
+  --drawer-w: min(76vw, 360px);    /* M10：左右抽屉统一宽度（约 3/4 屏、不铺满，露出的另一侧可点遮罩关闭） */
+  --mdrawer-w: var(--drawer-w);
+  --gdrawer-w: var(--drawer-w);
+}
+
+html[data-host="mobile"] .app {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---------------- 顶栏 ---------------- */
+html[data-host="mobile"] .topbar {
+  gap: 8px;
+  padding: 6px 10px;
+  padding-top: max(6px, env(safe-area-inset-top));
+}
+
+html[data-host="mobile"] .tb-brand {
+  font-size: 0;                     /* 只留花朵图标，品牌文字让位给搜索框 */
+  gap: 0;
+  width: 40px;                      /* 40px 触控区：点它开合目录抽屉（js/mobile.js） */
+  height: 40px;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-host="mobile"] .tb-brand .logo {
+  width: 26px;
+  height: 26px;
+}
+
+html[data-host="mobile"] .tb-tabs { display: none; }
+
+html[data-host="mobile"] .tb-right {
+  flex: 1;
+  margin-left: 0;
+  gap: 6px;
+  min-width: 0;
+}
+
+html[data-host="mobile"] .gsearch { flex: 1; min-width: 0; }
+
+html[data-host="mobile"] .gsearch input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 16px;                  /* >=16px：聚焦时 WebView 不会放大页面 */
+}
+
+html[data-host="mobile"] .gs-dd {
+  left: 0;
+  right: auto;
+  width: min(86vw, 360px);
+}
+
+html[data-host="mobile"] .tagdd,
+html[data-host="mobile"] #extBtn { display: none !important; }
+
+/* 顶栏图标按钮只留图形不放字（返回原文 / 返回图谱），给搜索框省宽度 */
+html[data-host="mobile"] #navBack,
+html[data-host="mobile"] #backGraph { font-size: 0; padding: 8px; }
+
+/* hidden 属性是 UA 的 display:none，别被下面的 inline-flex 覆盖掉（没进图谱时这两个按钮必须消失） */
+html[data-host="mobile"] #navBack[hidden],
+html[data-host="mobile"] #backGraph[hidden] { display: none !important; }
+
+html[data-host="mobile"] .tb-icon { padding: 8px; }
+
+/* 手机端没有悬停：悬停预览卡不显示（js 里也有一道早退，防请求） */
+html[data-host="mobile"] #hovercard { display: none !important; }
+
+/* ---------------- 主区 ---------------- */
+html[data-host="mobile"] .content-head { padding: 12px 16px 10px; }
+html[data-host="mobile"] .content-head h1 { font-size: 19px; }
+html[data-host="mobile"] .content-body { padding: 16px 16px 40px; }
+html[data-host="mobile"] .content-body.welcome-body { padding: 16px 16px 20px; }
+html[data-host="mobile"] .editor { padding: 16px 16px 32px; }
+
+html[data-host="mobile"] .welcome-workbench { padding: 16px 0 8px; }
+html[data-host="mobile"] .welcome-title { font-size: 23px; }
+html[data-host="mobile"] .welcome-switch { margin-top: 22px; }
+
+html[data-host="mobile"] #musicCardHost { display: none !important; }
+/* 桌宠（#pet）：素材不随包走，桌面上会留一个点不动的 ▶ 空壳；手机端整块不显示 */
+html[data-host="mobile"] #pet { display: none !important; }
+
+/* ---------------- 侧栏 = 左侧抽屉（M7 改版 / M10 位置对齐） ----------------
+   桌面「图标轨道 + 树」两列整块平移在手机上像突兀的长方形；改成：
+   - 圆角侧栏（右缘 18px 圆角 + 阴影 + 面板底色），宽 var(--drawer-w)（与右侧园丁抽屉同宽）；
+   - 图标轨道折成顶部横排一条（树 / 最近 / 收藏 …），树在下面铺满；
+   - 从左缘跟手滑出 / 左划收起（交互在 js/mobile.js 的触摸段），拖动期挂 .mdrawer-drag 关过渡。
+   M10：由 absolute（挂 .workspace 里被顶栏/底栏夹在中间）改 fixed，top/bottom:0 直接贴 WebView 视口上下沿
+   （系统栏 inset 由原生 root padding 让出，与 .gd 同高）；层级用 --z-gd-scrim(80) / --z-gd(81)，盖住顶栏与底栏。 */
+html[data-host="mobile"] .workspace { position: relative; }
+
+html[data-host="mobile"] .sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: var(--z-gd);             /* 81：与园丁抽屉同级，压过全屏遮罩 80、顶栏与底栏 65 */
+  width: var(--mdrawer-w);
+  height: auto;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: none;
+  border-radius: 0 18px 18px 0;     /* 与右侧园丁 18px 0 0 18px 镜像 */
+  box-shadow: 10px 0 38px rgba(0, 0, 0, .26);
+  transform: translateX(-106%);
+  transition: transform .26s var(--ease-std);
+  will-change: transform;
+  overflow: hidden;
+}
+
+html[data-host="mobile"].mdrawer-open .sidebar { transform: none; }
+
+/* 拖动跟手期间关掉过渡，松手再交回过渡（js/mobile.js 收尾时摘掉 .mdrawer-drag） */
+html[data-host="mobile"].mdrawer-drag .sidebar,
+html[data-host="mobile"].mdrawer-drag .mdrawer-mask { transition: none; }
+html[data-host="mobile"].mdrawer-drag .mdrawer-mask { pointer-events: auto; }
+
+/* 桌面会把收起的侧栏主体 display:none；手机上抽屉里始终要看到树 */
+html[data-host="mobile"] .sidebar.collapsed .sidebar-main { display: flex; }
+html[data-host="mobile"] .sidebar-main { flex: 1; width: auto; min-width: 0; }
+html[data-host="mobile"] .sidebar-main.w-anim > * { width: auto; }
+html[data-host="mobile"] #railToggle { display: none; }
+
+/* 轨道 → 顶部横排图标条 */
+html[data-host="mobile"] .sidebar > .rail {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  gap: 6px;
+  padding: 8px 10px;
+  border-right: none;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+html[data-host="mobile"] .rail::-webkit-scrollbar { width: 0; height: 0; }
+html[data-host="mobile"] .rail-items {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  gap: 4px;
+}
+/* 竖排用的分组短线 / 滑块在横排里会错位：藏掉，选中态改由 .rbtn.active 自己给底色 */
+html[data-host="mobile"] .rail-items::before,
+html[data-host="mobile"] .rail-hl { display: none; }
+html[data-host="mobile"] .rail-sep { width: 1px; height: 22px; margin: 0 3px; flex: none; }
+html[data-host="mobile"] .rbtn { width: 40px; height: 40px; flex: none; border-radius: 10px; }
+html[data-host="mobile"] .rbtn.active { background: var(--accent-soft); color: var(--accent); }
+
+/* 触控目标放大一点：桌面 30px 行高在手指下太窄 */
+html[data-host="mobile"] .node { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+html[data-host="mobile"] .side-row { padding-top: 9px; padding-bottom: 9px; }
+html[data-host="mobile"] .search input { font-size: 16px; padding: 9px 12px; }
+
+/* M10：遮罩改 fixed 全屏、层级与底色同园丁 .gd-scrim（80 / rgba(15,17,22,.34)），顶栏底栏一并压暗 */
+html[data-host="mobile"] .mdrawer-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-gd-scrim);
+  background: rgba(15, 17, 22, .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+html[data-host="mobile"].mdrawer-open .mdrawer-mask {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------------- 底部导航 ---------------- */
+html[data-host="mobile"] .mnav {
+  position: relative;
+  z-index: 65;                      /* 低于抽屉/遮罩 80/81：抽屉打开时和园丁抽屉一样整体被盖住 */
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: calc(var(--mnav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+html[data-host="mobile"] .mnav-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-host="mobile"] .mnav-btn .ic { display: block; }
+html[data-host="mobile"] .mnav-btn.on { color: var(--accent); font-weight: 600; }
+html[data-host="mobile"] .mnav-btn:active { background: var(--hover); }
+html[data-host="mobile"] .mnav-new { color: var(--accent); }
+html[data-host="mobile"] .mnav-new .ic {
+  padding: 2px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+
+/* ---------------- 设置面板铺满小屏：导航改顶部横向条 ---------------- */
+html[data-host="mobile"] .settings {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+html[data-host="mobile"] .set-wrap { flex-direction: column; }
+
+html[data-host="mobile"] .set-nav {
+  width: auto;
+  flex-direction: row;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-right: none;
+  border-bottom: 1px solid var(--line);
+}
+
+html[data-host="mobile"] .set-nav-item { flex: none; padding: 8px 12px; }
+html[data-host="mobile"] .set-main { padding: 10px 14px 24px; }
+
+/* 手机端不做登录锁（M7）：boot-theme.js 首帧摘掉 data-locked，login-gate.js 早退，
+   门禁整块藏掉；桌面端规则不动。 */
+html[data-host="mobile"] #loginGate { display: none !important; }
+
+/* ---------------- 触控与字号微调 ----------------
+   桌面尺寸按鼠标精度写（按钮 24–38px、字号 12–13px）；手机端统一把点击区抬到 40–46px、
+   常用控件字号抬到 14–16px，并去掉点按高亮。全部只在 mobile 宿主下生效。 */
+html[data-host="mobile"] * { -webkit-tap-highlight-color: transparent; }
+
+/* 顶栏 */
+html[data-host="mobile"] .topbar { min-height: 52px; }
+html[data-host="mobile"] .gsearch input { min-height: 38px; border-radius: 10px; padding: 8px 12px; }
+html[data-host="mobile"] .tb-icon,
+html[data-host="mobile"] #navBack,
+html[data-host="mobile"] #backGraph {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 10px;
+}
+
+/* 主区标题栏与编辑 / 预览切换 */
+html[data-host="mobile"] .content-head { padding: 14px 16px 12px; }
+html[data-host="mobile"] .chead-row { gap: 10px; }
+html[data-host="mobile"] .content-head h1 { font-size: 21px; margin-bottom: 4px; }
+html[data-host="mobile"] .content-head .meta { font-size: 12.5px; }
+html[data-host="mobile"] .star-btn { width: 38px; height: 38px; border-radius: 10px; font-size: 16px; }
+html[data-host="mobile"] .mode-toggle { border-radius: 10px; }
+html[data-host="mobile"] .mode-toggle button { padding: 9px 15px; font-size: 14px; min-height: 38px; }
+html[data-host="mobile"] .content-body { font-size: max(16px, var(--doc-font)); line-height: 1.85; }
+html[data-host="mobile"] .editor { font-size: max(16px, var(--doc-font)); line-height: 1.75; }
+
+/* 欢迎页：两个主按钮改成等宽两格，撑到 46px 高。
+   .welcome-hero 在桌面是 flex 行 + space-between，单个子 div 会被内容宽度收紧（手机上一看按钮缩成一小撮），
+   手机端改成 block + 子 div 占满。 */
+html[data-host="mobile"] .welcome-hero { display: block; }
+html[data-host="mobile"] .welcome-hero > div { width: 100%; }
+html[data-host="mobile"] .welcome-workbench { padding: 18px 0 6px; }
+html[data-host="mobile"] .welcome-eyebrow { font-size: 12.5px; }
+html[data-host="mobile"] .welcome-title { font-size: 25px; margin-top: 8px; }
+html[data-host="mobile"] .welcome-subtitle { font-size: 15px; }
+html[data-host="mobile"] .welcome-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+html[data-host="mobile"] .welcome-primary,
+html[data-host="mobile"] .welcome-secondary {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+html[data-host="mobile"] .welcome-section-title { font-size: 14px; }
+html[data-host="mobile"] .welcome-stats { font-size: 13px; }
+
+/* 抽屉底部动作与树行 */
+html[data-host="mobile"] .sidebar-actions { padding: 10px 12px 12px; gap: 8px; }
+html[data-host="mobile"] .sact-btn { min-height: 42px; font-size: 14px; border-radius: 10px; }
+html[data-host="mobile"] .more-menu { width: 170px; }
+html[data-host="mobile"] .more-item { padding: 12px 14px; font-size: 14px; }
+html[data-host="mobile"] .node { min-height: 44px; }
+html[data-host="mobile"] .side-row { min-height: 44px; }
+
+/* 底部导航 */
+html[data-host="mobile"] .mnav-btn { font-size: 12px; gap: 3px; }
+html[data-host="mobile"] .mnav-btn:not(.mnav-new) .ic { width: 22px; height: 22px; }
+
+/* 设置面板 */
+html[data-host="mobile"] .set-head { padding: 14px 16px; font-size: 15px; }
+html[data-host="mobile"] .set-x { width: 36px; height: 36px; }
+html[data-host="mobile"] .set-nav-item { font-size: 14px; padding: 10px 14px; border-radius: 10px; }
+html[data-host="mobile"] .set-main { padding: 12px 16px 28px; font-size: 14px; }
+
+/* 弹窗（新建 / 移动 / 标签等统一走 .ctxdlg） */
+html[data-host="mobile"] .ctxdlg {
+  width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 96px);
+  border-radius: 14px;
+}
+html[data-host="mobile"] .ctxdlg-head { padding: 14px 16px; font-size: 15px; }
+html[data-host="mobile"] .ctxdlg-x { width: 32px; height: 32px; }
+html[data-host="mobile"] .ctxdlg-foot { padding: 12px 16px; gap: 10px; }
+html[data-host="mobile"] .ctxdlg .btn { padding: 9px 16px; font-size: 14px; border-radius: 9px; }
+html[data-host="mobile"] .ctxdlg-body { padding: 8px 12px; }
+/* ---------------- AI 园丁抽屉（M8）：手机端右侧半屏抽屉 + 触控放大 ----------------
+   M8（0.2.3 起）：和桌面一样从右侧滑出，但不再铺满屏宽；
+   M10（0.2.5 起）：与左侧树状抽屉共用 --drawer-w（min(76vw, 360px)）、同为 fixed top:0/bottom:0 全高，
+   圆角 / 阴影 / 遮罩亮度镜像对齐（左侧 10px 0 38px ↔ 右侧 -10px 0 38px）。
+   头部图标、输入区、模型设置表单仍按触控尺寸放大（M3 口径）。 */
+html[data-host="mobile"] .gd {
+  width: var(--gdrawer-w);
+  max-width: none;
+  border-left: none;
+  border-radius: 18px 0 0 18px;
+  box-shadow: -10px 0 38px rgba(0, 0, 0, .26);
+  transition: transform .26s var(--ease-std);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+html[data-host="mobile"] .gd-scrim { background: rgba(15, 17, 22, .34); }
+
+html[data-host="mobile"] .gd-head { padding: 12px 14px; }
+html[data-host="mobile"] .gd-logo { width: 34px; height: 34px; border-radius: 10px; }
+html[data-host="mobile"] .gd-title { font-size: 16px; }
+html[data-host="mobile"] .gd-sub { font-size: 12px; }
+
+html[data-host="mobile"] .gd-icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+html[data-host="mobile"] .gd-input { font-size: 16px; min-height: 44px; }
+html[data-host="mobile"] .gd-composer { padding: 10px 12px 12px; }
+html[data-host="mobile"] .gd-bar-icon { width: 38px; height: 38px; }
+html[data-host="mobile"] .gd-bar-pill { min-height: 34px; font-size: 13px; }
+
+html[data-host="mobile"] .gd-config { padding: 16px; }
+html[data-host="mobile"] .gd-config-head { font-size: 15px; }
+html[data-host="mobile"] .gd-field input { font-size: 16px; padding: 10px 12px; }
+html[data-host="mobile"] .gd-config-foot .gd-btn { min-height: 40px; font-size: 14px; padding: 0 16px; }
+
+/* 能力面板桌面锚在头部右侧、向左伸出（right:0 + width 352px）；M8 起抽屉窄于整屏，
+   继续 left:12 会跨出抽屉左缘，改成贴屏幕右边 12px、宽度限在抽屉内。 */
+html[data-host="mobile"] .gd-cap-pop {
+  position: fixed;
+  left: auto;
+  right: 12px;
+  top: 64px;
+  width: min(352px, calc(var(--gdrawer-w) - 24px));
+  max-width: none;
+}
+
+html[data-host="mobile"] .gd-scope-pop { width: auto; }
+html[data-host="mobile"] #gdBlocked { min-height: 36px; font-size: 13px; }

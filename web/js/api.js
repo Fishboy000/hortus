@@ -173,7 +173,7 @@ const api = {
   attachmentsRename: (id, name, sync) =>
     call('attachments_rename', { id, name, sync }, null),
   // 兜底用 null 而不是 []：请求失败与「真的没搜到」要能分开，否则下拉一消失
-  // 用户就以为库里没这条（2026-11-28 体检 P2-20）。调用方见 app-bind 的 runGlobalSearch。
+  // 用户就以为库里没这条（2026-11-28 体检 P2-20）。调用方见 components/gssearch.js 的 hitsOf。
   /* limit 交给后端截：下拉最多要 8~20 条，没必要每次把 50 条连片段一起背过来 */
   search: (q, limit) => call('search_query', limit ? { q, limit } : { q }, null),
   tagTree: () => call('tags_tree', {}),
@@ -209,6 +209,11 @@ const api = {
   uploadLoginBackground: (file) => uploadLoginBackground(file),
   settingsGet: () => call('settings_get', {}, null),
   settingsSet: (patch) => call('settings_set', { patch }, null),
+  // 外部 agent 接入管理器：范围/开关走 settings.agent；口令单独一枚文件。
+  agentAccessGet: () => call('agent_access_get', {}, null),
+  agentAccessSave: (patch) => call('agent_access_save', { patch }, null),
+  agentTokenGet: () => call('agent_token_get', {}, null),
+  agentTokenReset: () => call('agent_token_reset', {}, null),
   historyStats: () => callQuiet('history_stats', {}, null),
   historyNodes: () => call('history_nodes', {}, { items: [] }),
   historyVersions: (id) => call('history_versions', { id }, { items: [] }),
@@ -228,6 +233,33 @@ backupFold: (name) => call('backup_fold', { name }, null),
   backupSnapshots: () => callQuiet('backup_snapshots', {}, { items: [] }),
   backupSnapshotInspect: (stamp) => call('backup_snapshot_inspect', { stamp }, null),
   backupSnapshotRestore: (stamp) => call('backup_snapshot_restore', { stamp }, null),
+  // 手机 ↔ 电脑互联同步（局域网直连；实际 HTTP 请求在 Python 侧发起）
+  syncStatus: () => callQuiet('sync_status', {}, null),
+  syncEnable: (on) => call('sync_enable', { on }, null),
+  syncNewCode: () => call('sync_new_code', {}, null),
+  syncPull: (address, code) => call('sync_pull', { address, code }, null),
+  syncAuto: (force) => call('sync_auto', { force: !!force }, null),
+  // 自动同步走独立 HTTP 线程：不占 WebSocket 请求队列，同步进行时编辑器保存照常响应
+  syncAutoHttp: async (force) => {
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : 0;
+    try {
+      const r = await fetch('/api/sync_auto', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force: !!force }), signal: ctrl ? ctrl.signal : undefined,
+      });
+      const res = await r.json().catch(() => null);
+      if (!res || res.ok !== true) {
+        throw new ApiError((res && res.error) || { code: 'NO_RESPONSE', message: '同步失败' });
+      }
+      return res.data;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError({ code: 'NO_RESPONSE', message: '同步请求未完成' });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  },
   // 右键导出：节点写 md、附件复制原件；目标目录由 export_pick_dir 选。
   // 选目录与打开目录不占整库锁（后端 bridge 对这两个方法单独放行）。
   exportNodes: (ids, dest) => call('export_nodes', { ids, dest }, null),
@@ -246,8 +278,14 @@ backupFold: (name) => call('backup_fold', { name }, null),
   quickNoteTemplateSetTarget: (id, targetNodeId) => call('quicknote_template_set_target', { id, target_node_id: targetNodeId }),
   quickNoteTemplateDelete: (id) => call('quicknote_template_delete', { id }, null),
   encryptionStatus: () => callQuiet('encryption_status', {}, null),
-  encryptionSetup: (password) => call('encryption_setup', { password }),
+  encryptionSetup: (password, recovery = true) =>
+    call('encryption_setup', { password, recovery: !!recovery }),
   encryptionUnlock: (password) => call('encryption_unlock', { password }),
+  encryptionUnlockRecovery: (code) =>
+    call('encryption_unlock_recovery', { code }),
+  encryptionReset: (newPassword) =>
+    call('encryption_reset', { new: newPassword }),
+  encryptionNewRecovery: () => call('encryption_new_recovery', {}), encryptionDiscardUnused: () => call('encryption_discard_unused', {}),
   encryptionLock: () => call('encryption_lock', {}, null),
   encryptionChange: (oldPassword, newPassword) =>
     call('encryption_change', { old: oldPassword, new: newPassword }),

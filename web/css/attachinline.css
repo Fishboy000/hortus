@@ -10,11 +10,20 @@
   display: none;
 }
 
-/* 内部滚动：层里附件再多也不把树撑长，↑↓ 会自动把行滚进视野 */
+/* 内部滚动：层里附件再多也不把树撑长，↑↓ 会自动把行滚进视野。
+   铺开时 JS 把 --att-rows-max 写成「行区顶边到树底（底部动作条上沿）还剩多少高」，
+   让列表撑满到「新建 / 回收站」上方，不再停在 46vh 留一块空白；
+   没量到 / 可用高不足 46vh 时仍以 46vh 兜底。 */
 .att-rows {
-  max-height: 46vh;
+  max-height: max(var(--att-rows-max, 0px), 46vh);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* 收起态只露前 5 行：一旦进入 .folded 就退回 46vh，inlineanim.fold 量收起终点时
+   量到的才是收折后的自然高，而不是铺开时撑到底的旧上限 */
+.att-rows.folded {
+  max-height: 46vh;
 }
 
 /* 收起：第 6 行起不显示（过滤时让位，匹配项才看得见） */
@@ -41,9 +50,9 @@
   user-select: none;
 }
 
-.att-group-head:hover {
+@media (hover: hover) and (pointer: fine) { .att-group-head:hover {
   background: var(--hover);
-}
+} }
 
 .att-group-head .chev {
   width: 14px;
@@ -73,9 +82,9 @@
   cursor: pointer;
 }
 
-.att-group-head .att-showall:hover {
+@media (hover: hover) and (pointer: fine) { .att-group-head .att-showall:hover {
   background: var(--accent-soft);
-}
+} }
 
 .att-group.collapsed .att-showall {
   display: none;
@@ -99,9 +108,9 @@
   cursor: pointer;
 }
 
-.att-more-row:hover {
+@media (hover: hover) and (pointer: fine) { .att-more-row:hover {
   background: var(--accent-soft);
-}
+} }
 
 /* ---------------- 当前层「引用」组 ----------------
    与附件组同构（组头复用 .att-group-head），只列 referenced_node_ids——

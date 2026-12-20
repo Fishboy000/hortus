@@ -89,6 +89,7 @@ reports/
 # 已转正的确定性回归：逐条放行，其余 _ 开头探针仍默认不入库。
 !/tools/_a11y_labels.js
 !/tools/_attlink_ctx.js
+!/tools/_attach_del.js
 !/tools/_bm_panel_probe.py
 !/tools/_boottheme.js
 !/tools/_browser_bm.js
@@ -153,3 +154,13 @@ reports/
 # 只作本机对照、进代码时已按本仓约定重写，不随仓库分发。目录里的
 # `打开光影demo.bat` 也只是本机快捷方式。全仓代码零引用，删掉不影响运行。
 /demos/
+
+# Android 构建产物与本地签名材料（发布用 APK 由 CI 上传到 GitHub Releases）
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+/android/app/build/
+/android/apk/
+*.jks
+*.keystore
+/release-assets/

@@ -91,10 +91,13 @@ function popoversHtml() {
 
 function html() {
   const name = esc(K.agents.activeMeta().name);
+  // M13：手机端抽屉宽 273px，长示例占位符会被折成三行截断，换一句短的。
+  const mobile = document.documentElement.getAttribute('data-host') === 'mobile';
+  const ph = mobile ? `让${name}做点什么…` : `让${name}做点什么，例如：把 2026 年 6 月的日记按主题归到对应文件夹`;
   return ''
     + '<div class="gd-composer" id="gdComposer">'
     +   '<div class="gd-bar" id="gdBar">'
-    +     `<textarea class="gd-input" id="gdInput" rows="1" placeholder="让${name}做点什么，例如：把 2026 年 6 月的日记按主题归到对应文件夹"></textarea>`
+    +     `<textarea class="gd-input" id="gdInput" rows="1" placeholder="${ph}"></textarea>`
     +     toolsHtml()
     +   '</div>'
     +   popoversHtml()

@@ -1,0 +1,89 @@
+/* 设置 → 安全与加密：两段式排版，不新增卡片组件。 */
+.settings .sec-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings .sec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.settings .sec-form {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.settings .sec-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.settings .sec-key {
+  width: 96px;
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settings .sec-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.settings .sec-input:focus {
+  border-color: var(--accent);
+}
+
+.settings .sec-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.settings .sec-form-foot .set-hint {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
+}
+
+.settings .sec-recovery {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.settings .sec-recovery[hidden] {
+  display: none;
+}
+
+.settings .sec-recovery-label {
+  margin-bottom: 3px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.settings .sec-recovery .btn {
+  flex: none;
+}

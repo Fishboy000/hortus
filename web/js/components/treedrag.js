@@ -9,17 +9,56 @@ window.Garden = window.Garden || {};
 const store = G.store;
 const { el } = G.ui;
 
-const THRESHOLD = 5;       // 位移阈值：不越过它仍按点击处理
+const THRESHOLD = 5;       // 桌面端位移阈值：不越过它仍按点击处理
+const TOUCH_THRESHOLD = 14; // 手机端长按菜单后的拖拽阈值：过滤长按等待时的手指抖动
 const EDGE = 24;           // 指针进入容器上下 24px 内开始自动滚动
 const STEP = 16;           // 每帧滚动像素
 const OPEN_DELAY = 700;    // 悬停折叠父节点多久自动展开
 
 let drag = null;
+let touchLock = null;
+
+function isMobile() {
+  return document.documentElement.dataset.host === 'mobile';
+}
 
 /* ---------------- 挂载 ---------------- */
 function attach(row, node) {
   if (!node) return;
+  // 手机端不挂桌面那套 5px 即刻起拖：改走 mobile-tree 的长按弹菜单 → 不松手继续移动才拖
+  if (isMobile()) return;
   row.addEventListener('pointerdown', (event) => onDown(event, row, node));
+}
+
+/* 手机端长按到点、右键菜单弹出后调用：先待命，手指继续移动过 TOUCH_THRESHOLD 才真正起拖 */
+function arm(row, node, x, y) {
+  if (!isMobile() || !row || !node) return false;
+  if (store.get().activeTags.length) return false;      // 标签筛选态：跨层结果顺序无意义
+  if ((store.get().filterQ || '').trim()) return false; // 过滤态：藏起来的行不代表真实位置
+  if (drag) endDrag();
+  bindWindow();
+  drag = {
+    node, row, nodes: groupOf(node), sx: x, sy: y, x, y,
+    active: false, armed: true, zone: null, layer: null, ghost: null, line: null, hint: null,
+    intoRow: null, raf: 0, openTimer: 0,
+  };
+  lockTouch();                                           // 菜单已开：后续 touchmove 不许页面滚动抢手势
+  return true;
+}
+
+function lockTouch() {
+  if (touchLock) return;
+  touchLock = (event) => {
+    if (!drag || (!drag.armed && !drag.active)) return;
+    if (event.cancelable && event.preventDefault) event.preventDefault();
+  };
+  window.addEventListener('touchmove', touchLock, { passive: false });
+}
+
+function unlockTouch() {
+  if (!touchLock) return;
+  window.removeEventListener('touchmove', touchLock, { passive: false });
+  touchLock = null;
 }
 
 function isDragging() {
@@ -36,7 +75,7 @@ function onDown(event, row, node) {
   drag = {
     node, row, nodes: groupOf(node), sx: event.clientX, sy: event.clientY,
     x: event.clientX, y: event.clientY,
-    active: false, zone: null, layer: null, ghost: null, line: null, hint: null,
+    active: false, armed: false, zone: null, layer: null, ghost: null, line: null, hint: null,
     intoRow: null, raf: 0, openTimer: 0,
   };
 }
@@ -69,7 +108,8 @@ function onMove(event) {
   drag.x = event.clientX;
   drag.y = event.clientY;
   if (!drag.active) {
-    if (Math.abs(drag.x - drag.sx) <= THRESHOLD && Math.abs(drag.y - drag.sy) <= THRESHOLD) return;
+    const limit = drag.armed ? TOUCH_THRESHOLD : THRESHOLD;
+    if (Math.abs(drag.x - drag.sx) <= limit && Math.abs(drag.y - drag.sy) <= limit) return;
     startDrag();
   }
   event.preventDefault();                               // 拖动中不许选字
@@ -80,6 +120,7 @@ function onMove(event) {
 
 function startDrag() {
   drag.active = true;
+  drag.armed = false;
   G.ctxmenu.close();
   if (G.hovercard) G.hovercard.hide();
   document.body.classList.add('td-dragging');
@@ -265,6 +306,7 @@ function swallowClick() {
 
 function endDrag() {
   clearPaint();
+  unlockTouch();
   unbindWindow();
   if (drag) window.cancelAnimationFrame(drag.raf);
   document.querySelectorAll('.td-src').forEach((row) => row.classList.remove('td-src'));
@@ -293,5 +335,5 @@ function abort() {
   if (drag) onCancel();
 }
 
-G.treedrag = { attach, isDragging, resync, abort };
+G.treedrag = { attach, arm, isDragging, resync, abort };
 })(window.Garden);

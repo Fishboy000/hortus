@@ -94,7 +94,7 @@ function card(ref, extra) {
   ok('同一路径的重复卡全改', d1.ref === d2.ref && d1.ref === '甲/图2.png'
     && changed.length === 2);
 
-  const abs = card('C:/notes/data/attachments/甲/图.png');
+  const abs = card('C:/数字花园/data/attachments/甲/图.png');
   geo.relinkCards([abs], '甲/图.png', '甲/图2.png');
   ok('绝对路径不被当成相对路径改', abs.ref.indexOf('C:/') === 0);
 

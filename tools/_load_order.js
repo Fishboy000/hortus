@@ -51,6 +51,7 @@ const doc = {
   head: el('head'),
   documentElement: el('html'),
   createElement: (t) => el(t),
+  hasFocus: () => true,
   createElementNS: (ns, t) => el(t),
   createTextNode: (t) => ({ textContent: t }),
   getElementById: () => null,

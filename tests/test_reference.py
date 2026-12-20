@@ -1,10 +1,10 @@
 """引用与反链单测。
 
-四个坑都是拿真实使用场景量出来的，不是臆想（下文节点名均为示例）：
-1. 代码块/行内代码里的 [[示例]] 不是链接
-2. 重名节点（同名节点出现多次）
-3. 断链要能推荐近似名（[[老张]] 应为「老陈」）
-4. referenced_node_ids 是第二套机制，只读 [[..]] 会漏掉一部分关系
+四个坑都是拿真实数据量出来的，不是臆想（下文节点名已脱敏，出现次数、id 与判据未改）：
+1. 代码块/行内代码里的 [[示例]] 不是链接（真实数据 31 个断链里 10 个是这类噪声）
+2. 重名节点（真实数据「陶罐」有 3 个）
+3. 断链要能推荐近似名（[[老张]] 应为「老陈」，真实数据出现 4 次）
+4. referenced_node_ids 是第二套机制，只读 [[..]] 会漏掉 21 条关系
 
 全部用临时目录建库，不碰真实数据。
 """
@@ -33,12 +33,12 @@ class TestPureFunctions(unittest.TestCase):
     """纯函数层：判据必须能被单独验证。"""
 
     def test_fenced_code_block_is_ignored(self):
-        # 脱敏样例：某个示例文档的 markdown 示例块
+        # 脱敏样例：节点 767「18 笔记怎么管」的 markdown 示例块
         text = "正文[[真链接]]\n```markdown\n这是[[张三]]的故事\n```\n结尾[[另一个]]"
         self.assertEqual(extract_links(text), ["真链接", "另一个"])
 
     def test_inline_code_is_ignored(self):
-        # 脱敏样例：某个示例文档里的行内代码
+        # 脱敏样例：节点 767「在Markdown中使用 `[[节点名称]]` 创建内部链接」
         text = "使用 `[[节点名称]]` 创建链接，比如 [[老陈]]"
         self.assertEqual(extract_links(text), ["老陈"])
 
@@ -57,7 +57,7 @@ class TestPureFunctions(unittest.TestCase):
         self.assertEqual(strip_code(""), "")
 
     def test_looks_like_code_detects_source_residue(self):
-        # 脱敏样例：某个示例文档里贴的源码
+        # 脱敏样例：节点 462「3.0 老代码」里贴的源码
         self.assertTrue(looks_like_code("{current_name}"))
         self.assertTrue(looks_like_code("') and part.endswith('"))
         self.assertTrue(looks_like_code(""))
@@ -67,7 +67,7 @@ class TestPureFunctions(unittest.TestCase):
 
     def test_name_hints_suggests_laochen(self):
         # 脱敏样例：[[老张]] 写错，实际节点叫「老陈」
-        hints = name_hints("老张", ["老陈", "阿赵", "小满", "同名节点", "小郑"])
+        hints = name_hints("老张", ["老陈", "阿赵", "小满", "陶罐", "小郑"])
         self.assertIn("老陈", hints)
 
     def test_name_hints_prefers_closest_length(self):
@@ -135,10 +135,10 @@ class TestBacklinks(BaseRef):
         self.assertEqual(self.ref.backlinks(1)["total"], 0)
 
     def test_duplicate_name_marks_shared(self):
-        # 同名节点有多个时，反链是共享的，必须提示
-        self.add(1, "同名节点")
-        self.add(2, "同名节点")
-        self.add(3, "记录", "看到[[同名节点]]不错")
+        # 真实数据「陶罐」有 3 个节点，反链是共享的，必须提示
+        self.add(1, "陶罐")
+        self.add(2, "陶罐")
+        self.add(3, "记录", "看到[[陶罐]]不错")
         data = self.ref.backlinks(1)
         self.assertTrue(data["shared"])
         self.assertEqual(data["total"], 1)

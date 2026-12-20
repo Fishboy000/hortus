@@ -25,6 +25,7 @@ let painted = null;                     // 上一屏画的是哪个作用域（�
 let failed = false;                     // 当前列表是「没拿到」而不是「真没有」
 let skelTimer = 0;                      // 骨架的延迟定时器
 let skelShown = false;                  // 这一屏是否铺过骨架（决定数据回来要不要淡入）
+let jumpReturn = null;                  // 从附件页跳去所属节点时的浏览现场：回来时还原（范围 / 筛选 / 滚动 / 选中）
 
 function init() {
   els = {
@@ -37,8 +38,10 @@ function init() {
   };
   if (!els.host) return;
   G.attmulti.bind({ host: els.host });
-  G.attachlist.init({ click: onClick, open: openItem, menu, retry: refresh,
-                      kindLabel: () => G.attfilter.kindLabel() });
+  // 只有附件页的右键菜单带「前往所属节点」：树内附件组 / 正文附件卡走 attachpanel.menu 本身，不带这个入口
+  G.attachlist.init({ click: onClick, open: openItem,
+                      menu: (item, event, ctxNodeId) => menu(item, event, ctxNodeId, undefined, true),
+                      retry: refresh, kindLabel: () => G.attfilter.kindLabel() });
   bindToolbar();
   G.attfilter.init({
     onChange: () => render(),           // 类型 / 关键词变了
@@ -68,11 +71,46 @@ function bindToolbar() {
 }
 
 /* 进入视图：上一次手点的「全部附件」不带进来，否则换了层级还是全库，
-   看起来像范围没跟着层级走。 */
+   看起来像范围没跟着层级走。唯一例外是从「前往所属节点」跳走又退回来：
+   还原跳走前的浏览现场，继续接着看原来的列表。 */
 function enter() {
+  const snap = returnSnapshot();
+  jumpReturn = null;
+  if (snap) return restoreView(snap);
   scope.reset();
   G.attfilter.resetKind();
   return render();
+}
+
+/* 只有「跳去所属节点、人还在那一篇（或退回了跳前那一篇）」才还原现场；
+   中途点去别的节点就是常规的按当前层级看附件。正文「查看全部」等显式 setScope 不抢。 */
+function returnSnapshot() {
+  const snap = jumpReturn;
+  if (!snap || scopeId !== undefined) return null;
+  if (snap.loose) return snap;                 // 跳转被未保存守卫拦下，但左栏已被切去树
+  const sel = store.get().selectedId;
+  const same = (a) => a !== null && a !== undefined && String(a) === String(sel);
+  return same(snap.targetId) || same(snap.fromId) ? snap : null;
+}
+
+/* 范围用 hold 钉住（左树仍选中目标节点，不钉的话下一次 render 会被 levelId 带跑）；
+   列表画完再补选中与滚动——侧栏 hidden 期间 scrollTop 会丢，必须重新写回。 */
+async function restoreView(snap) {
+  scope.hold(snap.viewNodeId);
+  keyword = snap.keyword || '';
+  if (els.filter) els.filter.value = keyword;
+  G.attfilter.setKind(snap.kind || '');
+  await render();
+  G.attmulti.restore(snap.selIds, snap.selLead);
+  G.attmulti.pruneMissing(new Set(items.map((it) => it.id)));
+  G.attmulti.repaint();
+  const host = els && els.host;
+  if (!host) return;
+  const top = Math.max(0, Number(snap.scrollTop) || 0);
+  host.scrollTop = top;
+  requestAnimationFrame(() => {                 // 首帧布局落定后再补一次，防被夹到 0
+    if (els && els.host === host && store.get().sideView === 'attachments') host.scrollTop = top;
+  });
 }
 
 /* 钉住这次要看的范围（正文「查看全部」给节点，设置 / 对账给 null）；
@@ -262,14 +300,16 @@ function insertIntoNote(item) {
 }
 
 /* pool：树内附件组传自己那一组（它只画了一层的附件），不传就是本栏列表。
-   菜单组装在 components/attachmenu.js::bulkMenu——那边才知道怎么批量写。 */
-function menu(item, event, ctxNodeId, pool) {
+   菜单组装在 components/attachmenu.js::bulkMenu——那边才知道怎么批量写。
+   fromLibrary：只有附件页传 true，菜单才出现「前往所属节点」。 */
+function menu(item, event, ctxNodeId, pool, fromLibrary) {
   const referenced = item.is_ref === true;   // 后端标记：主归属在别的节点 = 只是被引用到这儿
   const ctx = ctxNodeId !== undefined ? ctxNodeId : viewNodeId;
   if (bulkTarget(item, event)) return G.attachmenu.bulkMenu(pool || items, event, ctx);
   const here = G.attachscope.hereTarget(ctx);   // 一键入口的目标：这一栏的节点 / 全库时左树当前层
   // 前三项与正文里的附件链接右键共用一份（attachmenu.quickItems），别在这边另写一遍
   const head = [
+    ...(fromLibrary ? [jumpOwnerItem(item), { sep: true }] : []),
     ...G.attachmenu.quickItems(item, () => openItem(item)),
     { label: '插入到当前笔记', icon: '✎', run: () => insertIntoNote(item) },
     { sep: true },
@@ -306,6 +346,40 @@ function hereItem(item, here, ctx) {
   if (String(item.node_id) === String(here.id)) return off(`已经归属「${here.name}」，无需移动`);
   return { label: '移动到该节点下', icon: '⤵', key: `→ ${here.short}`,
     run: () => G.ctxmenuMove.moveAttachmentHere(item, here.id, ctx) };
+}
+
+/* 附件页独有的「前往所属节点」：主归属看 node_id，老记录 node_id 为空时退回
+   source_node_id（与后端 attachment_service.py::_brief 的 owner 口径一致）。
+   入口只挂在附件页右键菜单上——树内附件组 / 正文附件卡人已经在那篇笔记里，不必再跳。 */
+function ownerIdOf(item) {
+  const raw = item.node_id !== null && item.node_id !== undefined && item.node_id !== ''
+    ? item.node_id : item.source_node_id;
+  const id = Number(raw);
+  return raw === null || raw === undefined || raw === '' || !Number.isFinite(id) ? null : id;
+}
+
+function jumpOwnerItem(item) {
+  const id = ownerIdOf(item);
+  if (id === null) return { label: '前往所属节点', icon: '🌳', disabled: true, why: '这条附件没有归属节点' };
+  const name = item.node_name || '';
+  const short = name.length > 12 ? `${name.slice(0, 11)}…` : name;
+  return { label: '前往所属节点', icon: '🌳', key: short ? `→ ${short}` : '',
+    run: () => jumpOwner(item, id) };
+}
+
+/* 走唯一跳转入口 jumpToNode：切到树、定位并打开所属节点（未保存守卫 / 树过期重拉 /
+   节点已删的提示都在那边）；同时记下此刻的浏览现场，供回来时还原。
+   打开成功后请 attachview 在正文附件区找到这张卡并高亮；跳转被拦下时别去做定位。 */
+async function jumpOwner(item, id) {
+  const snap = { viewNodeId: viewNodeId === undefined ? null : viewNodeId,
+    keyword, kind: G.attfilter.currentKind(),
+    scrollTop: els && els.host ? els.host.scrollTop : 0,
+    selIds: G.attmulti.list(), selLead: G.attmulti.leadId(),
+    targetId: id, fromId: G.editView && G.editView.openId ? G.editView.openId() : null };
+  const ok = await G.appnav.jumpToNode(id, { fresh: true });   // 不算从上一篇笔记跳来，不亮「返回原文」
+  if (!ok && store.get().sideView === 'attachments') return;   // 没离开附件页，现场还在
+  jumpReturn = ok ? snap : { ...snap, loose: true };
+  if (ok && G.attachview && G.attachview.focusItem) G.attachview.focusItem(item.id, id);
 }
 
 // openItem / menu / isImage / itemUrl 也供树内附件组复用，别在那边再抄一份菜单

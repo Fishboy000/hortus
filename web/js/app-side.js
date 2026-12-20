@@ -125,7 +125,7 @@ function setSideView(mode) {
   shell.dom.sideFav.hidden = mode !== 'fav';
   shell.dom.sideAttach.hidden = mode !== 'attachments';
   G.features.setActive(mode);
-  G.apprail.renderRail();
+  G.apprail.renderRail({ animate: !!prev && prev !== mode });   // 换视图才滑；启动恢复直接落位
   if (mode === 'tree') {
     if (same) {
       // 再点一次「树」= 左栏回到根目录（内容区不动，和 demo 的行为一致）

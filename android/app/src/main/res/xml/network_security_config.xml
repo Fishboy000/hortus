@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 放行明文：本机回环（WebView → 127.0.0.1 本地服务），以及用户自填的更新地址
+         （常见做法是家里电脑 / 局域网上的 http 小服务，如 python -m http.server）。 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

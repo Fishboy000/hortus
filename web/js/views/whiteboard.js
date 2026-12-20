@@ -11,6 +11,8 @@ let attId = null;
 let state = null;
 let dom = null;
 let saving = false;
+let autosaveTimer = null;
+let saveErrShown = false;
 let unwatch = null;
 let boardName = '';
 /* 「从这块白板跳进了某篇笔记」的一次性回执：{attId, nodeId, childId}。
@@ -133,6 +135,12 @@ function mount(c, whiteboardName) {
   G.rightpanel.renderBacklinks(node);
   G.rightpanel.renderOutlinks(node);
   B.interact.bind(dom, state);
+  // 自动存盘（1.5s 心跳）：以前只在离开白板时存，手机切后台 / 进程被系统杀掉就丢掉未存的改动。
+  // 桌面同样受益：停手一会儿就落盘，不用等切节点。
+  if (autosaveTimer) { clearInterval(autosaveTimer); autosaveTimer = null; }
+  autosaveTimer = setInterval(() => {
+    if (isActive() && state && state.dirty && !saving) save();
+  }, 1500);
   B.view.fit();                                   // 打开时先把全部卡片装进视口
   B.actions.hydrateAll();
   window.BoardDemo = state;                       // 探针调试句柄
@@ -220,7 +228,12 @@ async function save() {
   const text = B.geo.serializeCanvas(state);
   const ok = await api.attachmentsCanvasWrite(attId, text).catch(() => null);
   saving = false;
-  if (!ok) { G.ui.toast('白板保存失败，内容还在内存里'); return false; }
+  if (!ok) {
+    // 自动存盘每 1.5s 重试一次：失败提示只弹第一回，免得一直刷屏
+    if (!saveErrShown) { G.ui.toast('白板保存失败，内容还在内存里'); saveErrShown = true; }
+    return false;
+  }
+  saveErrShown = false;
   state.dirty = false;
   // 后端按画布里的 file 卡反解出两栏引用，左栏层级按同一份口径刷新。
   if (G.wbLevel) G.wbLevel.syncAfterSave(attId, ok);
@@ -238,6 +251,8 @@ async function leave() {
 }
 
 function unmount() {
+  if (autosaveTimer) { clearInterval(autosaveTimer); autosaveTimer = null; }
+  saveErrShown = false;
   if (unwatch) { unwatch(); unwatch = null; }
   if (G.shell && G.shell.view && G.shell.view.leaveWhiteboardLevel) {
     G.shell.view.leaveWhiteboardLevel();

@@ -21,8 +21,12 @@ logger = logging.getLogger(__name__)
 DELAY = 1.2          # 让开窗与首帧先落定，别抢磁盘
 
 
-def warm(store, delay: float = DELAY):
-    """起一条后台线程预热正文；返回线程对象，旧格式库不用预热、返回 None。"""
+def warm(store, delay: float = DELAY, after=None):
+    """起一条后台线程预热正文；返回线程对象，旧格式库不用预热、返回 None。
+
+    after 是可选的后续预热（例如搜索语料）：正文读完再跑，避免两条线程同时
+    抢磁盘；它自己的失败只记日志，不把正文预热标成失败。
+    """
     if not getattr(store, "file_mode", False):
         return None
 
@@ -33,6 +37,12 @@ def warm(store, delay: float = DELAY):
             logger.info("正文预热完成：%d 篇", len(store.contents))
         except Exception:                # noqa: BLE001 - 预热失败不该挡住任何功能
             logger.warning("正文预热失败（不影响使用）", exc_info=True)
+            return
+        if after is not None:
+            try:
+                after()
+            except Exception:            # noqa: BLE001 - 后置预热同样只是锦上添花
+                logger.warning("后置预热失败（不影响使用）", exc_info=True)
 
     thread = threading.Thread(target=work, name="content-warm", daemon=True)
     thread.start()

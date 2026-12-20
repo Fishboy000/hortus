@@ -1,0 +1,364 @@
+/* ---------------- 其余面板窄屏适配（巡检补） ---------------- */
+
+/* 节点内容历史：桌面是 980px 三栏（节点 220 / 版本 230 / 预览 1fr）；手机端铺满屏并把三栏折成
+   上排两列（节点 / 版本 各半宽） + 下排整行预览，避免第三栏被挤成竖排字。 */
+html[data-host="mobile"] .hp {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+html[data-host="mobile"] .hp-head { padding: 12px 14px; }
+html[data-host="mobile"] .hp-title { font-size: 16px; }
+html[data-host="mobile"] .hp .btn,
+html[data-host="mobile"] .hp-x { height: 38px; font-size: 13px; padding: 0 14px; }
+html[data-host="mobile"] .hp-x { width: 38px; padding: 0; }
+
+html[data-host="mobile"] .hp-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 36%) minmax(0, 1fr);
+}
+
+html[data-host="mobile"] .hp-col:nth-child(1),
+html[data-host="mobile"] .hp-col:nth-child(2) {
+  border-bottom: 1px solid var(--line);
+}
+
+html[data-host="mobile"] .hp-col:nth-child(3) {
+  grid-column: 1 / -1;
+  border-right: none;
+}
+
+html[data-host="mobile"] .hp-col-h { padding: 10px 12px; font-size: 13px; }
+html[data-host="mobile"] .hp-row { padding: 11px 12px; }
+html[data-host="mobile"] .hp-row-t { font-size: 14px; }
+html[data-host="mobile"] .hp-row-s { font-size: 12px; }
+html[data-host="mobile"] .hp-diff { padding: 9px 12px; font-size: 12.5px; }
+html[data-host="mobile"] .hp-preview { font-size: 13.5px; }
+html[data-host="mobile"] .hp-foot { flex-wrap: wrap; padding: 10px 12px; }
+html[data-host="mobile"] .hp-note { font-size: 12px; }
+
+/* 设置面板里的通用按钮与快捷键/阀门行：32px → 40px */
+html[data-host="mobile"] .settings .btn { height: 40px; padding: 0 16px; font-size: 14px; }
+html[data-host="mobile"] .settings .btn.sm { height: 38px; padding: 0 14px; font-size: 13.5px; }
+
+/* 快捷记录弹窗（.qn-*）：输入与按钮按触控放大 */
+html[data-host="mobile"] .qn-dlg .btn { min-height: 40px; padding: 0 16px; font-size: 14px; }
+html[data-host="mobile"] .qn-chip { padding: 8px 14px; font-size: 13.5px; }
+html[data-host="mobile"] .qn-text { font-size: 16px; }
+html[data-host="mobile"] .qn-title-in { font-size: 16px; padding: 10px 12px; }
+
+/* 白板：右轨视图键 / 底部工具坞 / 选中卡片浮条，桌面 30–34px → 40px 触控区 */
+html[data-host="mobile"] .wb-rail button,
+html[data-host="mobile"] .wb-dock button,
+html[data-host="mobile"] .wb-tools button { width: 40px; height: 40px; }
+
+/* 设置 → 关于 → 检查更新（update-check.js）：地址输入框不触发缩放的字号 + 大按钮 + 结果卡片 */
+html[data-host="mobile"] .upd-row { margin-top: 10px; }
+html[data-host="mobile"] .upd-url {
+  width: 100%;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+  font-family: var(--font-mono);
+}
+html[data-host="mobile"] .upd-url:focus { outline: none; border-color: var(--accent); }
+html[data-host="mobile"] .upd-actions { margin-top: 12px; }
+html[data-host="mobile"] .upd-check { width: 100%; }
+html[data-host="mobile"] .upd-result {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[data-host="mobile"] .upd-result.is-error { border-color: var(--danger); color: var(--danger); }
+html[data-host="mobile"] .upd-result.is-new { border-color: var(--accent); }
+html[data-host="mobile"] .upd-result.is-info { color: var(--muted); }
+html[data-host="mobile"] .upd-result-t { font-weight: 600; font-size: 15px; }
+html[data-host="mobile"] .upd-meta { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+html[data-host="mobile"] .upd-notes { margin: 8px 0 2px; white-space: pre-wrap; }
+html[data-host="mobile"] .upd-result .btn { margin-top: 10px; width: 100%; }
+html[data-host="mobile"] .upd-alt {
+  height: 36px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* App 内更新（M9）：下载进度条 + 阶段提示（等待授权 / 已调起安装器 / 失败） */
+html[data-host="mobile"] .upd-progress { margin-top: 10px; font-size: 13px; color: var(--muted); }
+html[data-host="mobile"] .upd-progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+html[data-host="mobile"] .upd-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width .15s linear;
+}
+html[data-host="mobile"] .upd-progress-text { margin-top: 6px; line-height: 1.5; }
+html[data-host="mobile"] .upd-progress-text.is-warn { color: var(--accent); }
+html[data-host="mobile"] .upd-progress-text.is-error { color: var(--danger); }
+
+/* 树状栏触控：单击进入 / 长按弹菜单；整条侧栏禁掉系统文本选择与长按放大镜，
+   否则长按树区空白时 WebView 会顺手把底部「新建」按钮文字一起选中。
+   搜索框 / 行内改名输入框单独放开选择与光标。 */
+html[data-host="mobile"] .sidebar {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-host="mobile"] .sidebar input,
+html[data-host="mobile"] .sidebar textarea,
+html[data-host="mobile"] .sidebar [contenteditable="true"] {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-host="mobile"] .sidebar .node,
+html[data-host="mobile"] .sidebar .side-row {
+  touch-action: manipulation;
+}
+html[data-host="mobile"] .sidebar .node.ctx-on {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  outline: none;
+}
+
+/* ---------------- M13（0.2.8）：360px 窄屏巡检补漏 ---------------- */
+
+/* 园丁右抽屉（273px 宽）：头部「园丁 + 维护型 AI」与 3 个 40px 按钮同排放不下，
+   标题被挤成竖排字；收窄间距、去掉与状态行重复的「维护型 AI」徽标（能力在工具箱面板里看）。 */
+html[data-host="mobile"] .gd-head { gap: 2px; padding: 10px 8px 10px 12px; }
+html[data-host="mobile"] .gd-logo { width: 32px; height: 32px; border-radius: 9px; }
+html[data-host="mobile"] .gd-title { flex-wrap: nowrap; white-space: nowrap; }
+html[data-host="mobile"] .gd-title #gdTitleName { flex: none; white-space: nowrap; }
+html[data-host="mobile"] .gd-title .kind { display: none; }
+
+/* 输入工具行：原本 范围+模式+思考程度+语音+发送 共约 290px，超过 230px 可用来回叠字。
+   手机端隐藏未接入的语音按钮、隐去下拉小箭头，按钮仍保持 38px 触控高。 */
+html[data-host="mobile"] .gd-bar-tools { gap: 4px; }
+html[data-host="mobile"] .gd-bar-left { gap: 0; overflow: hidden; }
+html[data-host="mobile"] .gd-bar-pill { padding: 0 6px; gap: 4px; }
+html[data-host="mobile"] .gd-bar-pill .caret { display: none; }
+html[data-host="mobile"] #gdMicBtn { display: none; }
+html[data-host="mobile"] .gd-bar-send { width: 38px; height: 38px; }
+
+/* 设置分页：5 个分页压进一屏（原来「关于」滚出屏外，还露出桌面滚动条） */
+html[data-host="mobile"] .set-nav { gap: 2px; padding: 6px; overflow-x: hidden; scrollbar-width: none; }
+html[data-host="mobile"] .set-nav::-webkit-scrollbar { display: none; }
+html[data-host="mobile"] .set-nav-item { flex: 1 1 0; min-width: 0; padding: 9px 2px; font-size: 12.5px; text-align: center; white-space: nowrap; }
+html[data-host="mobile"] .set-main { scrollbar-width: none; }
+html[data-host="mobile"] .set-main::-webkit-scrollbar { display: none; }
+html[data-host="mobile"] .feature-list { overflow-x: hidden; scrollbar-width: none; }
+html[data-host="mobile"] .feature-list::-webkit-scrollbar { display: none; }
+html[data-host="mobile"] .feature-list .ft-row { min-height: 42px; }
+
+/* 设置 → 数据与备份：四张统计卡四列时「31.3 万 / 正文字数」竖排折断，改 2×2；
+   三类备份卡三列时按钮文字被裁掉，改单列横排（文字在左、40px 按钮在右）。 */
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .stat-card { padding: 10px 12px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .stat-card .v { font-size: 22px; white-space: nowrap; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .stat-card .k { white-space: nowrap; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "h btn" "s btn" "m btn";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 12px;
+}
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-card-h { grid-area: h; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-card-s { grid-area: s; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-card-m { grid-area: m; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-card .btn {
+  grid-area: btn;
+  width: auto;
+  height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 14px;
+}
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-row-h { flex-wrap: wrap; row-gap: 2px; padding: 10px 12px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-title { order: 1; flex: 1 1 auto; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-caret { order: 2; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .bk-meta { order: 3; flex: 1 1 100%; white-space: normal; line-height: 1.45; }
+
+/* 顶栏搜索下拉：原来 left:0 + 86vw 从搜索框左缘 (x=58) 起算，360 屏右缘被裁 8px；按屏幕右缘留 12px。
+   命中行高抬到 42px，方便手指点。 */
+html[data-host="mobile"] .gs-dd { width: min(calc(100vw - 70px), 360px); max-height: min(420px, 68vh); }
+html[data-host="mobile"] .gs-item { min-height: 42px; padding: 10px 12px; font-size: 14px; }
+html[data-host="mobile"] .gs-sub { font-size: 12px; }
+
+/* 节点右键菜单（M11 长按唤起）：桌面 28px 行高 / 216px 宽，手机端抬到 40px 行高、宽 260px */
+html[data-host="mobile"] .ctx {
+  width: min(260px, calc(100vw - 24px));
+  padding: 6px;
+  border-radius: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+html[data-host="mobile"] .ctx-item { height: 40px; padding: 0 12px; gap: 10px; border-radius: 8px; font-size: 14.5px; }
+html[data-host="mobile"] .ctx-item .ci { width: 20px; font-size: 14px; }
+html[data-host="mobile"] .ctx-item .ck { font-size: 12px; }
+html[data-host="mobile"] .ctx-sep { margin: 5px 8px; }
+
+/* 图谱节点详情浮层：桌面是 300px 宽、撑满高的左浮栏；360 屏被 max-width:60vw 压到 216px，
+   时间戳在数字中间折行、卡片只剩一条窄长条。手机端放宽到与抽屉同级的 ~78vw，高度随内容。 */
+html[data-host="mobile"] #graphDetail {
+  top: 8px;
+  bottom: auto;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100% - 16px);
+  padding: 12px;
+  font-size: 13.5px;
+}
+html[data-host="mobile"] #graphDetail .gv-d-close { width: 36px; height: 36px; }
+html[data-host="mobile"] #graphDetail .gv-d-k { flex: 0 0 52px; }
+html[data-host="mobile"] #graphDetail .gv-d-v { word-break: normal; overflow-wrap: anywhere; }
+html[data-host="mobile"] #graphDetail .gv-actions button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+html[data-host="mobile"] .gv-zoom { gap: 12px; }
+html[data-host="mobile"] .gv-zoom button { width: 40px; height: 40px; }
+
+/* 图谱性能（M15 手机端）：手机 GPU/WebView 比桌面吃力，按三处降载：
+   1) 可见节点阈值降到 200 就进密集模式（只留父子骨架，少画引用线）；
+   2) 收起标签的 paint-order 描边与节点 drop-shadow 滤镜（小程序端最贵的两类）；
+   3) 手势进行中把标签避让 cull 推迟到停手后统一跑，别在捏合/拖动中途同步量 DOM。 */
+html[data-host="mobile"] #graphCanvas svg { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html[data-host="mobile"] #graphCanvas svg.gv-long-drag .gv-node { cursor: grabbing; }
+html[data-host="mobile"] #graphCanvas .gv-node.gv-dragging { stroke: var(--accent); stroke-width: 3; }
+html[data-host="mobile"] #graphCanvas .gv-label { paint-order: normal; stroke: none; }
+html[data-host="mobile"] #graphCanvas .gv-node { filter: none !important; }
+html[data-host="mobile"] #graphCanvas svg.panning .gv-badge { display: none; }
+
+/* 互联同步面板（M16 手机端）：输入框与按钮在 360 屏各占一行，避免地址输入被挤成窄条。 */
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-form { flex-direction: column; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-input { flex: 0 0 auto; width: 100%; height: 40px; font-size: 14px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-actions .btn,
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-form .btn { height: 40px; font-size: 14px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-form .sync-go { width: 100%; }
+
+/* 互联同步扫码（M17 手机端）：扫码按钮铺满一行，二维码在手机上略放大。 */
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-scan { width: 100%; height: 42px; font-size: 14px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-qr { width: 200px; height: 200px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-qr-tip { max-width: 100%; font-size: 12px; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-manual-sum { font-size: 13px; }
+
+/* ---------------- 右侧反链栏（M25）：右缘跟手抽屉，交互对齐左侧树状栏 ----------------
+   复用桌面 #rightPanel；手机端 fixed 贴右缘全高、宽同 --drawer-w（min(76vw,360px)），收起时
+   translateX(100%) + visibility:hidden 藏到屏外；从右缘向左划跟手拉出（js/components/mobile-rpanel.js），
+   松手位移过 1/3 宽或速度够展开，否则回弹；开后在栏面上右划 / 点遮罩 / 点栏内 » 收起。
+   展开时用遮罩压暗主界面（z-index 80 / 右栏 81，同左树抽屉），不挤压正文。
+   #rightPanel 初始 HTML 带 style="display:none"；这里用 !important 接管显示，欢迎页
+   .app:has(.welcome-body) #rightPanel 的 display:none !important 优先级更高仍能隐藏。 */
+html[data-host="mobile"] .right-panel {
+  display: flex !important;
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: var(--z-gd);
+  width: var(--drawer-w);
+  height: auto;
+  flex-direction: row;
+  background: var(--panel);
+  border-left: none;
+  border-radius: 18px 0 0 18px;
+  box-shadow: -10px 0 38px rgba(0, 0, 0, .26);
+  transform: translateX(100%);
+  transition: transform .26s var(--ease-std), visibility 0s linear .26s;
+  visibility: hidden;
+  will-change: transform;
+  overflow: hidden;
+}
+html[data-host="mobile"].mrpanel-open .right-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform .26s var(--ease-std);
+}
+html[data-host="mobile"].mrpanel-drag .right-panel,
+html[data-host="mobile"].mrpanel-drag .mrpanel-mask { transition: none; }
+html[data-host="mobile"].mrpanel-drag .right-panel { visibility: visible; }
+html[data-host="mobile"].mrpanel-drag .mrpanel-mask { pointer-events: auto; }
+html[data-host="mobile"] .mrpanel-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-gd-scrim);
+  background: rgba(15, 17, 22, .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+html[data-host="mobile"].mrpanel-open .mrpanel-mask {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 手机端右栏不再用 display:none 收起：.collapsed 只表示“在屏外”，主体始终参与滑入，保证跟手时不空 */
+html[data-host="mobile"] .right-panel.collapsed .rp-body { display: flex; }
+html[data-host="mobile"] .right-panel .rp-body {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  overflow-x: hidden;
+}
+html[data-host="mobile"] .right-panel .rp-body.w-anim > * { width: auto; }
+html[data-host="mobile"] .rp-rail { width: 24px; min-width: 24px; padding-top: 8px; }
+html[data-host="mobile"] .rp-toggle { width: 22px; height: 40px; }
+html[data-host="mobile"] .rp-section { padding: 10px 12px 8px; }
+html[data-host="mobile"] #tocSection { order: 1; }
+html[data-host="mobile"] #blSection { order: 2; }
+html[data-host="mobile"] #olSection { order: 3; }
+html[data-host="mobile"] .rp-title { font-size: 12px; padding: 4px 0; margin-bottom: 2px; }
+html[data-host="mobile"] .rp-item { font-size: 13px; padding: 8px 0; }
+html[data-host="mobile"] .rp-item.lv2 { padding-left: 10px; }
+html[data-host="mobile"] .rp-item.lv3 { padding-left: 20px; }
+html[data-host="mobile"] .bl-item { padding: 8px 0; }
+html[data-host="mobile"] .bl-name { font-size: 13px; }
+html[data-host="mobile"] .bl-snip { font-size: 11.5px; }
+html[data-host="mobile"] .bl-remove { opacity: 1; padding: 4px 5px; }
+html[data-host="mobile"] .rp-body.empty::after {
+  content: '暂无反向链接与引用';
+  display: block;
+  padding: 14px 12px;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+html[data-host="mobile"] .rp-mobile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 38px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+html[data-host="mobile"] .rp-mobile-btn.on {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+html[data-host="mobile"] .rp-mobile-btn:active { background: var(--hover); }

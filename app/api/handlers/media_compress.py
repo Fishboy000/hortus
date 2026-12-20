@@ -6,9 +6,14 @@
 from __future__ import annotations
 
 from app.api.dto import as_int, as_str, envelope
-from app.core.media_compress import ScanItem, ScanOptions
+from app.core.media_compress import ScanItem, ScanOptions, mode_of
 from app.services.media_compress_service import MediaCompressService
 from app.services.media_probe_service import MediaProbeService
+
+
+def _mode(params: dict) -> str:
+    """档位在边界就归一：认不出的值回默认档，后面 service / 缓存放心用。"""
+    return mode_of(as_str(params, "mode")).key
 
 
 class MediaCompressApi:
@@ -24,7 +29,7 @@ class MediaCompressApi:
     @envelope
     def scan(self, params: dict) -> dict:
         limit = as_int(params, "limit", required=False) or 200
-        return self.probe.scan(ScanOptions(limit=limit))
+        return self.probe.scan(ScanOptions(limit=limit, mode=_mode(params)))
 
     @envelope
     def scan_start(self, params: dict) -> dict:
@@ -33,21 +38,23 @@ class MediaCompressApi:
         entries = [ScanItem(e, *attachments.file_for(str(e.get("id") or "")))
                    for e in attachments.entries()]
         force = bool(params.get("force"))
-        return self.jobs.start_scan(force=force, entries=entries)
+        return self.jobs.start_scan(force=force, entries=entries, mode=_mode(params))
 
     @envelope
     def detail(self, params: dict) -> dict:
-        return self.probe.detail(as_str(params, "id"))
+        return self.probe.detail(as_str(params, "id"), _mode(params))
 
     @envelope
     def run(self, params: dict) -> dict:
         return self.compress.compress(as_str(params, "id"),
-                                      replace=bool(params.get("replace")))
+                                      replace=bool(params.get("replace")),
+                                      mode=_mode(params))
 
     @envelope
     def compress_start(self, params: dict) -> dict:
         return self.jobs.start_compress(as_str(params, "id"),
-                                        replace=bool(params.get("replace")))
+                                        replace=bool(params.get("replace")),
+                                        mode=_mode(params))
 
     @envelope
     def adopt_start(self, params: dict) -> dict:

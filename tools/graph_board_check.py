@@ -293,10 +293,15 @@ ck("白板页亮出「返回图谱」", ev("!document.getElementById('backGraph'
 ev("document.getElementById('backGraph').click()")
 ck("点「返回图谱」回到图谱", wait("Garden.graphview.isOpen()"))
 ck("回图后按钮收起", ev("document.getElementById('backGraph').hidden") is True)
+# 2026-12-18 起：从笔记/白板回到图谱会聚焦当前节点（白板归属「甲」）
+ck("返回图谱自动聚焦当前节点（甲）",
+   wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"1\"].hit')"))
+ck("自动聚焦顺带开详情", wait("!document.getElementById('graphDetail').hidden"))
 ev("Garden.whiteboard.unmount()")
 
 # ---- 7 图例里有一行「白板（附件）」和「白板归属」
-ev("Garden.graphview.open()")
+# 自动聚焦已把详情面板打开；toggleLegend 见到面板开着会先收面板，这里先收掉再点图例
+ev("Garden.graphpanel.hide(); Garden.graphview.open()")
 ck("重新开图", wait("document.querySelectorAll('#graphCanvas circle.gv-node').length >= 4"))
 ev("document.getElementById('gvLegend').click()")
 ck("图例出现白板条目",
@@ -304,21 +309,21 @@ ck("图例出现白板条目",
 ck("图例出现白板归属线",
    "白板归属" in (ev("document.getElementById('graphDetail').textContent") or ""))
 
-# ---- 8 搜索：输入只出目标列表，点一条才定位（不再边打边跳）
+# ---- 8 搜索：顶栏全局搜索框在知识图谱里同样用一套（输入只出目标列表，点一条才定位）
 # 先清掉上一节留下的高亮/面板，否则「还没自动跳」会被旧状态蒙对
 ev("Garden.graphrender.clearHighlight(); Garden.graphpanel.hide(); true")
 ck("高亮已清空", ev("document.querySelectorAll('#graphCanvas circle.hit').length") == 0)
 
-ev("const s = document.getElementById('gvSearch'); s.value = '净化'; s.dispatchEvent(new Event('input'))")
-ck("搜索弹出目标列表", wait("document.getElementById('gvSearchDd').style.display === 'block'"))
+ev("const s = document.getElementById('gsearch'); s.value = '净化'; s.dispatchEvent(new Event('input'))")
+ck("搜索弹出目标列表", wait("document.getElementById('gsearchDd').style.display === 'block'"))
 ck("列表第一行写板名",
-   "白板「净化流程」" in (ev("document.getElementById('gvSearchDd').textContent") or ""))
+   "白板「净化流程」" in (ev("document.getElementById('gsearchDd').textContent") or ""))
 ck("列表出现时还没自动跳",
    ev("!document.querySelector('#graphCanvas circle[data-node-id=\"c:att_b1\"].hit')"))
-ev("document.querySelector('#gvSearchDd .gs-item').click()")
+ev("document.querySelector('#gsearchDd .gs-item').click()")
 ck("点行后才在盘里高亮",
    wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"c:att_b1\"].hit')"))
-ck("点完列表收起", ev("document.getElementById('gvSearchDd').style.display") == "none")
+ck("点完列表收起", ev("document.getElementById('gsearchDd').style.display") == "none")
 ck("搜索命中仍自动开详情（与单击的按需口径不同）",
    wait("!document.getElementById('graphDetail').hidden"))
 ck("计数栏报了命中", "命中" in (ev("document.getElementById('gvCount').textContent") or ""),
@@ -326,46 +331,225 @@ ck("计数栏报了命中", "命中" in (ev("document.getElementById('gvCount').
 ck("只向后端要 20 条", ev("window.__lastLimit") == 20, ev("window.__lastLimit"))
 
 # ---- 8.0 同词重查走缓存：退格 / 重打同一个前缀不再跑一趟后端
-ev("const s1 = document.getElementById('gvSearch'); s1.value = '净化';"
+ev("const s1 = document.getElementById('gsearch'); s1.value = '净化';"
    " s1.dispatchEvent(new Event('input'))")
-ck("同词再查仍出列表", wait("document.getElementById('gvSearchDd').style.display === 'block'"))
+ck("同词再查仍出列表", wait("document.getElementById('gsearchDd').style.display === 'block'"))
 ck("同词没有二次请求", ev("window.__searchCalls") == 1, ev("window.__searchCalls"))
 
 # ---- 8.1 二次查找：点一下（聚焦）搜索框，上次的列表直接摊回来
-ev("document.getElementById('gvSearch').focus(); true")
-ck("聚焦后列表再弹", ev("document.getElementById('gvSearchDd').style.display") == 'block')
-ck("重开后没有预选行", ev("document.querySelectorAll('#gvSearchDd .gs-item.on').length") == 0)
-ev("document.getElementById('gvSearch')"
+ev("document.getElementById('gsearch').focus(); true")
+ck("聚焦后列表再弹", ev("document.getElementById('gsearchDd').style.display") == 'block')
+ck("重开后没有预选行", ev("document.querySelectorAll('#gsearchDd .gs-item.on').length") == 0)
+ev("document.getElementById('gsearch')"
    ".dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
-ck("Esc 再收起", ev("document.getElementById('gvSearchDd').style.display") == "none")
+ck("Esc 再收起", ev("document.getElementById('gsearchDd').style.display") == "none")
 
 # ---- 9 边界：命中不在当前画布（深度档 1 藏着 node 4）→ 标「未显示」，点击先展开再定位
-ev("const s2 = document.getElementById('gvSearch'); s2.value = '三级';"
+ev("const s2 = document.getElementById('gsearch'); s2.value = '三级';"
    " s2.dispatchEvent(new Event('input'))")
-ck("深节点也进了列表", wait("document.getElementById('gvSearchDd').style.display === 'block'"
-                            " && document.getElementById('gvSearchDd').textContent.indexOf('三级笔记') >= 0"))
+ck("深节点也进了列表", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                            " && document.getElementById('gsearchDd').textContent.indexOf('三级笔记') >= 0"))
 ck("标了「未显示」",
-   "未显示" in (ev("document.getElementById('gvSearchDd').textContent") or ""))
-ev("document.querySelector('#gvSearchDd .gs-item').click()")
+   "未显示" in (ev("document.getElementById('gsearchDd').textContent") or ""))
+ev("document.querySelector('#gsearchDd .gs-item').click()")
 ck("展开祖先后在盘里高亮", wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"4\"].hit')"))
 
 # ---- 10 边界：Esc 收起列表，不顺手关图
-ev("const s3 = document.getElementById('gvSearch'); s3.value = '净化'; s3.dispatchEvent(new Event('input'))")
-ck("列表再弹出来", wait("document.getElementById('gvSearchDd').style.display === 'block'"))
-ev("document.getElementById('gvSearch')"
+ev("const s3 = document.getElementById('gsearch'); s3.value = '净化'; s3.dispatchEvent(new Event('input'))")
+ck("列表再弹出来", wait("document.getElementById('gsearchDd').style.display === 'block'"))
+ev("document.getElementById('gsearch')"
    ".dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
-ck("Esc 收起列表", ev("document.getElementById('gvSearchDd').style.display") == "none")
+ck("Esc 收起列表", ev("document.getElementById('gsearchDd').style.display") == "none")
 ck("Esc 没关掉图谱", ev("Garden.graphview.isOpen()"))
 
 # ---- 11 边界：后端搜索失败（返回空）→ 仍按名称在本地出一份列表
 ev("Garden.api.api.search = async () => { throw new Error('boom'); }; true")
-ev("const s4 = document.getElementById('gvSearch'); s4.value = '甲';"
+ev("const s4 = document.getElementById('gsearch'); s4.value = '甲';"
    " s4.dispatchEvent(new Event('input'))")
-ck("后端失败时按名称兜底", wait("document.getElementById('gvSearchDd').style.display === 'block'"
-                                " && document.getElementById('gvSearchDd').textContent.indexOf('甲') >= 0"))
-ev("const s5 = document.getElementById('gvSearch'); s5.value = '不可能有的词';"
+ck("后端失败时按名称兜底", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                                " && document.getElementById('gsearchDd').textContent.indexOf('甲') >= 0"))
+ev("const s5 = document.getElementById('gsearch'); s5.value = '不可能有的词';"
    " s5.dispatchEvent(new Event('input'))")
-ck("真没命中时列表收起", wait("document.getElementById('gvSearchDd').style.display === 'none'"))
+ck("真没命中时列表收起", wait("document.getElementById('gsearchDd').style.display === 'none'"))
+
+# ---- 12 进入图谱自动聚焦当前节点（2026-12-18）
+ev("Garden.apptab.switchTab('edit'); Garden.graphrender.clearHighlight();"
+   " Garden.graphpanel.hide(); true")
+ck("回到笔记视图（图谱已关）", ev("Garden.graphview.isOpen()") is False)
+ev("Garden.shell.editor.nodeId = 2; Garden.graphview.invalidate(); true")   # 正处于节点 2（李四），顺带逼出重拉分支
+ev("document.querySelector('button.tab[data-tab=\"graph\"]').click()")
+ck("从笔记切图谱 tab 自动聚焦当前节点（重拉后也生效）",
+   wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"2\"].hit')"))
+ck("自动聚焦打开该节点详情",
+   wait("!document.getElementById('graphDetail').hidden"
+        " && document.getElementById('graphDetail').textContent.indexOf('李四') >= 0"))
+ck("视口飞向该节点（flyTo ≥1.5x）",
+   ev("((document.querySelector('#graphCanvas svg') || {}).__zoom || {}).k >= 1.5") is True,
+   ev("((document.querySelector('#graphCanvas svg') || {}).__zoom || {}).k"))
+# 层级收起的节点（深度档 1 下的 4）：重拉路径下在首遍渲染前预展开沿途祖先再聚焦
+ev("Garden.apptab.switchTab('edit'); Garden.graphexpand.clear();"
+   " Garden.graphview.invalidate(); true")
+ev("Garden.shell.editor.nodeId = 4; true")
+ev("document.querySelector('button.tab[data-tab=\"graph\"]').click()")
+ck("层级收起的节点自动展开祖先并聚焦（重拉预展开）",
+   wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"4\"].hit')"))
+time.sleep(0.4)                                  # 等换图淡出的旧 svg 摘掉，免得旧的 .hit 混进下一节
+# 从浏览器 tab 切回图谱：人不在节点上，不自动聚焦
+ev("Garden.apptab.switchTab('browser'); Garden.graphrender.clearHighlight();"
+   " Garden.graphpanel.hide(); true")
+ev("Garden.apptab.switchTab('graph')")
+time.sleep(0.4)
+ck("从浏览器切回图谱不自动聚焦",
+   ev("document.querySelectorAll('#graphCanvas circle.hit').length") == 0)
+# 只看这一圈：圆心在 2、当前节点 4 在圈外 → 切进图谱时把圆心换到 4
+ev("Garden.graphview.setFocusMode(true); Garden.graphview.enterFocus(2); true")
+ev("Garden.apptab.switchTab('edit'); Garden.shell.editor.nodeId = 4; true")
+ev("document.querySelector('button.tab[data-tab=\"graph\"]').click()")
+ck("只看这一圈时当前节点在圈外：圆心换到当前节点",
+   wait("String(Garden.graphexpand.focus()) === '4'"
+        " && !!document.querySelector('#graphCanvas circle[data-node-id=\"4\"].hit')"))
+ck("换圆心后也打开了它的详情",
+   wait("!document.getElementById('graphDetail').hidden"
+        " && document.getElementById('graphDetail').textContent.indexOf('三级笔记') >= 0"))
+ev("Garden.graphview.setFocusMode(false); true")
+
+# ---- 13 点击时分派：搜完切场景再点，按点击那一刻所在页面走（不在输入时记场景）
+ev("window.__jumpCalls = []; Garden.appnav.jumpNote = async (id) => { window.__jumpCalls.push(id); return true; };"
+   " window.__picks = []; window.__pk0 = Garden.graphview.pickHit;"
+   " Garden.graphview.pickHit = (it) => { window.__picks.push(it.key); return window.__pk0(it); }; true")
+ev("Garden.graphrender.clearHighlight(); Garden.graphpanel.hide(); true")
+ck("图谱此刻开着", ev("Garden.graphview.isOpen()") is True)
+ev("const q1 = document.getElementById('gsearch'); q1.value = '甲'; q1.dispatchEvent(new Event('input'))")
+ck("图谱里搜出目标列表", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                              " && document.getElementById('gsearchDd').textContent.indexOf('甲') >= 0"))
+ck("输入搜索阶段不触发任何跳转", ev("window.__picks.length === 0 && window.__jumpCalls.length === 0") is True)
+ev("document.querySelector('button.tab[data-tab=\"edit\"]').click()")
+ck("切到笔记 tab：图谱已关", ev("Garden.graphview.isOpen()") is False)
+ck("切 tab 后列表仍在（不随切换收起）",
+   ev("document.getElementById('gsearchDd').style.display") == 'block')
+ev("document.querySelector('#gsearchDd .gs-item').click()")
+ck("此时点击走笔记跳转", wait("window.__jumpCalls.length === 1"))
+ck("没有走图谱定位", ev("window.__picks.length") == 0)
+ck("笔记跳转的目标是命中的那一篇", ev("window.__jumpCalls[0]") == 1)
+
+# 反向：笔记页搜出列表 → 切到图谱 → 再点 → 走图谱定位
+ev("window.__jumpCalls = []; window.__picks = [];"
+   " const q2 = document.getElementById('gsearch'); q2.value = '李四';"
+   " q2.dispatchEvent(new Event('input'))")
+ck("笔记页里搜出目标列表", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                                " && document.getElementById('gsearchDd').textContent.indexOf('李四') >= 0"))
+ev("document.querySelector('button.tab[data-tab=\"graph\"]').click()")
+ck("切到图谱 tab：图谱已开", wait("Garden.graphview.isOpen()"))
+ck("图谱自动聚焦先落定", wait("document.querySelectorAll('#graphCanvas circle.hit').length >= 1"))
+ev("window.__picks = []; window.__jumpCalls = []; true")
+ck("切 tab 后列表仍在", ev("document.getElementById('gsearchDd').style.display") == 'block')
+ck("列表按图谱场景重画（无残留徽标）",
+   ev("document.getElementById('gsearchDd').textContent.indexOf('未显示') < 0") is True)
+ev("document.querySelector('#gsearchDd .gs-item').click()")
+ck("此时点击走图谱定位", wait("window.__picks.length === 1"))
+ck("没有走笔记跳转", ev("window.__jumpCalls.length") == 0)
+ck("图谱定位到命中的节点（李四）",
+   wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"2\"].hit')"))
+
+# ---- 14 补充：笔记场景的白板 / 幽灵 / 键盘 / Ctrl+F / 竞态 / 缓存 / 清空
+ev("window.__searchCalls = 0; Garden.api.api.search = async (q, limit) => {"
+   " window.__searchCalls += 1; const hits = [];"
+   " if (q.indexOf('净化') >= 0) hits.push({ id: 1, name: '甲', type: 'note', tags: [],"
+   " matched_in: 'whiteboard', board_name: '净化流程', att_id: 'att_b1', snippet: '', score: 2 });"
+   " return hits; }; true")
+ev("document.querySelector('button.tab[data-tab=\"edit\"]').click()")
+ck("切到笔记 tab（图谱已关）", ev("Garden.graphview.isOpen()") is False)
+ck("不在图谱时 focusSearch 让位给左栏", ev("Garden.graphzoom.focusSearch()") is False)
+ev("window.__jumpCalls = []; window.__picks = []; window.__enterCalls = [];"
+   " Garden.appnav.enterNode = (id) => { window.__enterCalls.push(id); return true; };"
+   " window.__wbOpened = null; Garden.whiteboard.open = async (id) => { window.__wbOpened = id; return true; }; true")
+ev("const w1 = document.getElementById('gsearch'); w1.value = '净化'; w1.dispatchEvent(new Event('input'))")
+ck("笔记页搜出白板命中", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                              " && document.getElementById('gsearchDd').textContent.indexOf('白板「净化流程」') >= 0"))
+ev("document.querySelector('#gsearchDd .gs-item').click()")
+ck("笔记页点白板命中：jumpNote 归属节点", wait("window.__jumpCalls.length === 1 && window.__jumpCalls[0] === 1"))
+ck("白板命中：左树落进归属节点", ev("window.__enterCalls[0]") == 1)
+ck("白板命中：打开那块板", wait("window.__wbOpened === 'att_b1'"))
+ck("点选后输入框清空", ev("document.getElementById('gsearch').value") == "")
+ev("document.getElementById('gsearch').focus(); true")
+ck("清空后聚焦不会摊回旧列表", ev("document.getElementById('gsearchDd').style.display") != 'block')
+
+# 幽灵命中：笔记页点击只 toast，不跳笔记
+ev("window.__allBase = Garden.graphview.allNodes;"
+   " Garden.graphview.allNodes = () => window.__allBase().concat([{ id: 'd:幽灵', name: '幽灵目标',"
+   " type: 'dangling', tags: [] }]);"
+   " window.__jumpCalls = [];"
+   " const w2 = document.getElementById('gsearch'); w2.value = '幽灵'; w2.dispatchEvent(new Event('input')); true")
+ck("笔记页搜出断链幽灵命中", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                                  " && document.getElementById('gsearchDd').textContent.indexOf('断链目标') >= 0"))
+ev("document.querySelector('#gsearchDd .gs-item').click()")
+ck("幽灵命中不跳笔记", ev("window.__jumpCalls.length") == 0)
+ck("幽灵命中提示没有对应笔记", wait("(document.getElementById('toast').textContent || '').indexOf('断链幽灵') >= 0"))
+
+# 键盘 Enter 走同一条 pick（笔记场景）
+ev("Garden.graphview.allNodes = window.__allBase;"
+   " const w3 = document.getElementById('gsearch'); w3.value = '李四'; w3.dispatchEvent(new Event('input')); true")
+ck("笔记页搜出目标列表（键盘用）", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                                       " && document.getElementById('gsearchDd').textContent.indexOf('李四') >= 0"))
+ev("window.__jumpCalls = [];"
+   " const w4 = document.getElementById('gsearch');"
+   " w4.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));"
+   " w4.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true")
+ck("键盘 Enter 也走笔记跳转", wait("window.__jumpCalls.length === 1 && window.__jumpCalls[0] === 2"))
+
+# Ctrl+F / 图标条放大镜：图谱里焦点落到顶栏搜索框（没有独立浮层）
+ev("document.querySelector('button.tab[data-tab=\"graph\"]').click()")
+ck("切回图谱", wait("Garden.graphview.isOpen()"))
+ck("图谱自动聚焦落定", wait("document.querySelectorAll('#graphCanvas circle.hit').length >= 1"))
+ev("window.__picks = []; window.__jumpCalls = []; true")
+ev("document.getElementById('gsearch').blur(); Garden.graphzoom.focusSearch()")
+ck("图谱里 Ctrl+F 焦点落到顶栏搜索框", ev("document.activeElement && document.activeElement.id") == 'gsearch')
+ck("图谱里 focusSearch 不关图", ev("Garden.graphview.isOpen()") is True)
+
+# Esc（焦点不在输入框）先收下拉，不关图
+ev("const w5 = document.getElementById('gsearch'); w5.value = '净化'; w5.dispatchEvent(new Event('input')); true")
+ck("下拉再弹出来", wait("document.getElementById('gsearchDd').style.display === 'block'"))
+ev("document.getElementById('gsearch').blur();"
+   " window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); true")
+ck("焦点不在输入框时 Esc 也收下拉", ev("document.getElementById('gsearchDd').style.display") == 'none')
+ck("Esc 没收掉图谱", ev("Garden.graphview.isOpen()") is True)
+
+# 清空输入：收起列表并清掉画布高亮（图谱场景）
+ev("Garden.graphview.pickHit({ key: 1, jumpId: 1 }); true")
+ck("先高亮一个节点", wait("!!document.querySelector('#graphCanvas circle[data-node-id=\"1\"].hit')"))
+ev("const w6 = document.getElementById('gsearch'); w6.value = '净化'; w6.dispatchEvent(new Event('input')); true")
+ck("清空测试：列表弹出", wait("document.getElementById('gsearchDd').style.display === 'block'"))
+ev("const w7 = document.getElementById('gsearch'); w7.value = ''; w7.dispatchEvent(new Event('input')); true")
+ck("清空输入收敛列表", wait("document.getElementById('gsearchDd').style.display === 'none'"))
+ck("清空输入清掉画布高亮", wait("document.querySelectorAll('#graphCanvas circle.hit').length === 0"))
+
+# 竞态：慢的旧查询回来不能盖住新查询（旧 run 在途时改词）
+ev("Garden.api.api.search = (q) => new Promise((resolve) => {"
+   " if (q === '旧词') setTimeout(() => resolve([{ id: 2, name: '旧结果', type: 'note', tags: [],"
+   " matched_in: 'content', snippet: '' }]), 450);"
+   " else resolve([{ id: 3, name: '新结果', type: 'note', tags: [], matched_in: 'content', snippet: '' }]); }); true")
+ev("const w8 = document.getElementById('gsearch'); w8.value = '旧词'; w8.dispatchEvent(new Event('input')); true")
+time.sleep(0.3)
+ev("const w9 = document.getElementById('gsearch'); w9.value = '新词'; w9.dispatchEvent(new Event('input')); true")
+ck("新查询先出结果", wait("document.getElementById('gsearchDd').style.display === 'block'"
+                           " && document.getElementById('gsearchDd').textContent.indexOf('新结果') >= 0"))
+time.sleep(0.6)
+ck("迟到的旧查询被丢弃", ev("document.getElementById('gsearchDd').textContent.indexOf('旧结果') < 0"
+                            " && document.getElementById('gsearchDd').textContent.indexOf('新结果') >= 0"))
+
+# 命中缓存：同词复用；reset 后重新请求
+ev("window.__searchCalls = 0; Garden.api.api.search = async (q) => { window.__searchCalls += 1;"
+   " return [{ id: 2, name: '缓存词结果', type: 'note', tags: [], matched_in: 'content', snippet: '' }]; }; true")
+ev("const w10 = document.getElementById('gsearch'); w10.value = '缓存词'; w10.dispatchEvent(new Event('input')); true")
+ck("缓存词首次查询", wait("document.getElementById('gsearchDd').style.display === 'block' && window.__searchCalls === 1"))
+ev("const w11 = document.getElementById('gsearch'); w11.value = '缓存词2'; w11.dispatchEvent(new Event('input')); true")
+ck("换词再查走一次后端", wait("window.__searchCalls === 2"))
+ev("const w12 = document.getElementById('gsearch'); w12.value = '缓存词'; w12.dispatchEvent(new Event('input')); true")
+time.sleep(0.4)
+ck("退回旧词命中缓存不重发", ev("window.__searchCalls") == 2, ev("window.__searchCalls"))
+ev("Garden.gssearch.reset(); const w13 = document.getElementById('gsearch');"
+   " w13.value = '缓存词'; w13.dispatchEvent(new Event('input')); true")
+ck("reset 后同词重新请求", wait("window.__searchCalls === 3"), ev("window.__searchCalls"))
 
 ck("全程无 JS 异常", ev("0") == 0)
 print()

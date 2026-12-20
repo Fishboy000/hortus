@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import shutil
 import tempfile
 import threading
 import time
@@ -17,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from app.data.filecopy import copy_any
 from app.errors import STORE_FAILED, AppError
 
 logger = logging.getLogger(__name__)
@@ -167,7 +167,7 @@ def _guard_shrink(p: Path, text: str) -> None:
         os.link(p, target)
     except OSError:
         try:
-            shutil.copy2(p, target)
+            copy_any(p, target)
         except OSError as exc:
             logger.warning("保留缩水前文件失败（不阻断写入）：%s", exc)
             return
@@ -267,15 +267,15 @@ def _snapshot(p: Path, keep: int) -> None:
     落硬链接是为了「建链接时不复制整份库」，写盘成本确实低；但**不能当成省磁盘**：
     `os.replace` 把主文件换成新 inode 后，旧 inode 只剩快照一个引用，nlink 回落 1，
     占的还是完整一份。实测 236 份快照 nlink 全为 1、合计 98.83MB 实占，
-    所以空间只能靠分层轮转控制，不靠链接方式。跨盘 / 非 NTFS / 权限不许链接时
-    退回 `copy2`，两条路都不成只记日志、不阻断写入。
+    所以空间只能靠分层轮转控制，不靠链接方式。跨盘 / 非 NTFS / 权限不许链接 / Android 共享存储
+    （copy2 写元数据被拒）时退回 `copy_any`（只拷内容），两条路都不成只记日志、不阻断写入。
     """
     target = _snapshot_path(p)
     try:
         os.link(p, target)
     except OSError:
         try:
-            shutil.copy2(p, target)
+            copy_any(p, target)
         except OSError as exc:
             logger.warning("快照失败（不阻断写入）：%s", exc)
             return

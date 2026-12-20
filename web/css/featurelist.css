@@ -38,9 +38,9 @@
   background: var(--accent-soft);
 }
 
-.ft-row:hover {
+@media (hover: hover) and (pointer: fine) { .ft-row:hover {
   background: var(--hover);
-}
+} }
 
 .ft-ico {
   grid-column: 2;
@@ -84,18 +84,26 @@
   transition: opacity .12s ease, background .12s ease, color .12s ease;
 }
 
-.ft-row:hover .ft-dots,
+
 .ft-row.ctx-on .ft-dots,
 .ft-dots:focus-visible {
   opacity: 1;
   color: var(--text);
 }
+@media (hover: hover) and (pointer: fine) { .ft-row:hover .ft-dots{
+  opacity: 1;
+  color: var(--text);
+} }
 
-.ft-dots:hover,
+
 .ft-dots:focus-visible {
   background: var(--line);
   color: var(--text);
 }
+@media (hover: hover) and (pointer: fine) { .ft-dots:hover{
+  background: var(--line);
+  color: var(--text);
+} }
 
 .ft-row.on .ft-name {
   color: var(--text);
@@ -164,11 +172,11 @@
   cursor: pointer;
 }
 
-.ft-btn:hover {
+@media (hover: hover) and (pointer: fine) { .ft-btn:hover {
   background: var(--panel);
   color: var(--text);
   border-color: var(--scrollbar);
-}
+} }
 
 .ft-take {
   width: auto;
@@ -204,10 +212,10 @@
   cursor: pointer;
 }
 
-.ft-reset:hover {
+@media (hover: hover) and (pointer: fine) { .ft-reset:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 /* 页脚右侧的按钮组（漫游范围页的「设为范围 / 清空」共用一行） */
 .ft-acts {
@@ -267,13 +275,13 @@
   cursor: grabbing;
 }
 
-.ft-row.on:hover .ft-idx {
+@media (hover: hover) and (pointer: fine) { .ft-row.on:hover .ft-idx {
   display: none;
-}
+} }
 
-.ft-row.on:hover .ft-grip {
+@media (hover: hover) and (pointer: fine) { .ft-row.on:hover .ft-grip {
   display: block;
-}
+} }
 
 /* 拖拽中：源行原位占坑但隐身，幽灵行抽出跟随指针 */
 body.ft-dragging {

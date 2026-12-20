@@ -51,6 +51,8 @@ class Editor {
     this.mode = 'preview';
     this.dirty = false;
     this.saving = false;
+    this._retryTimer = 0;
+    this._errorShown = false;
     this.locked = false;                  // 加密笔记未解锁：正文区只画占位，不允许编辑
     // 当前节点是不是加密笔记。加密正文**绝不进 localStorage**——本地草稿槽是明文的，
     // 落进去就等于「锁定之后盘上还留着一份明文」，与 store.clearContents() 同一口径。
@@ -72,7 +74,21 @@ class Editor {
     return this.mode === 'edit';
   }
 
+  _clearRetry() {
+    if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = 0; }
+  }
+
+  _scheduleRetry() {
+    if (this._retryTimer) return;
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = 0;
+      if (this.dirty && !this.saving) this.flush();
+    }, 2500);
+  }
+
   load(nodeId, text) {
+    this._clearRetry();
+    this._errorShown = false;
     this.nodeId = nodeId;
     this.raw = text || '';
     this.draft = null;
@@ -180,12 +196,14 @@ class Editor {
     if (this.saving) return false;                  // 上一批还在写盘，别插队
     this.saving = true;
     this.dirty = false;
+    this._clearRetry();
     const id = this.nodeId;
     const text = this.text;
     try {
       await this.onSave(id, text);
       this.raw = text;
       clearStash();                   // 已经落盘，草稿槽里那份不再是唯一副本
+      this._errorShown = false;
       this.onStatus('saved');
       // 保存期间又敲了字：这时的 dirty 是新的，而 debounce 已经在本次 flush 里用掉，
       // 不会再自动触发——不补这一轮，这段字要等到下次输入或切节点才落盘。
@@ -193,8 +211,12 @@ class Editor {
       return true;
     } catch (err) {
       this.dirty = true;
-      this.onStatus('error');
       console.warn('[editor] 保存失败', err);
+      if (!this._errorShown) {        // 失败提示只弹一次；后台自动重试，恢复后不再打扰
+        this._errorShown = true;
+        this.onStatus('error');
+      }
+      this._scheduleRetry();
       return false;
     } finally {
       this.saving = false;
@@ -230,6 +252,8 @@ class Editor {
   }
 
   clear() {
+    this._clearRetry();
+    this._errorShown = false;
     this.nodeId = null;
     this.raw = '';
     this.draft = null;
@@ -252,89 +276,36 @@ function insertIndent(event, ta, editor) {
 }
 
 function switchToEdit(editor, body) {
-  const anchor = previewAnchor(body);
+  const sync = G.scrollsync;
+  const anchor = sync ? sync.capturePreview(body) : null;
   const range = body.scrollHeight - body.clientHeight;
   const ratio = range > 0 ? body.scrollTop / range : 0;
   editor.mode = 'edit';
   editor.render();
   const ta = body.querySelector('.editor');
   if (!ta) return;
-  if (!(anchor && scrollEditorToAnchor(ta, anchor))) {
+  if (!(anchor && sync && sync.placeEditor(ta, anchor))) {
     const span = Math.max(0, ta.scrollHeight - ta.clientHeight);
     ta.scrollTop = ratio * span;
   }
-  // 光标先落到可视行再聚焦：focus 会把光标滚进视野，光标停在 0 就把刚同步的位置拉回开头
-  placeCaretAtView(ta);
+  // 光标落到锚点原文行首再聚焦：focus 会把光标滚进视野，停在 0 会把刚同步的位置拉回开头
+  if (anchor && sync) sync.caretAtSourceLine(ta, anchor.line);
   ta.focus({ preventScroll: true });
 }
 
 function switchToPreview(editor, body) {
+  const sync = G.scrollsync;
   const ta = body.querySelector('.editor');
   if (ta) editor.draft = ta.value;
-  const anchor = editorAnchor(ta);
+  const anchor = sync && ta ? sync.captureEditor(ta) : null;
   const span = ta ? Math.max(1, ta.scrollHeight - ta.clientHeight) : 1;
   const ratio = ta ? ta.scrollTop / span : 0;
   editor.mode = 'preview';
   editor.render();
-  if (!(anchor && scrollPreviewToAnchor(body, anchor))) {
+  if (!(anchor && sync && sync.placePreview(body, anchor))) {
     const range = Math.max(0, body.scrollHeight - body.clientHeight);
     body.scrollTop = ratio * range;
   }
-}
-
-/* ---- 位置同步工具 ---- */
-function previewAnchor(body) {
-  const line = body.getBoundingClientRect().top + 120;
-  let anchor = null;
-  body.querySelectorAll('.md h1,.md h2,.md h3').forEach((head) => {
-    if (head.getBoundingClientRect().top <= line) anchor = head.textContent;
-  });
-  return anchor;
-}
-
-function scrollPreviewToAnchor(body, anchor) {
-  if (!anchor) return false;
-  const heads = body.querySelectorAll('.md h1,.md h2,.md h3');
-  for (const head of heads) {
-    if (head.textContent === anchor) {
-      body.scrollTop = head.getBoundingClientRect().top
-        - body.getBoundingClientRect().top + body.scrollTop;
-      return true;
-    }
-  }
-  return false;
-}
-
-function editorAnchor(ta) {
-  if (!ta) return null;
-  const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 24;
-  const lineNo = Math.floor(ta.scrollTop / lineHeight);
-  const lines = ta.value.split('\n');
-  for (let i = Math.min(lineNo, lines.length - 1); i >= 0; i -= 1) {
-    const line = lines[i].trim();
-    if (/^#{1,3}\s/.test(line)) return line.replace(/^#{1,3}\s+/, '');
-    if (i < lineNo - 25) break;
-  }
-  return null;
-}
-
-function scrollEditorToAnchor(ta, anchor) {
-  if (!ta || !anchor) return false;
-  const idx = ta.value.indexOf(anchor);
-  if (idx < 0) return false;
-  const lineNo = ta.value.slice(0, idx).split('\n').length - 1;
-  const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 24;
-  ta.scrollTop = lineNo * lineHeight;
-  return true;
-}
-
-function placeCaretAtView(ta) {
-  const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 24;
-  const lineNo = Math.round(ta.scrollTop / lineHeight);
-  const lines = ta.value.split('\n');
-  let idx = 0;
-  for (let i = 0; i < lineNo && i < lines.length; i += 1) idx += lines[i].length + 1;
-  ta.setSelectionRange(idx, idx);
 }
 
 function bindSaveShortcut(editor) {

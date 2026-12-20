@@ -14,12 +14,6 @@ import re
 import unicodedata
 from functools import lru_cache
 
-try:                                    # 可选依赖：缺失只退化拼音这一种匹配
-    from pypinyin import Style, lazy_pinyin
-except Exception:                       # noqa: BLE001 - 依赖缺失不该让整条搜索不可用
-    Style = None
-    lazy_pinyin = None
-
 NAME_EXACT = 100
 NAME_PREFIX = 92
 NAME_CONTAINS = 84
@@ -169,12 +163,26 @@ def _in_order(key: str, hay: str) -> bool:
     return True
 
 
+@lru_cache(maxsize=1)
+def _pinyin_api():
+    """按需加载 pypinyin，避免启动时为一个兜底功能付出导入成本。"""
+    try:
+        from pypinyin import Style, lazy_pinyin
+    except Exception:                   # noqa: BLE001 - 依赖缺失只退化拼音匹配
+        return None
+    return lazy_pinyin, Style
+
+
 @lru_cache(maxsize=4096)
 def pinyin_key(text: str) -> str:
     """名称的拼音首字母串（小写）；没装 pypinyin 时返回空串。"""
-    if lazy_pinyin is None or not text:
+    if not text:
         return ""
-    return "".join(lazy_pinyin(text, style=Style.FIRST_LETTER,
+    api = _pinyin_api()
+    if api is None:
+        return ""
+    lazy_pinyin, style = api
+    return "".join(lazy_pinyin(text, style=style.FIRST_LETTER,
                               errors="default")).lower()
 
 

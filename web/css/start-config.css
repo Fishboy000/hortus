@@ -28,10 +28,13 @@
   cursor: pointer;
 }
 
-.cfg-row button:hover,
+
 .cfg-row button:focus-visible {
   color: var(--accent);
 }
+@media (hover: hover) and (pointer: fine) { .cfg-row button:hover{
+  color: var(--accent);
+} }
 
 .cfg-toast {
   --z-start-config-toast: 20;

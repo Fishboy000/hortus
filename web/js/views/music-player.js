@@ -3,16 +3,13 @@ window.Garden = window.Garden || {};
 'use strict';
 
 const Engine = G.MusicEngine;
-if (!Engine) return;
+const Prefs = G.musicPrefs;
+if (!Engine || !Prefs) return;
 
 const CHANNEL = 'dg-music-player-v1';
 const LOCK = 'dg-music-player-lock-v1';
-const QUEUE_KEY = 'dg-music-shared-queue-v1';
-const STATE_KEY = 'dg-music-shared-state-v1';
+const STATE_KEY = Prefs.STATE_KEY;
 const COMMAND_KEY = 'dg-music-player-command-v1';
-const MODE_KEY = 'dg-music-mode', SOURCE_KEY = 'dg-music-source', VOLUME_KEY = 'dg-music-volume';
-const PLAYBACK_KEY = 'dg-music-playback';
-const SAVE_EVERY_MS = 15000;
 const MODES = Engine.MODES, MODE_LABEL = Engine.MODE_LABEL;
 
 let clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -21,7 +18,7 @@ let engine = null;
 let leader = false;
 let initialized = false;
 let releaseLock = null;
-let pollTimer = 0, savedAt = 0, backendTimer = 0, backendPatch = {};
+let pollTimer = 0;
 let prefsP = null;          // 后端偏好读完的承诺：没读完不选主，见 becomeLeader
 let pending = new Map();
 let listeners = [];
@@ -29,109 +26,13 @@ let cache = {
   queue: [], index: -1, source: { id: '', name: '整个曲库' }, mode: 'order', volume: 0.64, intent: false,
   snapshot: { track: null, playing: false, time: 0, duration: 0, mode: 'order', volume: 0.64, position: 0, count: 0 }
 };
-
-function lsGet(key) {
-  try { return localStorage.getItem(key); } catch (err) { return null; }
-}
+function media() { return G.MusicMedia; }
+function mediaSync(snap, force) { if (media()) media().sync(snap, force); }
+function mediaBind() { if (media()) media().bind(dispatch, () => cache.snapshot); }
+function mediaClear() { if (media()) media().clear(); }
 function lsSet(key, value) {
   try { localStorage.setItem(key, value); } catch (err) { /* 隐私模式照常跑 */ }
 }
-function readJSON(key, fallback) {
-  const raw = lsGet(key);
-  if (raw !== null) {
-    try { return JSON.parse(raw); } catch (err) { return fallback; }
-  }
-  if (G.persist && G.persist.readJSON) {
-    try { return G.persist.readJSON(key, fallback); } catch (err) { return fallback; }
-  }
-  return fallback;
-}
-function writeJSON(key, value) { lsSet(key, JSON.stringify(value)); }
-
-function flushBackend() {
-  if (!Object.keys(backendPatch).length) return;
-  const patch = backendPatch;
-  backendPatch = {};
-  fetch('/api/ui_state_set', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ patch: patch }) }).catch(() => {});
-}
-function persistSet(key, value) {
-  lsSet(key, typeof value === 'string' ? value : JSON.stringify(value));
-  if (G.persist && G.persist.set) G.persist.set(key, value);
-  else {
-    backendPatch[key] = value;
-    if (!backendTimer) backendTimer = setTimeout(() => { backendTimer = 0; flushBackend(); }, 800);
-  }
-}
-
-async function loadBackendPrefs() {
-  try {
-    const res = await fetch('/api/ui_state_get', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
-    });
-    const payload = await res.json();
-    const data = payload && payload.ok ? payload.data : null;
-    if (!data) return;
-    [MODE_KEY, SOURCE_KEY, VOLUME_KEY, PLAYBACK_KEY].forEach((key) => {
-      if (lsGet(key) === null && data[key] !== undefined) lsSet(key, typeof data[key] === 'string' ? data[key] : JSON.stringify(data[key]));
-    });
-  } catch (err) { /* 后端未就绪时只用本地状态 */ }
-}
-
-function readShared() {
-  const q = readJSON(QUEUE_KEY, null);
-  const s = readJSON(STATE_KEY, null) || readJSON(PLAYBACK_KEY, null) || {};
-  const queue = q && Array.isArray(q.queue) ? q.queue : [];
-  let index = q && Number.isInteger(q.index) ? q.index : -1;
-  if (s.trackId) {
-    const savedIndex = queue.findIndex((t) => String(t.id) === String(s.trackId));
-    if (savedIndex >= 0) index = savedIndex;
-  }
-  const source = s.source || readJSON(SOURCE_KEY, { id: '', name: '整个曲库' });
-  const savedMode = readJSON(MODE_KEY, 'order');
-  const mode = MODES.indexOf(s.mode) >= 0 ? s.mode : (MODES.indexOf(savedMode) >= 0 ? savedMode : 'order');
-  const volume = Number(s.volume);
-  cache = {
-    queue: queue,
-    index: index,
-    source: source && typeof source === 'object' ? source : { id: '', name: '整个曲库' },
-    mode: mode,
-    volume: isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0.64,
-    intent: s.intent !== undefined ? !!s.intent : !!s.playing,
-    /* 队列丢了（重启后 localStorage 是空的）还能定位「上次放的是哪首」。 */
-    archived: s.trackId ? s : null,
-    snapshot: {
-      track: queue[index] || null, playing: false,
-      time: Number(s.position) || 0, duration: (queue[index] && queue[index].duration) || 0,
-      mode: mode, volume: isFinite(volume) ? volume : 0.64,
-      position: index + 1, count: queue.length
-    }
-  };
-  return cache;
-}
-
-function saveQueue() {
-  if (!engine) return;
-  writeJSON(QUEUE_KEY, { queue: engine.list(), index: engine.index });
-}
-function saveShared(force) {
-  if (!engine) return;
-  const now = Date.now();
-  if (!force && now - savedAt < SAVE_EVERY_MS) return;
-  savedAt = now;
-  const snap = engine.snapshot();
-  const track = snap.track;
-  const state = {
-    source: engine.source, trackId: track ? track.id : '', position: snap.time,
-    intent: engine.intent, mode: engine.mode, volume: snap.volume
-  };
-  /* 空队列不写播放存档：启动还没装曲就退出（关窗 / 让位）时写一笔空会把上次的记录冲掉。 */
-  if (track) { writeJSON(STATE_KEY, state); persistSet(PLAYBACK_KEY, state); }
-  persistSet(SOURCE_KEY, engine.source);
-  persistSet(MODE_KEY, engine.mode);
-  persistSet(VOLUME_KEY, String(snap.volume));
-}
-
 function emit() {
   const snap = cache.snapshot;
   listeners.slice().forEach((fn) => { try { fn(snap); } catch (err) { /* 一个订阅者不影响其它 */ } });
@@ -145,7 +46,6 @@ function subscribe(fn) {
     if (i >= 0) listeners.splice(i, 1);
   };
 }
-
 function send(message) {
   if (channel) channel.postMessage(message);
   else lsSet(COMMAND_KEY, JSON.stringify(message));
@@ -162,6 +62,7 @@ function broadcast(includeQueue) {
     queue: includeQueue ? cache.queue : undefined,
     source: cache.source, mode: cache.mode, volume: cache.volume, intent: cache.intent
   });
+  mediaSync(snap, includeQueue);
   emit();
 }
 function notice(message, id, relay) {
@@ -173,10 +74,23 @@ function notice(message, id, relay) {
 }
 function engineEvent(event) {
   if (event.type === 'notice') { notice(event.message, event.id, true); return; }
-  if (event.type === 'queue') { saveQueue(); saveShared(true); }
-  if (event.type === 'save') saveShared(true);
-  if (event.type === 'change') saveShared(false);
+  if (event.type === 'queue') { Prefs.saveQueue(engine); Prefs.saveShared(engine, true); }
+  if (event.type === 'save') Prefs.saveShared(engine, true);
+  if (event.type === 'change') Prefs.saveShared(engine, false);
   broadcast(event.type === 'queue');
+}
+
+/* 私有模式重启：localStorage 是空的，队列只能靠后端 ui_state 里的在线会话快照装回来。
+   装回后保持暂停（play 由 resume 决定），等用户点播放或桌宠唤出再从上次位置接着放。 */
+function sessionCache(base) {
+  const sess = Prefs.readSession ? Prefs.readSession() : null;
+  if (!sess) return null;
+  const track = sess.queue[sess.index];
+  return Object.assign({}, base, {
+    queue: sess.queue, index: sess.index, source: sess.source, intent: !!sess.intent,
+    snapshot: { track: track, playing: false, time: sess.position, duration: (track && track.duration) || 0,
+      mode: base.mode, volume: base.volume, position: sess.index + 1, count: sess.queue.length }
+  });
 }
 
 async function becomeLeader(resume) {
@@ -184,7 +98,10 @@ async function becomeLeader(resume) {
   /* 私有模式下 localStorage 每次启动都是空的，偏好只能从后端 ui_state 回来。
      等它到齐再建引擎：否则引擎按默认模式 / 音量建好，存档里的那套再也套不上。 */
   await prefsP;
-  if (!cache.queue.length) readShared();
+  if (!cache.queue.length) {
+    const base = Prefs.readShared();
+    cache = base.queue.length ? base : (sessionCache(base) || base);
+  }
   leader = true;
   const audio = document.createElement('audio');
   document.body.appendChild(audio);
@@ -197,6 +114,7 @@ async function becomeLeader(resume) {
       play: !!(resume && cache.intent), position: cache.snapshot.time, intent: cache.intent
     });
   } else engine.source = cache.source;   // 空队列不装曲也不存档，别把存档冲成空
+  mediaBind();
   broadcast(true);
   pending.forEach((item, id) => {
     Promise.resolve(execute(item.command, item.payload)).then((result) => {
@@ -205,11 +123,11 @@ async function becomeLeader(resume) {
     }).catch((err) => { item.reject(err); pending.delete(id); });
   });
 }
-
 function loseLeader() {
   if (!leader) return;
-  saveShared(true);
+  Prefs.saveShared(engine, true);
   leader = false;
+  mediaClear();
   if (engine) engine.destroy();
   engine = null;
 }
@@ -233,6 +151,11 @@ function execute(command, payload) {
     return engine.list().length;
   }
   if (command === 'setQueue') { engine.setQueue(p.queue, p.source); return engine.list().length; }
+  if (command === 'clear') {
+    engine.clear();
+    if (Prefs.clearPlayback) Prefs.clearPlayback(p.source || {});
+    return true;
+  }
   if (command === 'restore') {
     if (!engine.list().length) return false;
     engine.load(engine.list(), p.index, engine.source, {
@@ -317,14 +240,15 @@ async function loadSource(playlistId, name) {
   const data = playlistId
     ? await apiCall('music_playlist_detail', { id: playlistId })
     : await apiCall('music_tracks', { limit: 5000 });
-  const source = { id: playlistId || '', name: name || (playlistId ? '歌单' : '整个曲库') };
+  const source = { id: playlistId || '',
+    name: (data.playlist && data.playlist.name) || name || (playlistId ? '歌单' : '整个曲库') };
   return dispatch('replaceQueue', { queue: data.tracks || [], index: 0, source: source, play: false });
 }
 function playList(list, index, source) {
   return dispatch('replaceQueue', { queue: list || [], index: index || 0, source: source || { id: '', name: '整个曲库' }, play: true });
 }
 async function restore(play) {
-  const saved = readShared(), trackId = saved.archived ? saved.archived.trackId : '';
+  const saved = Prefs.readShared(), trackId = saved.archived ? saved.archived.trackId : '';
   if (cache.queue.length) {
     const i = trackId ? cache.queue.findIndex((t) => String(t.id) === String(trackId)) : saved.index;
     return dispatch('restore', { index: i >= 0 ? i : Math.max(0, saved.index),
@@ -333,7 +257,18 @@ async function restore(play) {
   /* 重启后队列读不回来（私有模式清了 localStorage），只能按存档的来源重拉曲目；
      来源是「整个曲库」时 id 为空串，不能拿它当「没有存档」判掉。 */
   if (!saved.archived) return false;
-  let src = saved.source, data;
+  /* 存档停在在线会话、快照也还在（队列 + 进度 + 来源）：原样装回来，不退回本地来源。
+     在线歌单 / 在线搜索都能接上——这是「关掉软件再打开接着播」的落点。 */
+  const sess = Prefs.isTemp(saved.source) && Prefs.readSession ? Prefs.readSession() : null;
+  if (sess) {
+    const want = play === undefined ? sess.intent : !!play;
+    await dispatch('replaceQueue', { queue: sess.queue, index: sess.index, source: sess.source,
+      play: want, position: sess.position });
+    return true;
+  }
+  /* 快照不在了（旧版本留档 / 被清）：按用户原本选的本地来源重拉，并说清楚为什么换了。 */
+  const revived = Prefs.isTemp(saved.source);
+  let src = revived ? Prefs.localSource() : saved.source, data;
   try {
     data = src.id ? await apiCall('music_playlist_detail', { id: src.id }) : await apiCall('music_tracks', { limit: 5000 });
   } catch (err) {
@@ -342,6 +277,7 @@ async function restore(play) {
     src = { id: '', name: '整个曲库' };
     data = await apiCall('music_tracks', { limit: 5000 });
   }
+  if (revived) notice('上次停在线试听，已回到「' + (src.name || '整个曲库') + '」', '', true);
   const tracks = data.tracks || [];
   const i = tracks.findIndex((t) => String(t.id) === String(trackId));
   if (!tracks.length) return false;
@@ -353,8 +289,8 @@ async function restore(play) {
 function init() {
   if (initialized) return;
   initialized = true;
-  readShared();
-  prefsP = loadBackendPrefs();
+  cache = Prefs.readShared();
+  prefsP = Prefs.loadBackendPrefs();
   if ('BroadcastChannel' in window) {
     channel = new BroadcastChannel(CHANNEL);
     channel.onmessage = receive;
@@ -363,12 +299,12 @@ function init() {
     if (e.key !== COMMAND_KEY && e.key !== STATE_KEY) return;
     if (e.key === COMMAND_KEY && e.newValue) {
       try { receive(JSON.parse(e.newValue)); } catch (err) { /* 坏消息忽略 */ }
-    } else if (e.key === STATE_KEY && !leader && !channel) readShared();
+    } else if (e.key === STATE_KEY && !leader && !channel) cache = Prefs.readShared();
   });
   /* 关窗那一笔必须立刻递出去：persist 是 800ms 防抖，正常卸载来不及发。 */
   window.addEventListener('beforeunload', () => {
     if (!leader) return;
-    saveShared(true);
+    Prefs.saveShared(engine, true);
     if (G.persist && G.persist.flushSync) G.persist.flushSync();
   });
   acquire(false);
@@ -384,11 +320,12 @@ G.musicPlayer = {
   wantsPlay: () => cache.intent, list: () => cache.queue.slice(), source: () => cache.source,
   updateTrack: (id, patch) => dispatch('updateTrack', { id: id, patch: patch }),
   dropTrack: (id) => dispatch('dropTrack', { id: id }), seek: (v) => dispatch('seek', { value: v }),
+  clear: (source) => dispatch('clear', { source: source || {} }),
   mode: () => cache.mode, setMode: (mode) => dispatch('setMode', { mode: mode }),
   setVolume: (v) => dispatch('setVolume', { value: v }), track: () => cache.snapshot.track || null,
   MODES: MODES, MODE_LABEL: MODE_LABEL, isLeader: () => leader, clientId: () => clientId,
   destroy: () => {
-    if (leader) saveShared(true);
+    if (leader) Prefs.saveShared(engine, true);
     loseLeader();
     if (releaseLock) { releaseLock(); releaseLock = null; }
     clearInterval(pollTimer);

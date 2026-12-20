@@ -189,18 +189,23 @@ G.api = {
   },
 };
 G.ctxmenu = { close() {} };
+// 面包屑落点是 v2 加的：treedrop 只认 G.breadcrumbs.targetAt 的返回值
+// （{ el, id, name }，home 的 id 为 null）。这里按 breadcrumbs.js 的口径复刻一份，
+// 命中面只有上面那两格，坐标照节点的 _rect。
 G.breadcrumbs = {
-  hover() {},
-  close() {},
   targetAt(x, y) {
-    for (const c of [crumbHome, crumbWork]) {
-      const r = c._rect;
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-        return { el: c, id: c.dataset.id === '' ? null : Number(c.dataset.id), name: c.textContent || '' };
-      }
+    for (const node of [crumbHome, crumbWork]) {
+      const r = node.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      if (node.classList.contains('home')) return { el: node, id: null, name: '根目录' };
+      const id = Number(node.dataset.id);
+      if (!id) continue;
+      return { el: node, id, name: node.dataset.name || '上一层' };
     }
     return null;
   },
+  hover() {},
+  close() {},
 };
 G.hovercard = { hide() {}, shown: 0, show() { G.hovercard.shown += 1; } };
 G.sidebar = {

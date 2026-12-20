@@ -7,19 +7,69 @@ window.Garden = window.Garden || {};
 const { api } = G.api;
 const store = G.store;
 
+/* ---------------- 手机端首页缓存预加载 ----------------
+   WebView 首帧 HTML 先显示占位，脚本/后端数据就绪前树与「最近打开」会空白几秒。
+   每次数据变化后把不含正文的目录快照（树 + 最近打开 + 统计 + 附件计数）防抖写进
+   localStorage；启动时先用它画一屏，再等 loadAll 拉到真实数据覆盖。只在手机宿主启用，
+   桌面私密模式 localStorage 每启即清，写了也没用。 */
+const CACHE_KEY = 'dg-lib-cache';
+let cacheTimer = 0;
+
+function cacheAllowed() {
+  return !!(document.documentElement
+    && document.documentElement.getAttribute('data-host') === 'mobile');
+}
+
+function saveCacheNow() {
+  if (!cacheAllowed()) return;
+  const s = store.get();
+  if (!s.loaded) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      v: 1, tree: s.tree, recentLib: s.recentLib || [], stats: s.stats || null,
+      attachmentCounts: s.attachmentCounts || {},
+    }));
+  } catch (err) { /* 超出配额/隐私模式就算了，不能拖慢正常使用 */ }
+}
+
+function scheduleCacheSave() {
+  if (!cacheAllowed()) return;
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => { cacheTimer = 0; saveCacheNow(); }, 800);
+}
+
+function preloadCache() {
+  if (!cacheAllowed()) return false;
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const c = JSON.parse(raw);
+    if (!c || c.v !== 1 || !Array.isArray(c.tree) || !c.tree.length) return false;
+    store.loadRecent();
+    if (c.attachmentCounts && typeof c.attachmentCounts === 'object') {
+      store.setAttachmentCounts(c.attachmentCounts);
+    }
+    if (Array.isArray(c.recentLib)) store.setRecentLib(c.recentLib);
+    if (c.stats && typeof c.stats === 'object') store.setStats(c.stats);
+    store.setTree(c.tree);
+    return true;
+  } catch (err) { return false; }
+}
+
 /* ---------------- 数据 ---------------- */
 async function reloadTree() {
   const [tree, counts] = await Promise.all([
     api.tree().catch(() => null),
     api.attachmentsCounts().catch(() => null),
   ]);
-  if (counts) store.setAttachmentCounts(counts.counts || {});
+  if (counts) { store.setAttachmentCounts(counts.counts || {}); scheduleCacheSave(); }
   if (!tree) return false;      // 没拿到就留着上一棵树：画成空树比留着旧树更骗人
   // 整棵树要换掉了：正在拖的落点是照旧数据算的，一律作废（拖拽自己发起的重拉不会走到这，
   // 松手时已经先收摊了）
   if (G.treedrag) G.treedrag.abort();
   if (G.attachdrag) G.attachdrag.abort();
   store.setTree(tree);
+  scheduleCacheSave();
   // 增删改 / 移动 / 重命名 / 星标 / 回收站恢复都会走到这里，图谱缓存随之失效
   if (G.graphview) G.graphview.invalidate();
   scheduleStatsRefresh();
@@ -61,6 +111,7 @@ async function loadStats() {
   const stats = await api.stats().catch(() => null);
   if (!stats || my !== statsSeq) return;     // 迟到的响应不能覆盖新数字
   store.setStats(stats);
+  scheduleCacheSave();
 }
 
 /* 节点增删、正文保存后统一从这里排队刷新：停手 300ms 内只发一次，
@@ -91,7 +142,7 @@ function applyTagCounts(nodes, counts) {
 async function loadRecentLib() {
   await G.shell.loadSettings();                       // 条数以设置为准，别先按默认值取一次
   const items = await api.recent(G.shell.prefs.recentLimit).catch(() => null);
-  if (items) store.setRecentLib(items);      // 没拿到就保留上一份「最近」，别画成没用过
+  if (items) { store.setRecentLib(items); scheduleCacheSave(); }   // 没拿到就保留上一份「最近」，别画成没用过
 }
 
 async function loadAll() {
@@ -101,5 +152,5 @@ async function loadAll() {
 }
 
 G.appdata = { reloadTree, refreshAttachmentCounts, refreshAttachmentBadges, loadStats,
-  scheduleStatsRefresh, loadTags, loadRecentLib, loadAll };
+  scheduleStatsRefresh, loadTags, loadRecentLib, loadAll, preloadCache, saveCacheNow };
 })(window.Garden);

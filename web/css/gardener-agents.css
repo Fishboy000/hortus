@@ -27,10 +27,10 @@
   white-space: nowrap;
 }
 
-.gd-tab:hover {
+@media (hover: hover) and (pointer: fine) { .gd-tab:hover {
   color: var(--text);
   border-color: var(--accent);
-}
+} }
 
 .gd-tab.on {
   background: var(--accent-soft);

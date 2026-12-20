@@ -110,11 +110,12 @@ const featureActions = {
   theme: () => G.themepanel.open(),
   wander: () => G.wander.next(),
   ai: () => G.gardener.open(),
+  'agent-access': () => G.featureSettings.open('agent-access'),
 };
 
-function renderRail() {
+function renderRail(opts) {
   if (!shell.dom.railItems) return;
-  G.features.render(shell.dom.railItems);
+  G.features.render(shell.dom.railItems, opts);
   G.features.wire(shell.dom.railItems, (id) => {
     const run = featureActions[id];
     if (run) return run();

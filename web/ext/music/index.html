@@ -73,8 +73,12 @@
       </div>
       <span class="count" id="onlineCount"></span>
     </div>
+    <div class="online-mode" id="onlineMode" role="group" aria-label="在线搜索类型">
+      <button class="om-btn on" type="button" data-mode="song" aria-pressed="true">歌曲</button>
+      <button class="om-btn" type="button" data-mode="playlist" aria-pressed="false">歌单</button>
+    </div>
     <div class="panel list" id="onlineList"></div>
-    <p class="online-tip">入库到 <b id="onlineDest">第一个音乐目录</b></p>
+    <p class="online-tip">入库到 <b id="onlineDest">第一个音乐目录</b>　·　在线试听是临时队列；点歌单上的 ☆ 固定后按默认来源保存本地快照</p>
   </section>
 
   <!-- 目录 -->
@@ -165,6 +169,8 @@
   <div class="queue-list" id="queueList"></div>
 </aside>
 <script src="/js/views/music-engine.js"></script>
+<script src="/js/views/music-media.js"></script>
+<script src="/js/views/music-prefs.js"></script>
 <script src="/js/views/music-player.js"></script>
 <script src="music.js"></script>
 <script src="/js/components/tooltip.js" defer></script>

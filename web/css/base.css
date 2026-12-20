@@ -69,9 +69,9 @@ textarea {
   border-radius: 4px;
 }
 
-*::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) and (pointer: fine) { *::-webkit-scrollbar-thumb:hover {
   background: var(--faint);
-}
+} }
 
 *::-webkit-scrollbar-corner {
   background: transparent;
@@ -108,10 +108,10 @@ textarea {
   cursor: pointer;
 }
 
-.failcard-retry:hover {
+@media (hover: hover) and (pointer: fine) { .failcard-retry:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .failcard-retry:disabled {
   opacity: .5;
@@ -141,4 +141,13 @@ textarea {
   flex-direction: row;
   overflow: hidden;
   min-width: 0;
+}
+
+/* 后台（最小化 / 失焦）暂停全局 CSS 动画：合成器不再为看不见的旋转与呼吸空转，
+   回前台从暂停处继续；`#pet` 子树豁免，挂机彩蛋 / 思考点等桌宠动画照常播放。
+   类名由 js/components/background-pause.js 维护。 */
+html.is-background *:not(#pet):not(#pet *),
+html.is-background *:not(#pet):not(#pet *)::before,
+html.is-background *:not(#pet):not(#pet *)::after {
+  animation-play-state: paused !important;
 }

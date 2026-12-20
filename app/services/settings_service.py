@@ -3,11 +3,12 @@
 **只放行白名单键**：`garden.json` 是用户的全部身家，不能让前端随手往里写任意键。
 存储里 v2 暂时不用的键（`shortcuts` 等）由 `SettingsStore.write` 原样保留。
 
-白名单现为九项：`theme` / `accent` / `font_size` / `max_recent_nodes` 是外观四项，
+白名单现为十项：`theme` / `accent` / `font_size` / `max_recent_nodes` 是外观四项，
 `history_min_chars` / `history_keep` 是节点内容历史的门控与保留数，
 `enc_auto_lock_minutes` 是加密内容的空闲自动锁定分钟数（0 = 关闭），
 `pet` 是桌宠（对象，子键见 `PET_DEFAULTS`，由前端 `pet-prefs.js` 合并子默认值），
-`browser_plugins` 是内置浏览器插件开关与翻译语种（对象，子键见 `PLUGIN_DEFAULTS`）。
+`browser_plugins` 是内置浏览器插件开关与翻译语种（对象，子键见 `PLUGIN_DEFAULTS`），
+`agent` 是外部 agent 的持久范围与覆盖/删除开关（对象，子键见 `AGENT_DEFAULTS`）。
 `accent` 是 v2 新增的强调色，旧库没有，默认紫色。
 
 `button_layout` 的迁移没做，因为旧配置和 v2 的功能 id
@@ -22,6 +23,7 @@ import logging
 import re
 
 from app.config import CONFIG
+from app.core.agent_scope import AGENT_DEFAULTS, normalize_policy
 from app.data.settings_store import SettingsStore
 from app.errors import invalid_arg
 
@@ -35,7 +37,7 @@ HISTORY_CHARS_RANGE = (0, 500)
 HISTORY_KEEP_RANGE = (5, 100)
 AUTO_LOCK_RANGE = (0, 240)
 
-# ---- 桌宠（web/js/components/pet-*.js）----
+# ---- 桌宠（garden_v2/web/js/components/pet-*.js）----
 # 子键与 pet-prefs.js::DEFAULTS 一一对应；范围改了要两边一起改。
 # enabled / sfx / idle_rotate / work 是开关；volume 用 0–100 的整数（前端再除回 0–1）；
 # react_len 是单击互动时长三档（short≈3s / normal≈6s / long≈9s，long=现状不裁帧）。
@@ -209,6 +211,14 @@ def check_browser_plugins(value) -> dict:
     return {pid: _check_plugin_one(pid, one) for pid, one in value.items()}
 
 
+# ---- 外部 agent 的持久范围 ----
+# 与园丁的 scope 是两套：园丁按对话选 current/all/custom，外部只认持久化的
+# 节点根 + 整棵子树；空范围 = 全拒绝。校验逻辑在 core/agent_scope.py，
+# 这里只把它接到设置白名单上（保存失败不落盘）。
+def check_agent(value) -> dict:
+    return normalize_policy(value)
+
+
 DEFAULTS = {
     "theme": "light",          # 旧库里是 dark，以库为准
     "accent": "purple",        # v2 新增，旧库没有这一项
@@ -219,7 +229,14 @@ DEFAULTS = {
     "enc_auto_lock_minutes": 15,
     "pet": dict(PET_DEFAULTS),  # 桌宠（分页在设置 → 桌宠，前端 pet-prefs.js 合并子默认值）
     "browser_plugins": {pid: dict(one) for pid, one in PLUGIN_DEFAULTS.items()},
+    "agent": dict(AGENT_DEFAULTS),  # 外部 agent 范围（分页是功能区 → 外部接入）
 }
+
+
+def boot_theme(store) -> str:
+    """首屏主题：启动 URL 用，读库里 settings.theme；缺失/非法按 light 兜底。"""
+    value = SettingsStore(store).read().get("theme")
+    return "dark" if value == "dark" else "light"
 
 
 def check_theme(value) -> str:
@@ -275,6 +292,7 @@ WRITABLE = {
     "enc_auto_lock_minutes": check_auto_lock,
     "pet": check_pet,
     "browser_plugins": check_browser_plugins,
+    "agent": check_agent,
 }
 
 

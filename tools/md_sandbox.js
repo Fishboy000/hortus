@@ -148,6 +148,30 @@ ok(crlf && crlf.text === '- [ ] a\r\n- [x] b',
 ok(md.toggleTask('- 普通列表项', 0) === null, '不是任务项的行返回 null，不瞎改');
 ok(md.toggleTask('- [ ] 只有一行', 9) === null, '行号越界返回 null');
 
+/* ---- 回归：有序列表的任务项（2026-12-14）----
+   GFM 里 `1. [ ]` 本来就是任务项，之前只认 `- * +`，会退化成普通有序列表、括号原样露出。
+   渲染仍要保住原文序号（3. 开头就 start=3），勾选回写要认 `1.` 与 `1)` 两套。 */
+const olTasks = r('1. [ ] 有序一\n2. [x] 有序二');
+ok(olTasks.startsWith('<ol') && olTasks.includes('class="tbox" data-line="0"')
+  && olTasks.includes('class="tbox on" data-line="1"'),
+  '有序列表的任务项也出复选框', olTasks);
+
+const olStart = r('3. [ ] 从三开始');
+ok(olStart.includes('<ol start="3">') && olStart.includes('data-line="0"'),
+  '有序任务保留原文序号（ol start）', olStart);
+
+const olNested = r('1. [ ] 父\n  1. [ ] 子');
+ok(count(olNested, /<ol/g) === 2 && count(olNested, /data-line=/g) === 2,
+  '嵌套的有序任务各记自己那一行', olNested);
+
+const olOn = md.toggleTask('1. [ ] 甲\n2. [x] 乙', 0);
+ok(olOn && olOn.done === true && olOn.text === '1. [x] 甲\n2. [x] 乙',
+  '有序任务能翻 [ ] → [x]，只改目标行', olOn && olOn.text);
+
+const olParen = md.toggleTask('1) [x] 甲', 0);
+ok(olParen && olParen.done === false && olParen.text === '1) [ ] 甲',
+  '1) 写法同样能翻', olParen && olParen.text);
+
 /* ---- 安全回归：正文里的引号不能逃出属性 ----
    esc 以前只转义 & < >，`[[x" onmouseover="alert(1)]]` 会渲染成
    `<a data-wiki="x" onmouseover="alert(1)">`，在本页直接执行脚本。 */
@@ -166,16 +190,16 @@ ok(r('他说"好"').includes('&quot;'), '正文里的普通引号同样转义（
    以前这几种写法全落到 md-link-plain（只剩文字、点不动），可正文里"网页存档"这类
    引用恰好都是绝对路径。判定链：锚点 → http(s) → 本地路径 → 附件 → 纯文本。 */
 const f = (src) => md.inline(src);
-const winPath = '[原文](C:\\notes\\网络资讯\\示例网页.html)';
+const winPath = '[原文](C:\\数字花园\\网络资讯\\示例网页.html)';
 ok(f(winPath).includes('class="md-filelink"')
-  && f(winPath).includes('data-file="C:\\notes\\网络资讯\\示例网页.html"')
+  && f(winPath).includes('data-file="C:\\数字花园\\网络资讯\\示例网页.html"')
   && f(winPath).includes('data-suffix="html"'),
 '反斜杠盘符 → md-filelink，后缀取最后一段', f(winPath));
-ok(f('[原文](C:/notes/网络资讯/示例网页.html)')
-  .includes('data-file="C:/notes/网络资讯/示例网页.html"'),
+ok(f('[原文](C:/数字花园/网络资讯/示例网页.html)')
+  .includes('data-file="C:/数字花园/网络资讯/示例网页.html"'),
 '正斜杠盘符同样认');
-ok(f('[原文](file:///C:/notes/网络资讯/示例网页.html)')
-  .includes('data-file="C:/notes/网络资讯/示例网页.html"'),
+ok(f('[原文](file:///C:/数字花园/网络资讯/示例网页.html)')
+  .includes('data-file="C:/数字花园/网络资讯/示例网页.html"'),
 'file:// 剥成磁盘路径（中文按百分号编码还原）');
 ok(f('[原文](file:///C:/%E7%A6%81%E6%9E%9C.html)').includes('data-file="C:/禁果.html"'),
 'file:// 里的百分号编码要 decode，否则系统找不到文件');
@@ -188,7 +212,7 @@ ok(f('[x](//example.com/a)').includes('href="//example.com/a"'),
 ok(f('[图](attachments/a.png)').includes('md-attlink')
   && f('[图](att_9169d0f9f3b4)').includes('md-attlink'),
 'attachments/ 与 att_id 仍走附件，不被文件链接抢走');
-ok(f('[目录](C:\\notes\\网络资讯)').includes('data-suffix=""'),
+ok(f('[目录](C:\\数字花园\\网络资讯)').includes('data-suffix=""'),
 '没有扩展名的路径也生成链接（点了会报"文件不存在"，比静默点不动好）');
 
 /* ---- 回归：目录跳转「滚动停稳后再高亮」（web/js/views/attachview.js）----

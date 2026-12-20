@@ -28,9 +28,9 @@
   min-width: 0;
 }
 
-.gd-scope-opt:hover {
+@media (hover: hover) and (pointer: fine) { .gd-scope-opt:hover {
   background: var(--hover);
-}
+} }
 
 .gd-scope-opt.on {
   background: var(--accent-soft);
@@ -161,10 +161,10 @@
   cursor: pointer;
 }
 
-.pick-chip-x:hover {
+@media (hover: hover) and (pointer: fine) { .pick-chip-x:hover {
   background: var(--hover);
   color: var(--accent);
-}
+} }
 
 .pick-scope-empty {
   font-size: 11px;

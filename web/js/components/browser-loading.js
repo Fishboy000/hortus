@@ -1,10 +1,11 @@
 window.Garden = window.Garden || {};
 (function (G) {
 'use strict';
-/* 内置浏览器的加载页：宿主在等第一份文档时，这块顶在 .browser-stage 上
-   （网页在原生层，加载中压在应用页下面，见 app/platform/browser_loading.py）。
-   宿主建新标签前会直接 eval 一次 set(true, 目标地址)——建块要半秒，那半秒不能露出
-   应用页里的旧占位；状态推送到达后由 browser-tabs.js 按 loading 列表续上/收掉。
+/* 内置浏览器的加载页：宿主在等第一份文档时亮一下（建块前那一瞬顶在 .browser-stage 上，
+   随后网页层掀上来盖住它；新标签加载中照常掀，压在应用页下面会让 Chromium 按不可见
+   节流，见 app/platform/browser_loading.py）。宿主建新标签前会直接 eval 一次
+   set(true, 目标地址)——建块要半秒，那半秒不能露出应用页里的旧占位；状态推送到达后
+   由 browser-tabs.js 按 loading 列表续上/收掉；标签条上的转圈也跟着 loading 列表走。
    花与欢迎页同源（components/flower.js），动效见 css/brandflower.css 的 .bf-load。 */
 
 let els = null;

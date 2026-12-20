@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import socket
@@ -81,10 +82,12 @@ class ChatClient:
                 return self._post(payload)
             except AppError:
                 raise
-            except (urllib.error.URLError, socket.timeout, TimeoutError) as exc:
+            except (urllib.error.URLError, socket.timeout, TimeoutError,
+                    OSError, http.client.HTTPException) as exc:
                 last_error = exc
                 logger.warning("模型请求失败（第 %s 次）：%s", attempt + 1, exc)
-                time.sleep(RETRY_BACKOFF * (attempt + 1))
+                if attempt + 1 < self.retries:
+                    time.sleep(RETRY_BACKOFF * (attempt + 1))
         raise AppError(AI_REQUEST_FAILED, "连不上模型服务",
                        str(last_error) if last_error else "")
 

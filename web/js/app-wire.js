@@ -87,6 +87,7 @@ function bindChrome() {
   if (G.moveundo) G.moveundo.init();
   G.appbind.bindGlobalSearch();
   G.appbind.bindAttachmentEvents();
+  G.appbind.bindAgentEvents();
   G.deselect.bind();                               // 点空白取消选择（左树行外 / 正文块外的留白）
 }
 

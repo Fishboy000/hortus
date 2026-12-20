@@ -66,10 +66,10 @@
   transition-delay: 0s;
 }
 
-.gd-jump:hover {
+@media (hover: hover) and (pointer: fine) { .gd-jump:hover {
   background: var(--accent-soft);
   border-color: var(--accent-soft);
-}
+} }
 
 .gd-jump:active {
   transform: translate(-50%, 0) scale(.96);
@@ -256,10 +256,10 @@
   text-align: center;
 }
 
-.gd-list-toggle:hover {
+@media (hover: hover) and (pointer: fine) { .gd-list-toggle:hover {
   color: var(--accent);
   background: var(--accent-soft);
-}
+} }
 
 .gd-listbox.expanded .gd-list-toggle {
   color: var(--accent);

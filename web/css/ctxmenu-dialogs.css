@@ -59,10 +59,10 @@
   padding: 0;
 }
 
-.ctxdlg-x:hover {
+@media (hover: hover) and (pointer: fine) { .ctxdlg-x:hover {
   background: var(--hover);
   color: var(--text);
-}
+} }
 
 .ctxdlg-body {
   flex: 1;
@@ -132,10 +132,10 @@
   white-space: nowrap; flex: none;
 }
 
-.ctxdlg .btn:hover {
+@media (hover: hover) and (pointer: fine) { .ctxdlg .btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
+} }
 
 .ctxdlg .btn.primary {
   background: var(--accent);
@@ -143,20 +143,20 @@
   color: #fff;
 }
 
-.ctxdlg .btn.primary:hover {
+@media (hover: hover) and (pointer: fine) { .ctxdlg .btn.primary:hover {
   opacity: .9;
   color: #fff;
-}
+} }
 
 .ctxdlg .btn.danger {
   border-color: var(--danger);
   color: var(--danger);
 }
 
-.ctxdlg .btn.danger:hover {
+@media (hover: hover) and (pointer: fine) { .ctxdlg .btn.danger:hover {
   background: var(--danger);
   color: #fff;
-}
+} }
 
 .ctxdlg .btn:disabled {
   opacity: .45;
@@ -211,9 +211,9 @@
   cursor: pointer;
 }
 
-.pick:hover {
+@media (hover: hover) and (pointer: fine) { .pick:hover {
   background: var(--hover);
-}
+} }
 
 /* 展开/折叠箭头：没有子级的行留一个等宽占位，保证同级名字对齐 */
 .pick .pc {
@@ -269,9 +269,9 @@
   cursor: not-allowed;
 }
 
-.pick.off:hover {
+@media (hover: hover) and (pointer: fine) { .pick.off:hover {
   background: none;
-}
+} }
 
 /* 标签勾选行 */
 .tagpick-row {
@@ -286,9 +286,9 @@
   cursor: pointer;
 }
 
-.tagpick-row:hover {
+@media (hover: hover) and (pointer: fine) { .tagpick-row:hover {
   background: var(--hover);
-}
+} }
 
 .tagpick-row .box {
   width: 14px;
