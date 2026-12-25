@@ -101,3 +101,14 @@ def safety_block(local: dict, remote: dict, merged: dict, base: dict | None = No
     if rn == 0 and ln > 0 and mn < ln:
         return "对方快照为空（可能是新装或数据被清空），已中止同步以保护本机数据"
     return _mass_loss(li, mi, "本机") or _mass_loss(ri, mi, "对方")
+
+
+def push_block(base: dict, merged: dict) -> str | None:
+    """云端推送前护栏：本机几乎为空或一次删太多 → 拒绝上传，避免污染云端。"""
+    base_ids, merged_ids = _ids(base), _ids(merged)
+    if not merged_ids and len(base_ids) > 1:
+        return "本机知识库快照几乎是空的（可能被清空），已中止上传以保护云端数据"
+    lost = len(base_ids - merged_ids)
+    if len(base_ids) < 25 or lost < 25 or lost * 10 < len(base_ids) * 3:
+        return None
+    return f"本次同步会删除 {lost}/{len(base_ids)} 个节点（超过安全阈值），已中止上传"

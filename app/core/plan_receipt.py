@@ -7,6 +7,24 @@
 
 from __future__ import annotations
 
+import re
+
+# 模型有时把方案写进正文、却没有调 propose_plan，还照抄历史里的旧计划码。
+# 这几种句式是在宣称「本轮已提交」，用来在结果里给出 plan_missing 标记。
+# 不要求冒号：像「计划已提交（3 项）计划码 gp-x」这种写法同样要认定。
+_PLAN_CLAIM = re.compile(
+    r"(?:计划已(?:重新)?提交|本轮提交|新计划码|计划码)[^。\n]{0,40}gp-")
+
+
+def claims_submission(text: str) -> bool:
+    return bool(_PLAN_CLAIM.search(text or ""))
+
+
+def plan_missing(job: dict, text: str) -> bool:
+    """正文宣称已提交，但这一轮 job 里没有真正生成的计划。"""
+    return not job.get("plan") and claims_submission(text)
+
+
 STATUS_TEXT = {
     "pending": "待确认（还没执行）",
     "executed": "已执行",

@@ -18,7 +18,7 @@
 .lg {
   /* 细线专用色：只出现在锁章描边和输入框聚焦边两处。
      比强调色本身柔一档，铺到 1px 上才不会发艳。 */
-  --lg-wire: 150, 143, 250;
+  --lg-wire: 127, 179, 220;      /* = 默认主题包「峡湾」的深色档强调色 --accent */
 
   --lg-text: #f6f4ef;
   --lg-muted: rgba(246, 244, 239, .56);
@@ -41,9 +41,9 @@
   transition: opacity .28s ease, transform .28s ease;
 }
 
-/* 登录层始终是深色玻璃，直接取深色档的细线色 */
-html[data-accent="cyan"] .lg { --lg-wire: 140, 220, 205; }
-html[data-accent="gold"] .lg { --lg-wire: 235, 205, 130; }
+/* 登录层始终是深色玻璃，直接取各主题包深色档的强调色（峡湾 = 上面的底值） */
+html[data-accent="paper"] .lg { --lg-wire: 208, 120, 95; }
+html[data-accent="broadsheet"] .lg { --lg-wire: 217, 119, 87; }
 
 /* ---- 按壁纸亮度换档（data-wall-tone 由 login-gate.js 的 toneFromUri 挂上）----
    亮：遮罩压到 .62、卡面压深、整幅 scrim 再加重一档，否则白字在亮底上永远不够；

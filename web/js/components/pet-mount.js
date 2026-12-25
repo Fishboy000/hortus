@@ -20,10 +20,9 @@ const HOME_RIGHT = 26;     // 待机位离右窗口边：留出窗口圆角（rx
 const TOP_GAP = 6;         // 桌宠顶部至少让开顶栏这么多
 
 /* 显示尺寸（设置 → 桌宠 → 桌宠尺寸，百分比 50–150）。
-   用 CSS transform:scale 作用在整个 #pet 容器上、origin 在左上角（见 pet.css），
-   所以「视觉左上角」与布局 left/top 同坐标 —— place/pos/拖拽一律不用改，
-   只有贴边与落点要把占位尺寸换成 effW()/effH()。video 自身的镜像/Q弹 transform
-   写在子元素上，与容器的 scale 独立叠加，互不覆盖。 */
+   用 CSS transform:translate3d 写位移、同一串里 scale 缩放，origin 在左上角（见 pet.css），
+   所以「视觉左上角」与 pos() 坐标同坐标 —— place/pos/拖拽一律不用改，
+   只有贴边与落点要把占位尺寸换成 effW()/effH()。逐帧位移走合成层，不再改写 left/top 触发布局。 */
 let scale = 1;
 function effW() { return PET_W * scale; }
 function effH() { return PET_H * scale; }
@@ -55,34 +54,50 @@ const S = {
 
 let pet = null, video = null, kcanvas = null, bubble = null, sfx = null;
 let gdWatch = null;
+let geom = null;                 // 舞台尺寸缓存：rAF 移动时不能每帧读 clientWidth/offsetHeight 触发强制重排
+let at = { left: 0, top: 0 };    // 桌宠当前落点：CSS 用 translate3d 写 transform，不再逐帧改 left/top
 
 /* ---------------- 小工具 ---------------- */
 function appEl() { return document.querySelector('.app'); }
 
+function measureGeom() {
+  const a = appEl(), t = document.querySelector('.topbar');
+  geom = { w: a ? a.clientWidth : window.innerWidth, h: a ? a.clientHeight : window.innerHeight,
+    top: t ? t.offsetHeight : 48 };
+  return geom;
+}
+
 function appSize() {
-  const a = appEl();
-  return { w: a ? a.clientWidth : window.innerWidth, h: a ? a.clientHeight : window.innerHeight };
+  const g = geom || measureGeom();
+  return { w: g.w, h: g.h };
 }
 
 function topbarH() {
-  const t = document.querySelector('.topbar');
-  return t ? t.offsetHeight : 48;
+  return (geom || measureGeom()).top;
 }
 
 function clampX(x) { return Math.max(0, Math.min(x, appSize().w - effW())); }
 function clampY(y) {
-  const min = topbarH() + TOP_GAP;
-  return Math.max(min, Math.min(y, appSize().h - effH() - TOP_GAP));
+  const g = geom || measureGeom();
+  const min = g.top + TOP_GAP;
+  return Math.max(min, Math.min(y, g.h - effH() - TOP_GAP));
+}
+
+/* 位移与显示尺寸合成同一条 transform（origin 在左上角，缩放不改变落点坐标） */
+function applyPos() {
+  if (!pet) return;
+  const sc = scale === 1 ? '' : ' scale(' + scale + ')';
+  pet.style.transform = 'translate3d(' + at.left + 'px, ' + at.top + 'px, 0)' + sc;
 }
 
 function place(x, y) {
   if (!pet) return;
-  pet.style.left = clampX(x) + 'px';
-  pet.style.top = clampY(y) + 'px';
+  at = { left: clampX(x), top: clampY(y) };
+  applyPos();
 }
 
 function pos() {
-  return { left: parseFloat(pet && pet.style.left) || 0, top: parseFloat(pet && pet.style.top) || 0 };
+  return { left: at.left, top: at.top };
 }
 
 /* ---------------- 园丁抽屉几何 ----------------
@@ -229,7 +244,7 @@ function bindDrag() {
     /* 合成事件 / pointer 竞态失效时没有 active pointer，setPointerCapture 会抛错；
        捕获不到就用 window 上的 pointerup 兜底（下面已绑），别让异常中断本次按下。 */
     try { pet.setPointerCapture(e.pointerId); } catch (err) { /* 无 active pointer，走 window 兜底 */ }
-    // 跑位途中被抓：中断跑位就地停下，否则 rAF 每帧还在写 left/top，会和拖拽抢。
+    // 跑位途中被抓：中断跑位就地停下，否则 rAF 每帧还在写 transform，会和拖拽抢。
     // 唤出（summon）与随机游荡（wander）两条跑位链都要能被拖拽打断；
     // 传送（phase='tele'）也同理 —— 她正在化光，抓住就该停在当前这半程。
     const running = (S.curState === 'summon' || S.curState === 'wander')
@@ -308,6 +323,7 @@ const STUCK = ['hold', 'charge', 'spring', 'stand', 'planDone'];
 
 function onResize() {
   if (!pet) return;
+  measureGeom();
   if (S.curState === 'summon' && STUCK.indexOf(S.phase) >= 0) {
     const d = dockDest();
     place(d.left, d.top);
@@ -325,8 +341,12 @@ function onResize() {
 
 function bindResize() {
   window.addEventListener('resize', onResize);
-  if (window.ResizeObserver && appEl()) {
-    new ResizeObserver(onResize).observe(appEl());   // 右栏折叠不改窗口尺寸，resize 收不到
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(onResize);
+    const app = appEl();
+    const top = document.querySelector('.topbar');
+    if (app) ro.observe(app);       // 右栏折叠 / 窗口缩放都会改舞台尺寸
+    if (top) ro.observe(top);       // 顶栏高度变化也要刷新 clamp 下限
   }
 }
 
@@ -341,8 +361,8 @@ function setScale(pct) {
   if (next === Math.round(scale * 100) && pet) return;
   scale = next / 100;
   if (pet) {
-    pet.style.transform = (scale === 1) ? '' : 'scale(' + scale + ')';
-    onResize();   // 复用摊位重算：STUCK 重贴 / home 重贴 / 其余 clamp
+    applyPos();
+    onResize();   // 复用摊位重算：STUCK 重贴 / home 重贴 / 其余 clamp（内部会按新尺寸重写 transform）
     /* 花朵菜单对 .pet 的缩放做了一层 1/s 抵消（见 pet-menu-geom.js），
        比例只在 open() 时算一次 —— 菜单开着改尺寸必须让它重算，不然花盘被二次缩放。 */
     if (G.pet.menu && G.pet.menu.refit) G.pet.menu.refit();

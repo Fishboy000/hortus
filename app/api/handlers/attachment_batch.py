@@ -1,13 +1,14 @@
 """附件移动端点：单条 / 批量 / 引用改挂，连带记录会话级撤销。
 
-批量语义：按给定顺序串行搬，只记一条撤销；中途失败时已搬的那几条
-也会留下可撤销记录，不会出现「文件动了、栈里没有」。
+批量语义：按给定顺序串行搬，只记一条撤销。单条业务失败（同名撞车、
+目标没了…）记进 failed 接着搬后面的，不拖累整批；意外异常仍保留已搬
+前缀的撤销记录后抛出，不会出现「文件动了、栈里没有」。
 """
 
 from __future__ import annotations
 
 from app.api.dto import as_int, as_list, as_str
-from app.errors import invalid_arg
+from app.errors import AppError, invalid_arg
 
 
 def parse_items(raw) -> list[dict]:
@@ -70,11 +71,14 @@ def _record(api, before: list, done: list[dict]) -> None:
 def move_many(api, params: dict) -> dict:
     items = parse_items(params.get("items"))
     before = _snap(api, items)
-    done = []
-    done_before = []
+    done, done_before, failed = [], [], []
     try:
         for pos, item in enumerate(items):
-            api.ops.move(item["id"], item["node_id"], item["mode"], item["from_node_id"])
+            try:
+                api.ops.move(item["id"], item["node_id"], item["mode"], item["from_node_id"])
+            except AppError as exc:
+                failed.append({"id": item["id"], "code": exc.code, "message": exc.message})
+                continue
             done.append({"att_id": item["id"],
                          "targets": [item["node_id"], item["from_node_id"]]})
             done_before.append(before[pos])
@@ -82,4 +86,4 @@ def move_many(api, params: dict) -> dict:
         _record(api, done_before, done)
         raise
     _record(api, done_before, done)
-    return {"moved": [item["id"] for item in items]}
+    return {"moved": [row["att_id"] for row in done], "failed": failed}

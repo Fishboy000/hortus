@@ -47,6 +47,8 @@ def _card(raw: dict):
     cid = _id(raw.get("id"))
     if cid is None:
         return None
+    x, y = _num(raw.get("x")), _num(raw.get("y"))
+    w, h = _num(raw.get("w")), _num(raw.get("h"))
     return {"id": cid, "type": _txt(raw.get("type"), 20, "text"),
             "label": _txt(raw.get("label"), MAX_LABEL, "卡片"),
             "text": _txt(raw.get("text"), MAX_TEXT),
@@ -55,8 +57,8 @@ def _card(raw: dict):
             "attId": _txt(raw.get("attId"), 80),
             "resolved": _txt(raw.get("resolved"), 20, "unresolved"),
             "reason": _txt(raw.get("reason"), 80),
-            "x": _num(raw.get("x")), "y": _num(raw.get("y")),
-            "w": _num(raw.get("w")), "h": _num(raw.get("h"))}
+            "x": x, "y": y, "w": w, "h": h,
+            "cx": x + w // 2, "cy": y + h // 2}
 
 
 def _edge(raw: dict):
@@ -64,7 +66,8 @@ def _edge(raw: dict):
     if f is None or t is None:
         return None
     direction = raw.get("dir")
-    return {"f": f, "t": t, "dir": direction if direction in DIRS else "forward",
+    return {"id": _txt(raw.get("id"), 40), "f": f, "t": t,
+            "dir": direction if direction in DIRS else "forward",
             "label": _clip(raw.get("label") or "", 40)}
 
 
@@ -123,9 +126,20 @@ def sanitize(board) -> dict | None:
             "readonly": board.get("readonly") is True,
             "cards": cards, "edges": edges, "groups": groups,
             "deg": _degrees(ids, edges),
+            "viewport": _viewport(board.get("viewport")),
             "dropped": max(0, _num(counts.get("dropped"))),
             "dropped_nodes": max(0, _num(counts.get("dropped_nodes"))),
             "broken": broken, "unresolved": unresolved}
+
+
+def _viewport(raw):
+    """前端视口中心的世界坐标（只用于给模型当参考，缺了或坏了一律当没有）。"""
+    if not isinstance(raw, dict):
+        return None
+    x, y = raw.get("x"), raw.get("y")
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (x, y)):
+        return None
+    return {"x": round(float(x)), "y": round(float(y))}
 
 
 def _types(cards: list) -> str:
@@ -192,6 +206,15 @@ def _labels(board: dict) -> dict:
     return {c["id"]: c["label"] for c in board["cards"]}
 
 
+def _bounds(cards: list):
+    """已有卡的整体包围盒（没有卡时 None）；模型据此找空白区放新内容。"""
+    if not cards:
+        return None
+    return {"minX": min(c["x"] for c in cards), "minY": min(c["y"] for c in cards),
+            "maxX": max(c["x"] + c["w"] for c in cards),
+            "maxY": max(c["y"] + c["h"] for c in cards)}
+
+
 def _outline(board: dict, args: dict) -> dict:
     labels = _labels(board)
     offset = max(0, _num(args.get("offset")))
@@ -205,17 +228,21 @@ def _outline(board: dict, args: dict) -> dict:
                        "dropped_edges": board["dropped"], "dirty": board["dirty"]},
             "cards": [{"id": c["id"], "type": c["type"], "label": c["label"],
                        "deg": board["deg"].get(c["id"], 0),
-                       "resolved": c["resolved"]} for c in page],
+                       "resolved": c["resolved"],
+                       "cx": c["cx"], "cy": c["cy"], "w": c["w"], "h": c["h"]}
+                      for c in page],
             "total": len(board["cards"]), "offset": offset,
             "next_offset": offset + len(page) if more else None,
-            "pairs": [{"from": e["f"], "from_label": labels.get(e["f"], ""),
+            "bounds": _bounds(board["cards"]), "viewport": board.get("viewport"),
+            "pairs": [{"id": e["id"], "from": e["f"], "from_label": labels.get(e["f"], ""),
                        "to": e["t"], "to_label": labels.get(e["t"], ""),
                        "dir": e["dir"], "label": e["label"]}
                       for e in board["edges"][:40]],
             "pairs_total": len(board["edges"]),
             "groups": [{"id": g["id"], "label": g["label"], "cards": len(g["ids"]),
                         "derived": True} for g in board["groups"]],
-            "note": "连线只有 label，没有语义类型；分组是矩形包含的派生关系"}
+            "note": "连线只有 label，没有语义类型；分组是矩形包含的派生关系。"
+                    "坐标是画布世界坐标（左上原点、y 向下、px），cx/cy 是卡片几何中心。"}
 
 
 def _cards(board: dict, args: dict) -> dict:

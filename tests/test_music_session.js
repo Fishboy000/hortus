@@ -10,7 +10,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const ENGINE_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-engine.js'), 'utf8');
+const FAIL_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-fail.js'), 'utf8');
+const ENGINE_SRC = FAIL_SRC + '\n' + fs.readFileSync(path.join(ROOT, 'web/js/views/music-engine.js'), 'utf8');
 const PLAYER_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-player.js'), 'utf8');
 const PREFS_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-prefs.js'), 'utf8');
 

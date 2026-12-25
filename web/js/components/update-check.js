@@ -38,9 +38,7 @@ function mount(host) {
   input.addEventListener('change', () => saveUrl(input.value));
   row.appendChild(input);
   wrap.appendChild(row);
-  wrap.appendChild(el('div', 'set-hint',
-    '填一份 latest.json 的地址（http/https），改完自动记住。清单字段：versionCode、versionName、url（必填），'
-    + 'notes、size（可选）。'));
+  wrap.appendChild(el('div', 'set-hint', 'latest.json 地址，改完自动记住'));
 
   const actions = el('div', 'upd-actions');
   const btn = el('button', 'btn btn-primary upd-check', '检查更新');
@@ -160,10 +158,9 @@ function renderNew(data) {
     altBtn.type = 'button';
     altBtn.addEventListener('click', () => openDownload(data.url));
     box.appendChild(altBtn);
-    box.appendChild(el('div', 'set-hint',
-      '点「立即更新」在 App 内下载并调起系统安装页，确认「更新 / 安装」即可覆盖升级（笔记与权限都会保留），装完自动重新打开。'));
+    box.appendChild(el('div', 'set-hint', '点「立即更新」后按提示安装，数据保留。'));
   } else {
-    box.appendChild(el('div', 'set-hint', '下载完点开 APK 直接覆盖安装，笔记数据与已授的权限都会保留。'));
+    box.appendChild(el('div', 'set-hint', '下载后点开安装，数据保留。'));
   }
 
   const prog = el('div', 'upd-progress');

@@ -23,6 +23,7 @@ function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
 let mouse = null;
 let bound = false;
 let raf = 0;
+let lastChaseAt = -1e9;      // 上次开始追的时刻（performance.now 口径）；初值远离 0 防开局被冷却吞掉
 
 function bind() {
   if (bound) return;
@@ -85,6 +86,7 @@ function available() {
 /* 掷骰 move 桶的入口：先按 CHASE.p 掷要不要追，再走可行性检查。
    不可行（鼠标没动 / 就在旁边）返回 false，让调用方退回随机游荡。 */
 function tryChase() {
+  if (performance.now() - lastChaseAt < C().coolMs) return false;
   if (Math.random() >= C().p) return false;
   return toChase();
 }
@@ -93,6 +95,7 @@ function toChase() {
   if (S().curState !== 'idle' || S().phase !== 'none') return false;
   if (S().eventLock) return false;      // 追到/生气事件链占用中：别再起第二条活
   if (!available()) return false;
+  lastChaseAt = performance.now();
   const c = C();
   const from = G.pet.pos();
   const t0 = target();
@@ -191,7 +194,8 @@ bind();
 G.pet.chase = {
   toChase, tryChase, available, target, fresh,
   mouseAt: () => mouse,
-  state: () => ({ raf: !!raf, curState: S().curState, phase: S().phase }),
+  state: () => ({ raf: !!raf, curState: S().curState, phase: S().phase,
+                  cooling: Math.round(performance.now() - lastChaseAt) }),
 };
 
 })(window.Garden);

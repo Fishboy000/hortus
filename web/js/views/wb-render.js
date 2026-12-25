@@ -16,7 +16,10 @@ function el(tag, cls, parent) {
   return node;
 }
 
-function init(refs) { dom = refs; }
+function init(refs) {
+  dom = refs;
+  if (B.edgeRelink) B.edgeRelink.init(dom);
+}
 
 /* 操控点只做视觉提示，命中交给 geo.hitTest，避免隐藏点抢事件 */
 function handles(card) {
@@ -232,7 +235,8 @@ function syncEdge(state, e) {
   const edge = edgeEls.get(e.id);
   const a = nodeOf(state, e.fromNode), b = nodeOf(state, e.toNode);
   if (!edge || !a || !b) return;
-  const curve = bezier(a, e.fromSide, b, e.toSide);
+  const curve = B.route ? B.route.curve(a, e.fromSide, b, e.toSide, state.nodes)
+    : bezier(a, e.fromSide, b, e.toSide);
   edge.hit.setAttribute('d', curve.d);
   edge.g.classList.toggle('live', !!state.live && (e.fromNode === state.live || e.toNode === state.live));
   edge.g.classList.toggle('selected', state.selEdge === e.id);
@@ -254,6 +258,7 @@ function syncEdge(state, e) {
 function syncAll(state) {
   for (const n of state.nodes) syncCard(state, n);
   for (const e of state.edges) syncEdge(state, e);
+  if (B.edgeRelink) B.edgeRelink.sync(state);
   placeTools(state);
   syncDock(state);
 }
@@ -338,10 +343,15 @@ function preview(from, side, pt) {
   dom.preview.classList.remove('off');
 }
 
+function previewPath(d) {
+  dom.preview.setAttribute('d', d);
+  dom.preview.classList.remove('off');
+}
+
 function hidePreview() { dom.preview.classList.add('off'); }
 
 function toast(msg) { G.ui.toast(msg); }
 
-B.render = { init, rebuild, syncAll, hover, applyView, placeTools, guides, preview, hidePreview, toast,
-  cardEls, edgeEls, nodeOf };
+B.render = { init, rebuild, syncAll, hover, applyView, placeTools, guides, preview, previewPath,
+  hidePreview, toast, cardEls, edgeEls, nodeOf, tipPath };
 })(window.Garden);

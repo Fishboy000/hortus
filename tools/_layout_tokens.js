@@ -188,6 +188,8 @@ for (let i = 1; i < LADDER.length; i++) {
 // 它们只在声明所在规则内定义并使用，不进入 tokens.css 的全局阶梯。
 const LOCAL_Z = {
   '--z-audit-confirm': 98,
+  '--z-aa-dim': 92,          // 对账压暗层：calc(--z-pet - 1)，只压背景不压桌宠
+  '--z-lb-dim': 92,          // 灯箱压暗层：同上
   '--z-bm-menu': 5, '--z-bm-card': 6, '--z-bm-plugin-menu': 6,
   '--z-browser-loading': 1,
   '--z-lg-card': 1, '--z-lg-card-under': -1,
@@ -249,7 +251,10 @@ for (const f of allCss) {
     }
   }
 }
-const bareZAllowed = new Set(['mobile.css: 65', 'music-card.css: 7', 'music-switch.css: 6', 'start-backgrounds-rows.css: 2']);
+const bareZAllowed = new Set(['mobile.css: 65', 'music-card.css: 7', 'music-switch.css: 6', 'start-backgrounds-rows.css: 2',
+  // 悬停滑块 / 主题卡内部局部层叠：只在各自 position:relative 容器内分 0/1/-1，不参与全局阶梯
+  'bm-panel.css: 0', 'bm-panel.css: 1', 'start-bm-hover.css: 0', 'start-bm-hover.css: 1',
+  'theme-panel.css: 0', 'theme-panel.css: 4', 'theme-panel.css: -1', 'welcome.css: 0', 'welcome.css: 1']);
 const bareZReal = bareZ.filter((x) => !bareZAllowed.has(x));
 ok(bareZReal.length === 0, '组件 CSS 的 z-index 声明全部走 var(--z-*)（旧值白名单除外）', bareZReal.join(' | '));
 ok(badName.length === 0, '没有拼错 / 未定义 / 越界的 --z-* 变量', badName.join(' | '));
@@ -260,7 +265,7 @@ ok(String(importantZ[0] || '').includes('.settings .set-pane[data-pane="pet"] .p
 for (const [name, value] of Object.entries(localValues)) {
   eq(value, LOCAL_Z[name], `${name} 保持改前局部值 ${LOCAL_Z[name]}`);
 }
-eq(Object.keys(localValues).length, 52, '局部层级快照没有遗漏 / 新增');
+eq(Object.keys(localValues).length, 54, '局部层级快照没有遗漏 / 新增');
 eq(Object.keys(used).length, LADDER.length, `${LADDER.length} 档全部有实际使用者（没有空档）`);
 
 // 关键相对次序：这几条一旦反了，视觉上会立刻看出来

@@ -14,5 +14,5 @@
 }
 
 @media (hover: hover) and (pointer: fine) { .fset .btn.fill-up-btn:hover:not(:disabled) {
-  color: var(--panel);
+  color: var(--text);
 } }

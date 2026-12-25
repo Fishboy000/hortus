@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -51,7 +52,13 @@ def pick_directory(title: str = "选择导出目录", initial: str = "") -> str:
 
     initial 存在时对话框会**直接打开到该目录**（走 BFFM_INITIALIZED 回调），
     所以调用方可以把「用户最可能想选的那一层」传进来；不存在就退回系统上次位置。
+    安卓端没有系统文件夹对话框：直接落到共享目录下的 exports/，让导出可用。
     """
+    if os.environ.get("GARDEN_DEVICE_KIND") == "mobile":
+        from app.config import CONFIG
+        target = Path(CONFIG["export_dir"])
+        target.mkdir(parents=True, exist_ok=True)
+        return str(target)
     if sys.platform != "win32":
         return ""
     try:

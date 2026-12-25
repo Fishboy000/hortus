@@ -10,13 +10,13 @@
 from __future__ import annotations
 
 import logging
-import re
 import threading
 import time
 import uuid
 
 from app.config import CONFIG
-from app.core import ai_guard, ai_recall, ai_state, board_tools, plan_receipt, plan_rejects
+from app.core import ai_guard, ai_recall, ai_state, board_edit, board_tools, plan_receipt, plan_rejects
+from app.core.plan_receipt import claims_submission as _claims_submission, plan_missing as _plan_missing
 from app.core.agent import plan_guard, profile_of, public_profile, step_hint, system_prompt, tool_allowed
 from app.core.ai_session_manager import SESSION_GAP, SessionManager
 from app.core.ai_tools import clip, parse_args, tool_specs
@@ -28,22 +28,8 @@ from app.errors import AppError
 logger = logging.getLogger(__name__)
 # SESSION_GAP 由 ai_session_manager 导入后在此 re-export：旧代码/文档仍按
 # `app/services/ai_service.py::SESSION_GAP` 引用，单一来源放在会话管理模块。
-
-# 模型有时把方案写进正文、却没有调 propose_plan，还照抄历史里的旧计划码。
-# 这几种句式是在宣称「本轮已提交」，用来在结果里给出 plan_missing 标记。
-# 不要求冒号：像「计划已提交（3 项）计划码 gp-x」这种写法同样要认定。
-_PLAN_CLAIM = re.compile(
-    r"(?:计划已(?:重新)?提交|本轮提交|新计划码|计划码)[^。\n]{0,40}gp-")
-
-
-def _claims_submission(text: str) -> bool:
-    return bool(_PLAN_CLAIM.search(text or ""))
-
-
-def _plan_missing(job: dict, text: str) -> bool:
-    """正文宣称已提交，但这一轮 job 里没有真正生成的计划。"""
-    return not job.get("plan") and _claims_submission(text)
-
+# `_claims_submission` / `_plan_missing`（假提交判定）自 plan_receipt 别名导入，
+# 旧测试仍从本模块取这两个名字。
 
 def _scope(scope: dict, deep: bool) -> dict:
     """深聊一律按全库查：人格库在根目录，跟着当前节点收窄，「了解他这个人」就无从查起。"""
@@ -225,7 +211,8 @@ class AIService:
         missing = _plan_missing(job, final)
         with self._lock:
             job["result"] = {"text": final, "plan": plan,
-                             "scope_text": scope_text}
+                             "scope_text": scope_text,
+                             "board_proposal": job.get("board_proposal")}
             if missing:
                 job["result"]["plan_missing"] = True
 
@@ -250,7 +237,7 @@ class AIService:
         creds = self.credentials()
         client = self.client_factory(creds, CONFIG["ai_timeout"])
         self._step(job, "连接模型", f"{creds['model']} · 范围 {scope_text}")
-        return allowed, scope_text, messages, tool_specs(profile), client, ""
+        return allowed, scope_text, messages, tool_specs(profile, bool(job.get("board"))), client, ""
 
     def _state_ctx(self, job: dict, window: dict, scope_text: str,
                    deep: bool) -> dict:
@@ -289,6 +276,14 @@ class AIService:
         它们不能替代 propose_plan 的「先检索再提议」。"""
         if name == "board_read":
             return board_tools.run(job.get("board"), args, ctx["allowed"])
+        if name == "board_propose":
+            if job.get("board_proposal"):
+                return {"error": "本轮已经提交过白板提案了，请把所有操作放进同一个 board_propose"}
+            out = board_edit.build_proposal(args, job.get("board"), self.gardener.repo.all(),
+                                            self.gardener.attachments.index_by_id(), ctx["allowed"])
+            if not out.get("error"):
+                job["board_proposal"] = out
+            return out
         return ai_recall.recall(self.sessions.live_rows(
             job["session"], job["agent_id"]), args or {})
 
@@ -302,7 +297,7 @@ class AIService:
         if name == "discard_plan":
             return self.gardener.drop_from_chat(job["agent_id"], args)
         self._step(job, f"调用 {name}", step_hint(name, args))
-        if name in ("board_read", "recall_history"):
+        if name in ("board_read", "board_propose", "recall_history"):
             return self._side_read(job, ctx, name, args)
         try:
             result = self.gardener.run_read_tool(name, args, ctx["allowed"])
@@ -341,11 +336,7 @@ class AIService:
         if job.get("read_calls") or pure_create_plan(args.get("ops")):
             return None
         self._step(job, "计划被拒", "本轮还没调用任何检索工具")
-        return {"error": "本轮还没有调用任何检索工具，不能提交计划。"
-                         "先调用 search_notes / find_nodes / get_note / list_tree 拿到真实 id；"
-                         "禁止凭记忆或编造 id，也不要生成连续 id 区间。"
-                         "纯新建（项目还没进库、父节点留空或写同批名字）不受此限。",
-                "hint": "先检索，再提议"}
+        return plan_rejects.retrieval_gate()
 
     def _propose(self, job: dict, args: dict, scope) -> dict:
         dry = bool(args.get("dry_run"))

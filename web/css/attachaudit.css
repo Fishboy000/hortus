@@ -1,5 +1,18 @@
 /* 附件对账面板：提案列表 + 勾选 + 应用（行为在 web/js/views/attachaudit.js）。
    版式照设置面板的遮罩 + 居中对话框，尺寸走同一梯度。 */
+/* 压暗层单独一层，放在桌宠下面（--z-pet 93 再低一档）：只压背景、不压桌宠。
+   对账面板本体挂在 .aa-mask(--z-audit 97) 里，面板仍压在桌宠之上。 */
+.aa-dim {
+  --z-aa-dim: calc(var(--z-pet) - 1);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-aa-dim);
+  background: rgba(0, 0, 0, .32);
+  animation: fadeIn .12s ease;
+}
+
+/* 透明容器只负责把 .aa 居中；pointer-events:none 让点击穿过它落到底下的
+   .aa-dim（点面板外关闭）和桌宠（对账开着也能摸她/点她）。.aa 自己恢复可点。 */
 .aa-mask {
   position: fixed;
   inset: 0;
@@ -7,11 +20,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, .32);
-  animation: fadeIn .12s ease;
+  pointer-events: none;
 }
 
 .aa {
+  pointer-events: auto;
   width: 760px;
   max-width: calc(100vw - 40px);
   max-height: calc(100vh - 88px);
@@ -263,8 +276,8 @@
 
 @media (hover: hover) and (pointer: fine) { .aa .btn:hover { border-color: var(--accent); color: var(--accent); } }
 
-.aa .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-@media (hover: hover) and (pointer: fine) { .aa .btn.primary:hover { opacity: .9; color: #fff; } }
+.aa .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+@media (hover: hover) and (pointer: fine) { .aa .btn.primary:hover { opacity: .9; color: var(--on-accent, #fff); } }
 
 .aa .btn:disabled { opacity: .45; cursor: not-allowed; border-color: var(--line); color: var(--muted); }
 
@@ -291,7 +304,7 @@
 .aa .btn.is-busy { opacity: 1; color: var(--muted); cursor: default; }
 .aa .btn.is-done { border-color: var(--accent); color: var(--accent); }
 .aa .btn.is-fail { border-color: var(--danger); color: var(--danger); }
-@media (hover: hover) and (pointer: fine) { .aa .btn.fill-up-btn:hover:not(:disabled) { color: var(--panel); } }
+@media (hover: hover) and (pointer: fine) { .aa .btn.fill-up-btn:hover:not(:disabled) { color: var(--text); } }
 
 /* 首次扫描的空框提示：这一块是「正在发生什么」，不是空数据 */
 .aa-loading {

@@ -1,38 +1,55 @@
 /* 知识图谱视图：全屏画布 + 顶部工具条 + 右侧详情/图例面板。
    颜色一律走 tokens.css 的变量，深浅随 <html data-theme> 自动翻转；⛔ 不许写死色值。 */
 
-/* 图谱要的语义色 tokens 里没有（--accent 是紫，引用线要能和它分开），这里按两档定义。
-   2026-10-29 新增节点态三色：文件夹填充、星标金边、选中紫填充/邻居浅紫边。 */
+/* 图谱要的语义色 tokens 里没有（--accent 是主题包主色，引用线要能和它分开），这里按两档定义。
+   2026-10-29 新增节点态三色：文件夹填充、星标金边、选中填充/邻居边。
+   底值 = 默认主题包「峡湾」；2026-12-25 起另两套主题包按 html[data-accent] 覆盖。 */
 :root {
-  --gv-note-fill: #7250e8;              /* 笔记：紫。和青色的「有正文 folder」分开，不再同色 */
+  --gv-note-fill: #2f6f9f;              /* 笔记：跟主题包主色，和青色的「有正文 folder」分开 */
   --gv-ref: #6d7c93; --gv-ref-dim: #cfd6e2;   /* 引用线：中性灰蓝，把彩度留给节点 */
   --gv-folder-fill: rgba(31, 31, 31, .10);
   --gv-folder-stroke: rgba(31, 31, 31, .32);
   --gv-struct: rgba(31, 31, 31, .28);
   --gv-star: #b8860b;
-  --gv-hit-fill: rgba(108, 92, 231, .28);
-  --gv-near: #0e93b0;                    /* 一跳邻居：青色，和紫色的选中/内容节点分得开 */
+  --gv-hit-fill: rgba(47, 111, 159, .28);
+  --gv-near: #b8623f;                    /* 一跳邻居：暖赭，和蓝色主色分得开 */
   /* 展开徽标：一处墨、没有面。压到「读得出来但不会先被看到」——
      浅色 3.3:1 / 暗色 3.8:1，是正文之下的第三档（正文 12:1、--muted 约 6:1）。 */
   --gv-badge-text: #8b8780;
 }
 [data-theme="dark"] {
-  --gv-note-fill: #a78bfa;
+  --gv-note-fill: #7fb3dc;
   --gv-ref: #8496ad; --gv-ref-dim: #3b4557;
   --gv-folder-fill: rgba(255, 255, 255, .55);
   --gv-folder-stroke: rgba(255, 255, 255, .85);
   --gv-struct: rgba(255, 255, 255, .30);
   --gv-star: #e8c46a;
-  --gv-hit-fill: rgba(176, 166, 255, .55);
-  --gv-near: #5ed3e8;
+  --gv-hit-fill: rgba(127, 179, 220, .5);
+  --gv-near: #e0a37a;
   --gv-badge-text: #76766f;
 }
 
-/* 色调切换：命中填充跟随强调色；青色主题下「一跳邻居」改用蓝色，避免和选中态撞色 */
-html[data-accent="cyan"] { --gv-hit-fill: rgba(10, 111, 122, .28); --gv-near: #2f6fd0; }
-html[data-accent="gold"] { --gv-hit-fill: rgba(138, 90, 0, .28); }
-html[data-theme="dark"][data-accent="cyan"] { --gv-hit-fill: rgba(79, 209, 197, .5); --gv-near: #6aa8ff; }
-html[data-theme="dark"][data-accent="gold"] { --gv-hit-fill: rgba(240, 200, 96, .5); }
+/* 主题包切换：节点主色 / 命中填充跟包主色；邻居色取与该包主色区分度最高的一档 */
+html[data-accent="paper"] {
+  --gv-note-fill: #a53f2b;
+  --gv-hit-fill: rgba(165, 63, 43, .26);
+  --gv-near: #2f6f9f;
+}
+html[data-theme="dark"][data-accent="paper"] {
+  --gv-note-fill: #d0785f;
+  --gv-hit-fill: rgba(208, 120, 95, .5);
+  --gv-near: #9fc0e4;
+}
+html[data-accent="broadsheet"] {
+  --gv-note-fill: #ae5630;
+  --gv-hit-fill: rgba(174, 86, 48, .26);
+  --gv-near: #3d6b9e;
+}
+html[data-theme="dark"][data-accent="broadsheet"] {
+  --gv-note-fill: #d97757;
+  --gv-hit-fill: rgba(217, 119, 87, .5);
+  --gv-near: #8fb4dd;
+}
 
 /* ---------------- 布局 ---------------- */
 #view-graph { display: flex; flex-direction: column; position: relative;

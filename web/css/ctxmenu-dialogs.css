@@ -140,12 +140,12 @@
 .ctxdlg .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 @media (hover: hover) and (pointer: fine) { .ctxdlg .btn.primary:hover {
   opacity: .9;
-  color: #fff;
+  color: var(--on-accent, #fff);
 } }
 
 .ctxdlg .btn.danger {
@@ -161,6 +161,46 @@
 .ctxdlg .btn:disabled {
   opacity: .45;
   cursor: not-allowed;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* 选择器档（节点 / 附件选择器）：底栏取消 / 操作与欢迎页「新建笔记」同款。
+   .fill-up-btn 从下往上铺 16% accent 玻璃染色、边线 42% accent、字色不动；
+   .sact-btn 按压回弹。填充层是 ::before，标签由 ctxmenu-dialog.js 包成 <span> 浮在上面。 */
+.ctxdlg.ctxdlg-picker .ctxdlg-foot .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ctxdlg.ctxdlg-picker .ctxdlg-foot .btn[hidden] {
+  display: none;          /* display:inline-flex 会压过 UA 的 [hidden]，第三按钮没传 altText 时必须仍是隐藏 */
+}
+
+.ctxdlg.ctxdlg-picker .ctxdlg-foot .btn.primary {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) { .ctxdlg.ctxdlg-picker .ctxdlg-foot .btn:hover:not(:disabled) {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--text);
+} }
+
+.ctxdlg.ctxdlg-picker .ctxdlg-foot .btn:disabled {
+  opacity: .45;
   border-color: var(--line);
   color: var(--muted);
 }
@@ -250,9 +290,13 @@
   color: var(--faint);
 }
 
+/* 选中行与左树 .node.active 同一口径（方案 A2）：--sel-tint 染色底 + 1px --sel-edge
+   内描边，字保持 --text 只加粗一档，不染 accent。 */
 .pick.on {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--sel-tint);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
 }
 
 /* 已落在上层范围里的子节点：不再可选，行尾标「已包含」 */
@@ -300,7 +344,7 @@
   border: 1px solid var(--scrollbar);
   border-radius: 4px;
   font-size: 10px;
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 .tagpick-row.on .box {

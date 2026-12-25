@@ -83,10 +83,14 @@ def _start_server(container, hub):
         return server, server.start()
 
 
-def _mobile_url(url: str, theme: str = "light") -> str:
-    """首页地址带 ?host=mobile&theme=...：boot-theme.js 首帧据此挂 html[data-host="mobile"]
-    并直接定下深浅主题（不依赖 WebView 随机端口下的 localStorage）。"""
-    query = "host=mobile&theme=" + ("dark" if theme == "dark" else "light")
+def _mobile_url(url: str, theme: str = "light", accent: str = "fjord") -> str:
+    """首页地址带 ?host=mobile&theme=...&accent=...：boot-theme.js 首帧据此挂
+    html[data-host="mobile"] 并直接定下深浅主题与主题包（不依赖 WebView 随机端口下的
+    localStorage）；accent 只认三套主题包 id，其余回落 fjord。"""
+    if accent not in ("fjord", "paper", "broadsheet"):
+        accent = "fjord"
+    query = ("host=mobile&theme=" + ("dark" if theme == "dark" else "light")
+             + "&accent=" + accent)
     return url + ("&" if "?" in url else "?") + query
 
 
@@ -101,7 +105,7 @@ def start(home: str, web: str = "") -> str:
     from app.data.content_warm import warm as warm_contents
     from app.logging_setup import setup_logging
     from app.platform.ws_hub import Hub
-    from app.services.settings_service import boot_theme
+    from app.services.settings_service import boot_accent, boot_theme
 
     setup_logging(CONFIG["log_level"], CONFIG["log_dir"])
     ensure_dirs()
@@ -110,7 +114,7 @@ def start(home: str, web: str = "") -> str:
     hub = Hub(container.api)
     attach_hub(hub)
     server, url = _start_server(container, hub)
-    url = _mobile_url(url, boot_theme(container.store))
+    url = _mobile_url(url, boot_theme(container.store), boot_accent(container.store))
     _state.update(server=server, url=url, container=container)
     logger.info("手机端服务已启动：%s", url)
     return url

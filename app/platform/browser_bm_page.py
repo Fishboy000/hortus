@@ -25,6 +25,7 @@ from app.platform.browser_url import as_float
 
 _MODEL = WEB_DIR / "js" / "bm" / "model.js"
 _HISTORY_MODEL = WEB_DIR / "js" / "bm" / "history-model.js"
+_HOVER = WEB_DIR / "js" / "bm" / "hover.js"
 _PANEL = WEB_DIR / "js" / "bm" / "panel.js"
 _HISTORY = WEB_DIR / "js" / "bm" / "history-panel.js"
 _FORM = WEB_DIR / "js" / "bm" / "panel-form.js"
@@ -51,6 +52,7 @@ def _source() -> str:
     return "\n".join([
         _read(_MODEL),
         _read(_HISTORY_MODEL),
+        _read(_HOVER),
         panel,
         _read(_SAVE).replace("__BM_CSS__", css),
         _read(_PLUGIN).replace("__BM_CSS__", css),

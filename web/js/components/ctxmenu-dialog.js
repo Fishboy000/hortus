@@ -87,6 +87,27 @@ function acceptTop(kind) {
   return true;
 }
 
+/* 选择器档（conf.picker）：底栏取消 / 操作换成欢迎页主按钮同款——press.css 的
+   .fill-up-btn 自下而上填充 + .sact-btn 按压回弹。标签必须包一层 <span> 才浮在
+   填充层上方（.fill-up-btn > *），裸文字会被 ::before 盖住。 */
+function fillLabel(btn, text, picker) {
+  if (!picker) { btn.textContent = text; return; }
+  const span = el('span');
+  span.textContent = text;
+  btn.replaceChildren(span);
+}
+
+function decorate(parts, conf) {
+  const picker = !!conf.picker;
+  fillLabel(parts.cancelBtn, '取消', picker);
+  fillLabel(parts.okBtn, conf.okText || '确定', picker);
+  if (!picker) return;
+  parts.root.classList.add('ctxdlg-picker');
+  for (const btn of [parts.cancelBtn, parts.altBtn, parts.okBtn]) {
+    btn.classList.add('sact-btn', 'fill-up-btn');
+  }
+}
+
 function build(conf) {
   const mask = el('div', 'ctxdlg-mask');
   mask.innerHTML = ''
@@ -103,19 +124,20 @@ function build(conf) {
     mask,
     root: mask.querySelector('.ctxdlg'),
     body: mask.querySelector('.ctxdlg-body'),
+    cancelBtn: mask.querySelector('[data-cancel]'),
     okBtn: mask.querySelector('[data-ok]'),
     altBtn: mask.querySelector('[data-alt]'),
     hintEl: mask.querySelector('.ctxdlg-hint'),
     acceptKey: conf.acceptKey || '',
   };
   mask.querySelector('.ctxdlg-head span').textContent = conf.title || '';
-  parts.okBtn.textContent = conf.okText || '确定';
   parts.hintEl.textContent = conf.hint || '';
   parts.okBtn.disabled = !!conf.okDisabled;
+  decorate(parts, conf);
   // 可选第三按钮：只有传 altText 才出现，老的「取消 / 确定」两键调用零变化
   if (conf.altText) {
     parts.altBtn.hidden = false;
-    parts.altBtn.textContent = conf.altText;
+    fillLabel(parts.altBtn, conf.altText, !!conf.picker);
     if (conf.altDanger) parts.altBtn.classList.add('danger');
   }
   // 可选正文：传 DOM 节点时挂进去；字符串 / 空值一概忽略，不打断老调用

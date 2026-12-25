@@ -45,9 +45,7 @@ function render() {
 
 function intro() {
   const wrap = el('div', 'set-group');
-  const label = el('div', 'set-label', '快捷记录模板');
-  label.appendChild(el('span', 'badge', '已接通'));
-  wrap.appendChild(label);
+  wrap.appendChild(el('div', 'set-label', '快捷记录模板'));
   return wrap;
 }
 
@@ -104,7 +102,7 @@ function metaText(tpl) {
 
 function preview(body) {
   const text = String(body || '').trim();
-  if (!text) return '（空白模板，从零开始写）';
+  if (!text) return '空白模板';
   const line = text.split('\n').filter(Boolean).slice(0, 2).join(' / ');
   return line.length > 72 ? `${line.slice(0, 72)}…` : line;
 }
@@ -133,7 +131,7 @@ function editor() {
   body.spellcheck = false;
   box.appendChild(field('模板正文', body));
   if (editing.target_ok === false) {
-    box.appendChild(el('div', 'qn-legend', '目标失效将回落默认收件箱'));
+    box.appendChild(el('div', 'qn-legend', '目标失效时使用默认收件箱'));
   }
   box.appendChild(editorFoot(name, body));
   return box;

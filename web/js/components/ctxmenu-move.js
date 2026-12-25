@@ -139,13 +139,20 @@ async function submitAttachments(list, pickId, close, fromNodeId) {
     id: item.id, node_id: pickId, mode: 'relocate', from_node_id: fromNodeId,
   }));
   const res = await api.attachmentsMoveMany(items).catch(() => null);
-  if (!res || !(res.moved || []).length) {
-    return toast('一个也没搬动，请看控制台');
+  if (!res) return;                               // api.call 已 toast 真实错误，别再说「一个也没搬动」
+  const moved = res.moved || [], failed = res.failed || [];
+  if (!moved.length && !failed.length) return;
+  const where = nameOf(pickId);
+  if (moved.length) {
+    if (G.attmulti) G.attmulti.clear();
+    if (G.attachpanel && G.attachpanel.refreshAll) G.attachpanel.refreshAll();
+    if (G.attachinline && G.attachinline.refresh) G.attachinline.refresh();
+    if (G.attachview && G.attachview.reload) G.attachview.reload();
   }
-  if (G.attmulti) G.attmulti.clear();
-  if (G.attachpanel && G.attachpanel.refreshAll) G.attachpanel.refreshAll();
-  if (G.attachinline && G.attachinline.refresh) G.attachinline.refresh();
-  const message = `已把 ${res.moved.length} 个附件移到「${nameOf(pickId)}」`;
+  if (!moved.length) return toast(`一个也没搬动：${failed[0].message}`);
+  const message = failed.length
+    ? `已把 ${moved.length} 个附件移到「${where}」，${failed.length} 个没成功：${failed[0].message}`
+    : `已把 ${moved.length} 个附件移到「${where}」`;
   if (G.moveundo) G.moveundo.notify(message);
   else toast(message);
 }
@@ -166,6 +173,9 @@ function moveAttachmentsHere(list, targetId, fromNodeId) {
    与「移动到…」同用 openTarget 选择器：吸顶搜索 + 可折叠树，跨层直接搜。
    区别：目标是「引用方」而非新归属，自身 / 已有引用不重复添；根目录挂不了引用。 */
 /* ---------------- 共用选择器 ---------------- */
+/* 树选择器的弹层外壳统一走选择器档：底栏取消 / 操作与欢迎页主按钮同款 */
+const openPicker = (conf) => G.ctxmenuDialog.open(Object.assign({ picker: true }, conf));
+
 function openTarget(opts) {
   const conf = opts || {};
   // banned 必须存在：addRow 一进门就 banned.has()，调用方只想「选一个」不传禁选集时
@@ -173,7 +183,7 @@ function openTarget(opts) {
   conf.banned = conf.banned || new Set();
   // undefined = 还没选；null = 根目录。带 selectedId 的入口进来就已经有选中项，确定可直接按。
   const pick = { id: conf.selectedId };
-  const ui = G.ctxmenuDialog.open({
+  const ui = openPicker({
     title: conf.title,
     hint: conf.hint,
     okText: conf.okText || '移动到此处',
@@ -199,7 +209,7 @@ function openScopePicker(opts) {
   // 历史存档 / 老数据可能带着冗余根，打开时就收敛一次（只改草稿，取消不会落到调用方）
   const norm = G.scopePicker.normalizeScope([...new Set(conf.selectedIds || [])], viewTree(conf));
   const pick = { ids: new Set(norm.ids) };
-  const ui = G.ctxmenuDialog.open({
+  const ui = openPicker({
     title: conf.title,
     hint: conf.hint,
     okText: conf.okText || '应用范围',
@@ -229,10 +239,11 @@ function repaint(view) {
    旧版一次铺开整棵树：几百个节点全平铺，找目标只能顺着滚，滚过头就得重来。
    现在默认只开第一层，按箭头逐层下钻；要跨层找就直接搜，命中项连同祖先链一起留下。
    搜索不写进 view.open，清空后折叠状态原样回来。
-   范围模式在搜索框下多一块「已选范围」管理器（scope-picker.js）。 */
+   范围模式在搜索框下多一块「已选范围」管理器（scope-picker.js）；已选深层节点的
+   祖先链初值（view.open）由它的 initialOpen 给。 */
 function fill(ui, conf, pick) {
   const view = { host: ui.body, okBtn: ui.okBtn, conf, pick,
-    open: initialOpen(conf, pick), query: '', treeCount: 0 };
+    open: G.scopePicker.initialOpen(viewTree(conf), pick.ids), query: '', treeCount: 0 };
   // 范围管理器的按钮回调只通过 view.repaint() 重画，不反向依赖本文件的 paint
   view.repaint = () => repaint(view);
   const bar = el('div', 'pick-search');
@@ -248,17 +259,6 @@ function fill(ui, conf, pick) {
   view.host.appendChild(bar);
   view.host.appendChild(view.list);
   paint(view);
-}
-
-/* 已加入的深层节点若还折叠着，打开弹层时看不见，先把它们的祖先链展开。 */
-function initialOpen(conf, pick) {
-  const open = new Set();
-  if (!conf.multi) return open;
-  const tree = viewTree(conf);
-  for (const id of pick.ids) {
-    for (const pid of G.scopePicker.ancestorIds(tree, id) || []) open.add(pid);
-  }
-  return open;
 }
 
 function viewTree(conf) {
@@ -360,6 +360,7 @@ function addRow(view, item) {
     G.scopePicker.bindScopeRow(view, item, row, covered);
   } else {
     row.addEventListener('click', () => {
+      if (pick.id === item.id) return okBtn.click();   // 再点已选行 = 确认（同底部主按钮）
       pick.id = item.id;
       view.list.querySelectorAll('.pick').forEach((p) => p.classList.remove('on'));
       row.classList.add('on');

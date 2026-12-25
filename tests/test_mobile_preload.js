@@ -96,3 +96,81 @@ test('启动预加载与同步重绘接线：占位文案、app.js、welcome.rep
   const auto = read('web/js/components/settings-sync-auto.js');
   assert.ok(auto.includes('MOBILE_POLL_MS = 8000') && auto.includes('skipped === \'unchanged\''));
 });
+
+test('首次无缓存冷启动：树先返回就立刻重画，欢迎页等树+最近+统计就绪再铺，不等标签', async () => {
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((r) => { resolve = r; });
+    return { promise, resolve };
+  };
+  const treeD = deferred();
+  const recentD = deferred();
+  const statsD = deferred();
+  const tagsD = deferred();
+  const calls = { renderTree: 0, nav: 0, welcome: 0, side: 0, sideSkip: null, treeOpts: null, ready: 0 };
+  let readyFn = null;
+  const shell = {
+    dom: {}, cacheDom() {}, initTheme() {}, editor: null,
+  };
+  const store = { get: () => ({ currentId: null, activeTags: [] }) };
+  const garden = {
+    store, shell, ui: { toast() {} },
+    focustrap: { init() {} },
+    titlebar: { init() {} },
+    apprail: { initRail() {}, renderRail() {}, settleRail() {} },
+    features: { refresh() {} },
+    appwire: {
+      initPanels() {},
+      createEditor: () => ({ mode: 'preview', nodeId: null }),
+      createView: () => ({
+        navigate() { calls.nav += 1; },
+        showWelcome() { calls.welcome += 1; },
+      }),
+      initRightPanel() {}, bindChrome() {}, initCtx() {},
+    },
+    persist: { load: async () => ({}), readStr: () => null },
+    tagpanel: { loadExpanded() {} },
+    editor: { bindSaveShortcut() {} },
+    appdata: {
+      preloadCache: () => false,
+      reloadTree: (opts) => { calls.treeOpts = opts; return treeD.promise; },
+      loadRecentLib: () => recentD.promise,
+      loadStats: () => statsD.promise,
+      loadTags: () => tagsD.promise,
+    },
+    appside: {
+      SIDE_KEY: 'dg-side',
+      renderTree() { calls.renderTree += 1; },
+      refreshStar() {},
+      setSideView(_mode, opts) { calls.side += 1; calls.sideSkip = !!(opts && opts.skipTreeRender); },
+    },
+    welcome: { repaintRecent() {} },
+    settingsSyncAuto: { onReady() { calls.ready += 1; } },
+    bridge: { ready(fn) { readyFn = fn; } },
+  };
+  const ctx = { window: { Garden: garden }, console };
+  vm.createContext(ctx);
+  vm.runInContext(read('web/js/app.js'), ctx);
+  assert.ok(readyFn, 'app.js 应注册 bridge.ready 回调');
+  const flush = () => new Promise((r) => setImmediate(r));
+  readyFn(true);
+  await flush();
+  assert.equal(calls.treeOpts && calls.treeOpts.skipStatsSchedule, true, '启动首屏应跳过 reloadTree 的延迟补刷统计');
+  assert.equal(calls.renderTree, 0, '树未返回前不应提前画空树');
+  treeD.resolve(true);
+  await flush();
+  assert.equal(calls.renderTree, 1, '树先回来时应立刻重画，抽屉开着也能就地填满');
+  assert.equal(calls.welcome, 0, '最近打开与统计未就绪时不抢着铺空欢迎页');
+  recentD.resolve();
+  statsD.resolve();
+  await flush();
+  assert.equal(calls.welcome, 1, '树+最近+统计就绪后应铺欢迎页');
+  assert.equal(calls.nav, 0, '欢迎页用 showWelcome 铺，不应再走带重画树的 navigate');
+  assert.equal(calls.renderTree, 1, '整树从返回到现在只重画一次');
+  assert.equal(calls.side, 1, '无缓存启动应恢复并渲染左侧视图');
+  assert.equal(calls.sideSkip, true, '恢复左侧视图时跳过第二次整树重画');
+  assert.equal(calls.ready, 0, '标签没补齐前不启动自动同步');
+  tagsD.resolve();
+  await flush();
+  assert.equal(calls.ready, 1, '旁路请求结束后才触发 onReady 自动同步');
+});

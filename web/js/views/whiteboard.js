@@ -111,6 +111,10 @@ function mount(c, whiteboardName) {
     applyView: (v) => B.render.applyView(v) };
   B.actions.init(core);
   B.view.init(core);
+  if (B.ai) {                                     // 园丁白板提案：幽灵预览 / 拖动 / 确认落板
+    B.ai.bind({ attId: () => attId, state: () => state, dom,
+      rebuild: () => B.render.rebuild(state), applyView: (v) => B.render.applyView(v), save });
+  }
   if (G.wbLevel) {                                // 层级只借四个出入口，不碰白板内部
     G.wbLevel.bind({ attId: () => attId, state: () => state, save,
       rebuild: () => B.render.rebuild(state), snapshot: () => B.actions.snapshot() });
@@ -150,8 +154,14 @@ function mount(c, whiteboardName) {
    opts 透传 since / diff，由 wb-observe 决定回全量还是一行 unchanged。 */
 function observePayload(opts) {
   if (!state || !B.observe) return null;
-  return B.observe.payload(state,
-    { attId, name: boardName, nodeId: node ? node.id : null }, opts);
+  const meta = { attId, name: boardName, nodeId: node ? node.id : null };
+  // 视口中心的世界坐标：模型说「在屏幕中间 / 当前视野里」时，自动排版从这里附近起板
+  if (dom && dom.stage && state.view && dom.stage.getBoundingClientRect) {
+    const box = dom.stage.getBoundingClientRect(), v = state.view;
+    meta.viewport = { x: Math.round((box.width / 2 - v.x) / v.k),
+      y: Math.round((box.height / 2 - v.y) / v.k) };
+  }
+  return B.observe.payload(state, meta, opts);
 }
 
 /* 附件改名 / 移动后：后端已经把磁盘上的画布卡补好了（`AttachmentOps::_rewrite`），
@@ -259,6 +269,7 @@ function unmount() {
   }
   B.menu.close();
   B.interact.unbind();
+  if (B.ai) B.ai.clear('unmounted');       // 关板 / 切板时拆掉未确认的幽灵预览（不写 state）
   if (dom && dom.stage && dom.stage.parentNode) dom.stage.remove();
   if (ctx && ctx.bodyEl) ctx.bodyEl.classList.remove('wb-active');
   if (ctx && ctx.modeToggleEl) ctx.modeToggleEl.style.display = '';

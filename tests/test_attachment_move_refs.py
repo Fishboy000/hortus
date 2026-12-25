@@ -56,6 +56,31 @@ class TestMoveRefs(BaseFlow):
         self.assertEqual(self.svc.index_by_id()["att_a"]["node_id"], 1)
         self.assertEqual(self.refs(1), ["att_a"])
 
+    def test_stale_source_node_reference_survives_move(self):
+        """移动过的记录（node_id 已更新、source_node_id 还是旧节点）：
+        旧节点上后来加的引用不是「旧归属」，再搬一次不能被顺手清掉。"""
+        self.add_node(3, "丙")
+        self.mkfile("乙/a.jpg")
+        entry = self.add_entry("att_a", "乙/a.jpg", node_id=2)
+        entry["source_node_id"] = 1
+        self.refs(1, ["att_a"])                       # 旧节点上的引用
+        self.refs(2, ["att_a"])                       # 主归属自己的清单
+        self.ops.move("att_a", 3, "repoint")
+        self.assertEqual(self.refs(1), ["att_a"])     # 旧节点的引用保留
+        self.assertEqual(self.refs(2), [])            # 原主归属摘干净
+        self.assertEqual(self.refs(3), ["att_a"])     # 新归属挂上
+
+    def test_legacy_source_owner_refs_still_shift(self):
+        """老记录只在 source_node_id 记归属：移动后旧节点名单仍要摘干净（回退口径没被改坏）。"""
+        self.mkfile("甲/a.jpg")
+        entry = self.add_entry("att_a", "甲/a.jpg", node_id=None)
+        entry["source_node_id"] = 1
+        self.refs(1, ["att_a"])
+        self.ops.move("att_a", 2, "repoint")
+        self.assertEqual(self.refs(1), [])
+        self.assertEqual(self.refs(2), ["att_a"])
+        self.assertEqual(self.svc.index_by_id()["att_a"]["node_id"], 2)
+
 
 class TestMoveKeepsLinks(BaseFlow):
     """移动后正文引用还能不能解析。

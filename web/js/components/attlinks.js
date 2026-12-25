@@ -245,5 +245,5 @@ function toFileUrl(path) {
   return 'file://' + encodeURI(abs).replace(/#/g, '%23');
 }
 
-G.attlinks = { bind, hydrate, open, openFile, toFileUrl, menu };
+G.attlinks = { bind, hydrate, open, openFile, openImage, toFileUrl, menu };
 })(window.Garden);

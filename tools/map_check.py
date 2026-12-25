@@ -55,6 +55,7 @@ FILE_LINE_TIERS = {
 }
 # A 类清单集中在此，条目尽量少且必须写明豁免理由；判不准的按 B 类（更严）处理。
 DECLARATION_FILES = {
+    "web/js/components/pet-timing.js": "桌宠纯数据常量表：帧号 / 随机池 / 手感参数，零逻辑；拆开只增加跳转",
     "app/core/ai_tools.py": "工具返回规格表：READ_SPECS 与描述文案占八成，函数只有 3 个",
 }
 

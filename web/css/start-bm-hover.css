@@ -1,0 +1,36 @@
+/* 起始页收藏夹列表的悬停高亮滑块（web/js/start/bmhover.js）。
+   滑块只做 transform / opacity 过渡，避免鼠标在行间来回滑动时反复重绘每行底色；
+   面板本身带 backdrop-filter 毛玻璃，少一次整层重绘收益更大。 */
+
+.bm-list {
+  position: relative;
+}
+
+.bm-float-pill {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 0;
+  border-radius: 9px;
+  background: rgba(127, 127, 127, .12);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform .14s cubic-bezier(.2, .8, .2, 1), opacity .1s ease;
+  will-change: transform, opacity;
+}
+
+.bm-float-pill.on {
+  opacity: 1;
+}
+
+.bm-list .bm-entry {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-float-pill { transition: none; }
+}

@@ -213,7 +213,7 @@ def _spawn(webview, api, url: str, cfg: dict, sizes: tuple) -> object:
         width=w,
         height=h,
         min_size=(mw, mh),
-        background_color=cfg.get("background", "#F6F6F4"),
+        background_color=cfg.get("background", "#F7F8FA"),
         frameless=True,
         easy_drag=False,
         # pywebview 默认 text_select=False，会向页面注入

@@ -1,16 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-accent="purple" data-locked>
+<html lang="zh-CN" data-theme="light" data-accent="fjord" data-locked>
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Hortus · 数字花园</title>
   <!-- 首帧底色：外链同步脚本（主文档 CSP 不许内联脚本），必须排在第一个样式表之前。
-       脚本定 data-theme，下面这条内联样式立刻给出底色；CSS 到达后由 --bg 接管。 -->
+       脚本定 data-theme / data-accent（主题包），下面这条内联样式立刻给出底色；
+       CSS 到达后由 --bg 接管。底值 = 默认主题包「峡湾」；另两套包各给一对，避免切包闪白。 -->
   <script src="js/boot-theme.js"></script>
-  <style>html[data-theme="light"]{background:#f6f6f4}html[data-theme="dark"]{background:#17191f}</style>
+  <style>
+    html[data-theme="light"]{background:#f7f8fa}html[data-theme="dark"]{background:#151a20}
+    html[data-accent="paper"][data-theme="light"]{background:#fbf9f4}html[data-accent="paper"][data-theme="dark"]{background:#1c1814}
+    html[data-accent="broadsheet"][data-theme="light"]{background:#f8f8f6}html[data-accent="broadsheet"][data-theme="dark"]{background:#1f1f1e}
+  </style>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/theme-packs.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/brandflower.css">
@@ -174,13 +180,14 @@
     <div class="tb-right">
       <div class="gsearch">
         <input id="gsearch" placeholder="搜索笔记..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-x" id="gsearchClear" data-search-clear="gsearch" aria-label="清除搜索" title="清除搜索"><span data-icon="close" data-size="12"></span></button>
         <div class="gs-dd" id="gsearchDd"></div>
       </div>
       <div class="tagdd">
         <button class="tagbtn" id="tagBtn">标签 ▾</button>
         <div class="tag-panel" id="tagPanel"></div>
       </div>
-      <button class="tb-icon" id="navBack" title="返回原文（Alt+←）" data-act="navBack" hidden><span data-icon="arrow-left" data-size="14"></span> 返回原文</button>
+      <button class="tb-icon" id="navBack" title="返回原文（Alt+←）" data-act="navBack" hidden><span data-icon="arrow-left" data-size="14"></span><span id="navBackLabel">返回原文</span></button>
       <button class="tb-icon" id="backGraph" title="返回知识图谱" data-act="backGraph" hidden><span data-icon="graph" data-size="14"></span> 返回图谱</button>
       <button class="tb-icon" id="aiBtn" title="AI 助手"><span data-icon="leaf" data-size="18"></span></button>
       <button class="tb-icon" id="settingsBtn" title="设置" data-act="settings"><span data-icon="gear" data-size="18"></span></button>
@@ -200,7 +207,7 @@
         <div class="sidebar-main">
           <div class="side-view" id="sideTree">
             <div class="crumbs" id="crumbs"></div>
-            <div class="search"><input id="search" placeholder="搜索当前层级..." autocomplete="off"></div>
+            <div class="search"><input id="search" placeholder="搜索当前层级..." autocomplete="off"><button type="button" class="search-x" id="searchClear" data-search-clear="search" aria-label="清除搜索" title="清除搜索"><span data-icon="close" data-size="12"></span></button></div>
             <nav class="tree" id="tree"><div class="list-empty">正在载入目录…</div></nav>
           </div>
           <div class="side-view" id="sideRecent" hidden>
@@ -548,6 +555,7 @@
 <script src="vendor/qrcode.js" defer></script>
 <script src="js/components/settings-sync-qr.js" defer></script>
 <script src="js/components/settings-sync.js" defer></script>
+<script src="js/components/settings-cloud-sync.js" defer></script>
 <script src="js/components/settings-sync-auto.js" defer></script>
 <script src="js/components/settings-data.js" defer></script>
 <script src="js/components/settings-petal-geom.js" defer></script>
@@ -568,6 +576,7 @@
 <script src="js/components/ctxmenu-node.js" defer></script>
 <script src="js/components/ctxmenu-nodes.js" defer></script>
 <script src="js/components/ctxmenu-blank.js" defer></script>
+<script src="js/components/ctxmenu-read.js" defer></script>
 <script src="js/components/ctxmenu-graph.js" defer></script>
 <script src="js/components/scope-picker.js" defer></script>
 <script src="js/components/ctxmenu-move.js" defer></script>
@@ -598,6 +607,7 @@
 <script src="js/components/graphhud.js" defer></script>
 <script src="js/components/gslist.js" defer></script>
 <script src="js/components/gssearch.js" defer></script>
+<script src="js/components/searchclear.js" defer></script>
 <script src="js/components/graphentry.js" defer></script>
 <script src="js/components/previewnodes.js" defer></script>
 <script src="js/views/docview.js" defer></script>
@@ -619,6 +629,7 @@
 <script src="js/components/browser-loading.js" defer></script>
 <script src="js/components/elastic-slider-physics.js" defer></script>
 <script src="js/components/elastic-slider.js" defer></script>
+<script src="js/views/music-fail.js" defer></script>
 <script src="js/views/music-engine.js" defer></script>
 <script src="js/views/music-media.js" defer></script>
 <script src="js/views/music-prefs.js" defer></script>
@@ -639,6 +650,8 @@
 <script src="js/views/lockedview.js" defer></script>
 <script src="js/views/loadfailview.js" defer></script>
 <script src="js/views/wb-model.js" defer></script>
+<script src="js/views/wb-route.js" defer></script>
+<script src="js/views/wb-layout.js" defer></script>
 <script src="js/views/wb-ref-locate.js" defer></script>
 <script src="js/views/wb-observe.js" defer></script>
 <script src="js/views/wb-render.js" defer></script>
@@ -646,10 +659,16 @@
 <script src="js/views/wb-picker.js" defer></script>
 <script src="js/views/wb-textedit.js" defer></script>
 <script src="js/views/wb-edge-edit.js" defer></script>
+<script src="js/views/wb-edge-relink.js" defer></script>
+<script src="js/views/wb-history.js" defer></script>
 <script src="js/views/wb-actions.js" defer></script>
 <script src="js/views/wb-view.js" defer></script>
 <script src="js/views/wb-interact.js" defer></script>
 <script src="js/views/wb-level.js" defer></script>
+<script src="js/views/wb-ghost-marks.js" defer></script>
+<script src="js/views/wb-ghost.js" defer></script>
+<script src="js/views/wb-ghost-edit.js" defer></script>
+<script src="js/views/wb-ai.js" defer></script>
 <script src="js/views/whiteboard.js" defer></script>
 <script src="js/views/graph.js" defer></script>
 <script src="js/components/pet-quick-sort.js" defer></script>
@@ -700,6 +719,7 @@
 <script src="js/components/gardener-plan.js" defer></script>
 <script src="js/components/gardener-plan-result.js" defer></script>
 <script src="js/components/gardener-pending.js" defer></script>
+<script src="js/components/gardener-board-proposal.js" defer></script>
 <!-- 桌宠：挂载/几何 → 素材地址(blob) → 常量表 → 播放内核 → 花朵菜单 → 停靠链路 → 语义层 → 工作态
      顺序有依赖：timing 要 assets 的 BASE，motion 要 timing 的帧号，summon 要 motion 的播放器，
      react 启动时把 summon 整体转发到 G.pet.react 上（探针一直从那儿取）。 -->
@@ -713,15 +733,18 @@
 <script src="js/components/pet-menu-geom.js" defer></script>
 <script src="js/components/pet-menu.js" defer></script>
 <script src="js/components/pet-summon.js" defer></script>
+<script src="js/components/pet-pace-run.js" defer></script>
 <script src="js/components/pet-teleport.js" defer></script>
 <script src="js/components/pet-perch.js" defer></script>
 <script src="js/components/pet-chase.js" defer></script>
 <script src="js/components/pet-chase-act.js" defer></script>
+<script src="js/components/pet-visit.js" defer></script>
 <script src="js/components/pet-stroke-fx.js" defer></script>
 <script src="js/components/pet-stroke.js" defer></script>
 <script src="js/components/pet-knock.js" defer></script>
 <script src="js/components/pet-quick.js" defer></script>
 <script src="js/components/pet-context.js" defer></script>
+<script src="js/components/pet-swing.js" defer></script>
 <script src="js/components/pet-nap.js" defer></script>
 <script src="js/components/pet-event.js" defer></script>
 <script src="js/components/pet-balance.js" defer></script>
@@ -745,6 +768,7 @@
 <script src="js/components/pet-handoff.js" defer></script>
 <script src="js/components/pet-work.js" defer></script>
 <script src="js/components/pet-plandone.js" defer></script>
+<script src="js/components/pet-peek.js" defer></script>
 <!-- 悬停提示：接管原生 title，必须在所有会产生按钮的组件之后（事件委托，早接也行，
      放尾部是为了让初始 HTML 里的 title 也走同一套摘除逻辑） -->
 <script src="js/components/tooltip.js" defer></script>

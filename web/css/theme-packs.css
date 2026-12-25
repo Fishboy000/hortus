@@ -1,0 +1,150 @@
+/* 主题包色板（除了默认的峡湾之外的两套：墨与纸 / 报刊）。
+   一个主题包 = 一整套色板：界面表面色 + 强调色 + 正文层语义色；明暗各一份。
+   选择器锚在 html 上（html[data-accent="…"]），否则面板里带同名 data 属性的按钮
+   会把自己也染成旧色板。色值口径与 docs/04-模块手册/主题管理.md 对齐。
+   新增主题包：本文件加浅 / 深两块变量 + tokens.css 底值可不动 + theme-panel.js::PACKS
+   + app-shell.js::ACCENTS + settings_service.py::ACCENTS（见手册「新增一个主题包」）。 */
+
+/* ---------- 墨与纸 paper：暖白纸面 + 朱印红（2026-12-25） ---------- */
+html[data-accent="paper"] {
+  --bg: #fbf9f4;
+  --panel: #f4f0e6;
+  --panel-2: #ece7da;
+  --line: #e3ded3;
+  --text: #1a1a1a;
+  --muted: #6b6459;
+  --faint: #9a9386;
+  --accent: #a53f2b;
+  --accent-soft: #f0e0d8;
+  --on-accent: #ffffff;
+  --hover: rgba(60, 45, 25, .06);
+  --scrollbar: #d8d0c0;
+  --accent-rgb: 165, 63, 43;
+
+  --link: #2f5a8a;
+  --inline-bg: #efe9dc;
+  --inline-text: #8a3a28;
+  --code-bg: #f4f0e6;
+  --code-border: #e3ded3;
+  --code-text: #3a332a;
+  --quote-border: #a53f2b;
+  --quote-text: #55504a;
+  --quote-bg: #f4f0e6;
+  --table-line: #e3ded3;
+  --table-stripe: #f6f2e9;
+  --table-head: #efe9dc;
+  --mark-bg: #f3e3b8;
+  --tag-bg: #f0e3d9;
+  --tag-text: #a53f2b;
+  --kbd-bg: #efe9dc;
+  --kbd-border: #d8d0c0;
+  --hr: #e3ded3;
+  --doc-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+html[data-accent="paper"][data-theme="dark"] {
+  --bg: #1c1814;
+  --panel: #17130f;
+  --panel-2: #241d17;
+  --line: #3a3127;
+  --text: #e6ddcf;
+  --muted: #b9ad9c;
+  --faint: #8a8072;
+  --accent: #d0785f;
+  --accent-soft: #33241c;
+  --on-accent: #1c1814;
+  --hover: rgba(255, 220, 180, .055);
+  --scrollbar: #4a3f33;
+  --accent-rgb: 208, 120, 95;
+
+  --link: #9fc0e4;
+  --inline-bg: #2b221a;
+  --inline-text: #e8a58f;
+  --code-bg: #14100d;
+  --code-border: #3a3127;
+  --code-text: #e6ddcf;
+  --quote-border: #d0785f;
+  --quote-text: #c0b3a2;
+  --quote-bg: #221c16;
+  --table-line: #3a3127;
+  --table-stripe: #221c16;
+  --table-head: #2b221a;
+  --mark-bg: #5c4a22;
+  --tag-bg: #33241c;
+  --tag-text: #d0785f;
+  --kbd-bg: #2b221a;
+  --kbd-border: #3a3127;
+  --hr: #3a3127;
+}
+
+/* ---------- 报刊 broadsheet：暖纸白 + 高对比衬线 + 陶土橙 ---------- */
+html[data-accent="broadsheet"] {
+  --bg: #f8f8f6;
+  --panel: #efeeeb;
+  --panel-2: #e7e6e2;
+  --line: #dededc;
+  --text: #1c1a17;
+  --muted: #6b6862;
+  --faint: #96928a;
+  --accent: #ae5630;
+  --accent-soft: #f2e3db;
+  --on-accent: #ffffff;
+  --hover: rgba(217, 119, 87, .08);
+  --scrollbar: #cfcdc6;
+  --accent-rgb: 174, 86, 48;
+
+  --link: #ae5630;
+  --inline-bg: #efeeeb;
+  --inline-text: #9a4a2a;
+  --code-bg: #fcfcfa;
+  --code-border: #e2e1de;
+  --code-text: #2a2723;
+  --quote-border: #d97757;
+  --quote-text: #514e48;
+  --quote-bg: #f2f1ee;
+  --table-line: #dededc;
+  --table-stripe: #f3f2ef;
+  --table-head: #eae9e5;
+  --mark-bg: #f0e2b6;
+  --tag-bg: #f2e3db;
+  --tag-text: #ae5630;
+  --kbd-bg: #efeeeb;
+  --kbd-border: #cfcdc6;
+  --hr: #dededc;
+  --doc-family: "Songti SC", "Noto Serif SC", Georgia, "SimSun", "Microsoft YaHei", serif;
+}
+
+html[data-accent="broadsheet"][data-theme="dark"] {
+  --bg: #1f1f1e;
+  --panel: #181817;
+  --panel-2: #262524;
+  --line: #37352f;
+  --text: #d5d4cb;
+  --muted: #a5a299;
+  --faint: #7d7a72;
+  --accent: #d97757;
+  --accent-soft: #3a2a22;
+  --on-accent: #1f1f1e;
+  --hover: rgba(217, 119, 87, .1);
+  --scrollbar: #45423b;
+  --accent-rgb: 217, 119, 87;
+
+  --link: #d97757;
+  --inline-bg: #2a2825;
+  --inline-text: #e08b6d;
+  --code-bg: #171615;
+  --code-border: #37352f;
+  --code-text: #d5d4cb;
+  --quote-border: #d97757;
+  --quote-text: #c2bfb4;
+  --quote-bg: #262524;
+  --table-line: #37352f;
+  --table-stripe: #242322;
+  --table-head: #2a2825;
+  --mark-bg: #5a4e2a;
+  --tag-bg: #3a2a22;
+  --tag-text: #d97757;
+  --kbd-bg: #2a2825;
+  --kbd-border: #45423b;
+  --hr: #37352f;
+}

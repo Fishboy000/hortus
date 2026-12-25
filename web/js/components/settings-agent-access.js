@@ -28,7 +28,7 @@ const state = {
 const SKILL_PROMPT = [
   '你是本机 Windows 上的执行代理。',
   '优先使用 hortus-garden skill；若当前环境没有自动加载，先完整读取：',
-  '%USERPROFILE%\\DoubaoWork\\skills\\hortus-garden\\SKILL.md',
+  'C:\\Users\\wrz17\\DoubaoWork\\skills\\hortus-garden\\SKILL.md',
   '',
   '严格按其中的 garden_cli.py 命令执行。不要走 /api，不要直接读写 data 目录，不要猜节点 id；先 ping，再 tree 认路，读正文用 cat；只在用户明确要求时操作，删除前先预览。不要向我索要口令，CLI 会自己读。',
   '',
@@ -103,7 +103,7 @@ function render() {
 
 function topLine() {
   const line = el('div', 'aa-topline');
-  line.appendChild(el('p', 'aa-sub', '仅本机 · 只访问已授权范围'));
+  line.appendChild(el('p', 'aa-sub', '仅本机'));
   line.appendChild(saveStateBox());
   return line;
 }
@@ -119,7 +119,7 @@ function scopeBox() {
   box.appendChild(head);
 
   if (!state.rows.length) {
-    box.appendChild(el('div', 'aa-empty', '还没有范围，外部 Agent 无法读写。'));
+    box.appendChild(el('div', 'aa-empty', '尚未添加范围'));
     return box;
   }
 
@@ -197,8 +197,7 @@ function switchBox() {
 function switchRow(title, desc, checked, onChange) {
   const row = el('div', 'aa-switch');
   const text = el('div', 'aa-switch-text');
-  text.innerHTML = `<div class="aa-switch-title">${esc(title)}</div>`
-    + `<div class="aa-switch-desc">${esc(desc)}</div>`;
+  text.innerHTML = `<div class="aa-switch-title">${esc(title)}</div>`;
   const btn = el('button', 'switch' + (checked ? ' on' : ''));
   btn.type = 'button';
   btn.setAttribute('role', 'switch');
@@ -458,7 +457,7 @@ function pickScopes() {
   }
   G.ctxmenuMove.openScopePicker({
     title: '选择外部 Agent 范围',
-    hint: '目录含整棵子树，笔记仅限本篇。',
+    hint: '目录含子树，笔记仅本篇',
     selectedIds: state.rows.map((row) => row.id),
     foldersOnly: false,
     maxIds: 200,

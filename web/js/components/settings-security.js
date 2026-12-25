@@ -50,8 +50,6 @@ function loginGroup() {
   const head = el('div', 'set-row');
   const info = el('div', 'sec-info');
   info.appendChild(el('div', 'set-label', '登录门禁'));
-  refs.gateState = el('div', 'set-hint', '正在读取…');
-  info.appendChild(refs.gateState);
   refs.gateBadge = el('span', 'badge', '…');
   head.appendChild(info);
   head.appendChild(refs.gateBadge);
@@ -109,7 +107,7 @@ function togglePassword() {
   pwdOpen = true;
   refs.pwdForm.hidden = false;
   refs.pwdBtn.hidden = true;
-  refs.pwdNote.textContent = `至少 ${minPassword} 位，修改后下次启动生效`;
+  refs.pwdNote.textContent = `至少 ${minPassword} 位，重启生效`;
   refs.old.focus();
 }
 
@@ -184,15 +182,12 @@ async function writeGate(disabled) {
 
 async function refreshAuth() {
   const st = await api.authStatus();
-  if (!st || !refs.gateState) return;
+  if (!st || !refs.gateBadge) return;
   minPassword = Number(st.min_password) || 6;
   gateDisabled = st.disabled === true;
   disarmGate();
-  refs.gateState.textContent = gateDisabled
-    ? '下次启动直接进入，密码仍保留。'
-    : '下次启动需要输入登录密码。';
   refs.gateBadge.textContent = gateDisabled ? '已关闭' : '已开启';
-  refs.pwdNote.textContent = `至少 ${minPassword} 位，修改后下次启动生效`;
+  refs.pwdNote.textContent = `至少 ${minPassword} 位，重启生效`;
 }
 
 /* ---------------- 笔记加密 ---------------- */
@@ -232,16 +227,12 @@ async function refreshEncryption() {
 }
 
 function encryptionStateText(s, count, empty) {
-  if (!s.configured) return '尚未设置主密码。设置后才能加密笔记。';
-  if (s.recovery_pending) return '已用恢复码解锁。请设置新主密码，旧密码与旧码将失效。';
+  if (!s.configured) return '设置后可加密笔记';
+  if (s.recovery_pending) return '请设置新主密码';
   if (s.unlocked) {
-    return empty
-      ? '主密码已设置，当前没有加密笔记。锁定后可清除这段未使用的加密设置。'
-      : `已加密 ${count} 篇，当前会话可读；锁定后需重新输入主密码。`;
+    return empty ? '无加密笔记' : `已加密 ${count} 篇`;
   }
-  return empty
-    ? '主密码已设置，当前没有加密笔记。如果这不是你设置的，可以清除这段未使用的加密设置。'
-    : `已加密 ${count} 篇，正文不可读。`;
+  return empty ? '无加密笔记' : `已加密 ${count} 篇，正文不可读`;
 }
 
 function paintEncryptionActions(s, empty) {
@@ -291,8 +282,8 @@ function paintEncryption() {
 
 function disasterRecoveryText(s) {
   refs.recoveryHint.textContent = s.has_recovery
-    ? '已设置。忘记主密码时用它解锁。'
-    : '未设置。忘记主密码将无法解密。';
+    ? '已设置，忘记主密码时用于解锁'
+    : '未设置，忘记主密码将无法解密';
   disarmRecovery();
   refs.recoveryBtn.disabled = !s.unlocked || s.recovery_pending;
   refs.recoveryBtn.title = s.recovery_pending

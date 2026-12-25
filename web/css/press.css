@@ -55,12 +55,18 @@
   );
 }
 
-/* 指定按钮的底色从下向上填充，内容保持在填充层上方。 */
+/* 指定按钮的底色从下向上填充，内容保持在填充层上方。
+   配色：2026-12-23 用户选定「方案一 · 玻璃染色」（保留从下往上的上滑动画）——
+   · 填充层不再是满饱和 --accent 实底 + 深色 --panel 字（亮青压墨字显廉价），
+     改为 16% 同色相透明染色，填上来的是一块「玻璃片」，和 A2 选中态同一套语言
+   · 边线染成 42% accent，给玻璃片一圈轮廓
+   · hover 字色提到 --text，不翻深色、不染 accent，图标随字色 */
 .fill-up-btn {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  transition: color var(--dur-base) var(--ease-std);
+  transition: color var(--dur-base) var(--ease-std),
+              border-color var(--dur-base) var(--ease-std);
 }
 
 .fill-up-btn > * {
@@ -72,13 +78,14 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   transform: translateY(100%);
   transition: transform var(--dur-base) var(--ease-std);
 }
 
 @media (hover: hover) and (pointer: fine) { .fill-up-btn:hover:not(:disabled) {
-  color: var(--panel);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
 } }
 
 @media (hover: hover) and (pointer: fine) { .fill-up-btn:hover:not(:disabled)::before {
@@ -96,7 +103,7 @@
 }
 
 .sact-btn.fill-up-btn {
-  transition-property: transform, color;
+  transition-property: transform, color, border-color;
 }
 
 .sact-btn:active {

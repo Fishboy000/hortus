@@ -47,16 +47,26 @@ function openNodeRef(node) {
   });
 }
 
+/* 附件主归属只有一处：node_id 优先，只有老记录（node_id 空）才退回 source_node_id
+   —— 与后端 attachment_service.py::_brief / attachment_refs.py::_owns 同口径。
+   不能两个都禁：移动过的老记录 source_node_id 还留在旧节点上，
+   把旧节点也当主归属会把「引用回原节点」误判成引用自己。 */
+function ownerIdOf(item) {
+  const raw = item.node_id !== undefined && item.node_id !== null && item.node_id !== ''
+    ? item.node_id : item.source_node_id;
+  return raw === undefined || raw === null || raw === '' ? null : raw;
+}
+
 /* 附件引用：把附件作为「引用」挂到目标节点，文件与主归属都不动。
    after(targetId)：成功后回调，把目标节点传进去，让调用方只刷受影响的节点视图。 */
 function openAttachmentRef(item, after) {
   // 自己的主归属不能当选目标：加进去后端只会回一句「它本来就归在这儿」。
-  // 老记录的 node_id 是空的、归属记在 source_node_id 上，两个都要挡。
-  const owner = [item.node_id, item.source_node_id].filter((id) => id !== undefined && id !== null);
+  const owner = ownerIdOf(item);
   openRefTarget({
     title: `把「${item.name || '附件'}」引用到…`,
     hint: '',
-    banned: new Set(owner), current: item.node_id, currentText: '当前归属',
+    banned: owner === null ? new Set() : new Set([owner]),
+    current: owner, currentText: '当前归属',
     onPick: async (pickId, close) => {
       const res = await api.attachmentsAddRef(item.id, pickId).catch(() => null);
       if (!res) return;
@@ -131,12 +141,14 @@ function rehangAttachmentRef(item, fromNodeId, after) {
   if (fromNodeId === undefined || fromNodeId === null) {
     return toast('这里看不出它挂在哪一层，先在树里选中那个节点再改挂');
   }
-  const owner = [item.node_id, item.source_node_id].filter((id) => id !== undefined && id !== null);
+  const owner = ownerIdOf(item);
+  const banned = new Set([fromNodeId]);
+  if (owner !== null) banned.add(owner);
   openRefTarget({
     title: `把「${item.name || '附件'}」的引用改挂到…`,
     hint: '',
     okText: '改挂到这里',
-    banned: new Set([...owner, fromNodeId]),
+    banned,
     onPick: async (pickId, close) => {
       const res = await rehangTo(item, fromNodeId, pickId);
       if (!res) return;

@@ -97,17 +97,20 @@ function paint() {
   cur.forEach((id, i) => list.appendChild(row(id, i)));
 }
 
-/* 双击跳转：走应用统一的 shell.view.select（与右键菜单「打开」同一条路）。
+/* 双击跳转：走应用唯一跳转入口 G.appnav.jumpToNode（与图谱 / 漫游 / 搜索结果同一条路）——
+   切回笔记 tab、清层级过滤、把左树摆到该节点所在层并选中滚进视野。
+   只调 shell.view.select 的话正文会切过去，左树却还停在原来那一层。
    节点已删就只提示，不改数据（让用户自己决定要不要移除失效项）。 */
 function jump(id) {
   const node = nodeOf(id);
   if (!node) { G.ui.toast('这个节点已经不在了，可从列表移除'); return; }
-  if (G.shell && G.shell.view && G.shell.view.select) {
-    G.shell.view.select(node);
-    close();                                   // 跳过去就收起弹层，别盖住正文
-  } else {
+  if (!G.appnav || !G.appnav.jumpToNode) {
     G.ui.toast('视图还没就绪，稍后再试');
+    return;
   }
+  close();                                     // 跳过去就收起弹层，别盖住正文
+  const p = G.appnav.jumpToNode(id);
+  if (p && typeof p.catch === 'function') p.catch(() => {});   // 失败已由 jumpToNode 自己提示
 }
 
 /* ---------------- 加号：复用移动节点选择器 ---------------- */

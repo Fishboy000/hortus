@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-accent="fjord">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无法打开页面 · 数字花园</title>
+<script>
+/* 首帧主题：与预览页同一套口径，读同源 localStorage 的明暗 / 色调偏好；
+   在 <link> 之前同步定底色，避免深色主题下先闪一帧白。 */
+(function () {
+  var root = document.documentElement;
+  var theme = 'light', accent = '';
+  try {
+    theme = localStorage.getItem('dg-theme') === 'dark' ? 'dark' : 'light';
+    accent = localStorage.getItem('dg-accent') || '';
+  } catch (e) { /* 存储被禁：按默认 */ }
+  if (accent !== 'paper' && accent !== 'broadsheet') accent = 'fjord';   /* 历史 tone 值回落默认包 */
+  var bg = accent === 'paper'
+    ? (theme === 'dark' ? '#1c1814' : '#fbf9f4')
+    : accent === 'broadsheet'
+      ? (theme === 'dark' ? '#1f1f1e' : '#f8f8f6')
+      : (theme === 'dark' ? '#151a20' : '#f7f8fa');
+  root.setAttribute('data-theme', theme);
+  root.setAttribute('data-accent', accent);
+  root.style.colorScheme = theme;
+  root.style.backgroundColor = bg;
+  document.addEventListener('DOMContentLoaded', function () {
+    root.style.backgroundColor = '';
+  });
+})();
+</script>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/theme-packs.css">
+<link rel="stylesheet" href="/css/brandflower.css">
+<link rel="stylesheet" href="/css/browser-error.css">
+</head>
+<body>
+<main class="be-wrap">
+  <section class="be-card" role="alert">
+    <div class="be-flower" id="be-flower" aria-hidden="true"></div>
+    <h1 class="be-title" id="be-title">无法打开这个页面</h1>
+    <p class="be-desc" id="be-desc">浏览器没能连接到这个页面。可能是网址写错了、网络不通，或网站暂时不可用。</p>
+    <p class="be-url" id="be-url" hidden></p>
+    <div class="be-actions">
+      <button class="be-btn primary" id="be-retry" type="button">重试</button>
+      <button class="be-btn" id="be-back" type="button">返回起始页</button>
+    </div>
+  </section>
+</main>
+<script src="/js/components/flower.js"></script>
+<script>
+(function () {
+  'use strict';
+  /* 宿主把原地址与原因带在查询串里：url=<原地址>&reason=failed|timeout。
+     本页不加载应用模块，只做三件事：按原因换文案、显示原地址、给重试 / 回起始页。
+     重试优先走宿主桥 reportRetry（宿主重导航并重置失败页额度）；桥不在（直接
+     打开本页调试）就退回 location.href。 */
+  var params = new URLSearchParams(location.search || '');
+  var target = params.get('url') || '';
+  var reason = params.get('reason') || '';
+  var COPY = {
+    timeout: ['页面加载超时', '等了很久仍未收到这个页面的回应。可能是网络不太稳定，或网站暂时没有响应。'],
+    failed: ['无法打开这个页面', '浏览器没能连接到这个页面。可能是网址写错了、网络不通，或网站暂时不可用。']
+  };
+  var copy = COPY[reason] || COPY.failed;
+  document.title = copy[0];
+  document.getElementById('be-title').textContent = copy[0];
+  document.getElementById('be-desc').textContent = copy[1];
+  var urlEl = document.getElementById('be-url');
+  if (target) {
+    urlEl.textContent = target;
+    urlEl.title = target;
+    urlEl.hidden = false;
+  }
+  var flower = document.getElementById('be-flower');
+  if (window.Garden && window.Garden.flower) {
+    flower.innerHTML = window.Garden.flower.svg('bf-b');
+  }
+  function retryable(url) {
+    try {
+      var parsed = new URL(url);
+      return /^(https?|file):$/.test(parsed.protocol);
+    } catch (e) { return false; }
+  }
+  function retry() {
+    if (!retryable(target)) return;
+    if (typeof window.reportRetry === 'function') {
+      try { window.reportRetry(target); return; } catch (e) { /* 桥失败：退回直接导航 */ }
+    }
+    location.href = target;
+  }
+  function home() {
+    try {
+      location.href = new URL('start.html', location.href).href;
+    } catch (e) { /* 地址解析不了：留在本页 */ }
+  }
+  var retryBtn = document.getElementById('be-retry');
+  if (!retryable(target)) retryBtn.hidden = true;
+  retryBtn.addEventListener('click', retry);
+  document.getElementById('be-back').addEventListener('click', home);
+  retryBtn.focus();
+})();
+</script>
+</body>
+</html>

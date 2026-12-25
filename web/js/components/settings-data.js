@@ -9,9 +9,9 @@ const {
 } = G.settingsDataParts;
 
 const KINDS = [
-  ['核心文件', '仅核心 JSON，不含附件', 'core'],
-  ['全量', '含全部附件，换机归档', 'full'],
-  ['增量', '基于上次备份，只存变化', 'incr'],
+  ['核心文件', '仅核心数据', 'core'],
+  ['全量', '含全部附件', 'full'],
+  ['增量', '仅变化部分', 'incr'],
 ];
 const KIND_LABEL = { core: '核心', full: '全量', incr: '增量', other: '备份' };
 
@@ -49,6 +49,7 @@ function paint(data) {
   clear(hostEl);
   hostEl.appendChild(statsGroup(data));
   if (G.settingsSync) hostEl.appendChild(G.settingsSync.group());
+  if (G.settingsCloudSync) hostEl.appendChild(G.settingsCloudSync.group());
   hostEl.appendChild(cardsGroup(data.stats));
   hostEl.appendChild(recordsGroup(data.records));
   hostEl.appendChild(historyGroup(data.hist, data.settings));
@@ -119,7 +120,7 @@ function recordsGroup(records) {
   const wrap = group('备份记录', '恢复会覆盖当前库');
   const items = (records && records.items) || [];
   if (!items.length) {
-    wrap.appendChild(el('div', 'set-data-empty', '暂无备份记录，点上方按钮生成第一份'));
+    wrap.appendChild(el('div', 'set-data-empty', '暂无备份记录'));
     return wrap;
   }
   const list = el('div', 'bk-list');

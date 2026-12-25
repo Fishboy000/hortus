@@ -30,6 +30,18 @@
   else if (fromNative === 'dark' || fromNative === 'light') theme = fromNative;
   else if (saved === 'dark') theme = 'dark';
   root.setAttribute('data-theme', theme);
+  /* 主题包二个来源，优先级：1) 启动 URL ?accent=...（手机端从库里读出，随机端口
+     下也能首帧到位）；2) localStorage['dg-accent']。历史 tone 值（purple / cyan / gold）
+     与非法值一律回落默认包峡湾，与 app-shell.js 同口径。 */
+  var PACKS = ['fjord', 'paper', 'broadsheet'];
+  var packFromUrl = queryParam('accent');
+  var pack = '';
+  if (PACKS.indexOf(packFromUrl) >= 0) pack = packFromUrl;
+  else {
+    try { pack = localStorage.getItem('dg-accent') || ''; } catch (err) { /* 存储被禁：按默认 */ }
+  }
+  if (PACKS.indexOf(pack) < 0) pack = 'fjord';
+  root.setAttribute('data-accent', pack);
   /* 宿主标记：安卓壳加载的是 index.html?host=mobile（见 app/mobile_entry.py::start）。
      和主题一样在首帧同步挂上，css/mobile.css 的选择器才不会先闪一下桌面布局。 */
   try {

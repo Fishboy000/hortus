@@ -34,7 +34,7 @@ function makeEl(tag, grid) {
 
   const node = {
     tagName: String(tag || 'div').toUpperCase(),
-    id: '', className: '', textContent: '', value: '', title: '',
+    id: '', className: '', _text: '', value: '', title: '',
     style: {}, dataset: {}, attrs: {}, children: [], parentNode: null,
     disabled: false, hidden: false, type: '', href: '', target: '', rel: '', draggable: true,
     listeners: {}, captureListeners: {},
@@ -142,6 +142,10 @@ function makeEl(tag, grid) {
     },
     scrollIntoView() {},
   };
+  Object.defineProperty(node, 'textContent', {
+    get() { return node._text; },
+    set(v) { node._text = String(v); node.children.forEach((c) => { c.parentNode = null; }); node.children.length = 0; },
+  });
   let html = '';
   Object.defineProperty(node, 'innerHTML', {
     get() { return html; },
@@ -173,7 +177,7 @@ function clockOf() {
 const SRC = ['js/start/core.js', 'js/start/dragorder.js', 'js/start/apps-drag.js',
   'js/start/appcard.js', 'js/start/menu.js', 'js/start/bmmenu.js', 'js/start/keynav.js',
   'js/start/apps.js', 'js/start/bmfolder.js', 'js/start/bmform.js', 'js/start/bmmove.js',
-  'js/start/bmrows.js', 'js/start/bookmarks.js']
+  'js/start/bmrows.js', 'js/start/bmhover.js', 'js/start/bookmarks.js']
   .map((p) => fs.readFileSync(path.join(ROOT, 'web', p), 'utf8'));
 
 /* 造一个独立世界。opts.data 是 startpage_get 的返回；opts.holdGet 时读请求挂起，

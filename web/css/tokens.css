@@ -1,25 +1,53 @@
-/* 设计变量：数值一律照抄 `重构demo/demo.html` 的 :root / [data-theme="dark"]，不得自创。
-   下方第二段是旧变量名到新变量名的别名，只为兼容尚未改名的组件，禁止在新代码里使用。 */
+/* 设计变量（默认主题包 = 峡湾，浅色 / 深色两套完整色板）。
+   主题配色现在是「主题包」：峡湾（本文件底值）+ 墨与纸 / 报刊（css/theme-packs.css）。
+   每个主题包是一整套色板：表面色、强调色、正文层语义色一起换，明暗仍由 data-theme 决定，
+   主题包 id 挂在 html[data-accent]（历史属性名保留，避免清一排依赖它的组件与观察者）。
+   数值来源见 docs/04-模块手册/主题管理.md；切换只改 data-accent，不改组件规则。
+   下方旧变量名别名只为兼容尚未改名的组件，禁止在新代码里使用。 */
 
 :root {
-  --bg: #f6f6f4;
-  --panel: #ffffff;
-  --line: #e8e7e3;
-  --text: #1f1f1f;
-  --muted: #787774;
-  --faint: #a5a39c;
-  --accent: #6c5ce7;
-  --accent-soft: #ece9fb;
-  --hover: #eeedeb;
-  --scrollbar: #d8d6d0;
+  --bg: #f7f8fa;
+  --panel: #eef1f5;
+  --panel-2: #e4e9f0;
+  --line: #dbe2ea;
+  --text: #1f2933;
+  --muted: #5c6b7a;
+  --faint: #8593a3;
+  --accent: #2f6f9f;
+  --accent-soft: #dbe8f3;
+  /* 实心强调底上的文字色：浅色包用纸白，深色包用深墨（深色档的 accent 偏亮，白字对比不足） */
+  --on-accent: #ffffff;
+  --hover: #e6ecf3;
+  --scrollbar: #c2cedb;
   /* 危险色：照抄旧软件的错误文本色（浅色 #e74c3c / 深色 #ff5252），不自创。
      目前只给回收站的「彻底删除 / 清空」用——这是全应用唯一不可撤销的操作。 */
   --danger: #e74c3c;
-
-  /* 色调预览：主题面板里的色点始终显示各自颜色，不随当前色调变化 */
-  --accent-purple: #6c5ce7;
-  --accent-cyan: #0a6f7a;
+  /* 主题包里强调色的 RGB 分量（桌宠气泡等旧组件要用 rgba(var(--accent-rgb), a)） */
+  --accent-rgb: 47, 111, 159;
+  /* 金色语义（内置浏览器标签条提示用），与主题包无关，两档固定 */
   --accent-gold: #8a5a00;
+
+  /* ---- 正文层语义色（markdown.css 消费；值随主题包变） ---- */
+  --link: #25638f;
+  --inline-bg: #e8edf3;
+  --inline-text: #1f5a86;
+  --code-bg: #f0f3f7;
+  --code-border: #dbe2ea;
+  --code-text: #26323d;
+  --quote-border: #2f6f9f;
+  --quote-text: #4a5866;
+  --quote-bg: #eef2f7;
+  --table-line: #dbe2ea;
+  --table-stripe: #f1f4f9;
+  --table-head: #e9eef4;
+  --mark-bg: #f6e7a8;
+  --tag-bg: #dfeaf4;
+  --tag-text: #2f6f9f;
+  --kbd-bg: #e8edf3;
+  --kbd-border: #c2cedb;
+  --hr: #dbe2ea;
+  /* 正文 / 预览的排版字体；主题包可在这里换成衬线等 */
+  --doc-family: var(--font-sans);
 
   --font-sans: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, Consolas, "Courier New", monospace;
@@ -29,42 +57,50 @@
 }
 
 [data-theme="dark"] {
-  --bg: #17191f;
-  --panel: #1e2129;
-  --line: #2c303b;
-  --text: #e6e6e3;
-  --muted: #9a9a94;
-  --faint: #6d6d68;
-  --accent: #8f83f8;
-  --accent-soft: #2b2842;
-  --hover: #252933;
-  --scrollbar: #3a3f4b;
+  --bg: #151a20;
+  --panel: #11161b;
+  --panel-2: #1b222a;
+  --line: #2a3541;
+  --text: #c9d3dd;
+  --muted: #94a4b3;
+  --faint: #6b7a89;
+  --accent: #7fb3dc;
+  --accent-soft: #1d2c3a;
+  --on-accent: #151a20;
+  --hover: #1c242e;
+  --scrollbar: #3a4756;
   --danger: #ff5252;
-
-  --accent-purple: #8f83f8;
-  --accent-cyan: #4fd1c5;
+  --accent-rgb: 127, 179, 220;
   --accent-gold: #f0c860;
+
+  --link: #8fc3ea;
+  --inline-bg: #202833;
+  --inline-text: #9cc7ea;
+  --code-bg: #10151a;
+  --code-border: #2a3541;
+  --code-text: #c9d3dd;
+  --quote-border: #7fb3dc;
+  --quote-text: #9ba9b7;
+  --quote-bg: #1a222b;
+  --table-line: #2a3541;
+  --table-stripe: #1b222a;
+  --table-head: #202833;
+  --mark-bg: #5a5128;
+  --tag-bg: #1d2c3a;
+  --tag-text: #7fb3dc;
+  --kbd-bg: #202833;
+  --kbd-border: #3a4756;
+  --hr: #2a3541;
 }
 
-/* ---- 色调：只换强调色，明暗仍由 data-theme 决定 ---- */
-html[data-accent="cyan"] {
-  --accent: #0a6f7a;
-  --accent-soft: #e1f3f5;
-}
-
-html[data-accent="gold"] {
-  --accent: #8a5a00;
-  --accent-soft: #f7eed8;
-}
-
-html[data-theme="dark"][data-accent="cyan"] {
-  --accent: #4fd1c5;
-  --accent-soft: #173a3c;
-}
-
-html[data-theme="dark"][data-accent="gold"] {
-  --accent: #f0c860;
-  --accent-soft: #3a2f18;
+/* ---- 选中态染色（方案 A2）----
+   高频「选中一行 / 一个 tab」统一用这一套（顶栏 tab 高亮块、左轨滑块、左树与附件列表的主选中行）：
+   同色相低比例透明染色 + 1px 同色细内描边；字与图标保持 --text 不染强调色，
+   满饱和 --accent 只留给左侧指示条等小面积。全部由 --accent 现算，切主题包 / 明暗自动跟随。
+   刻意不动 --accent-soft：它仍被全站其它组件当实心底共用，换掉会牵动 49 个 CSS 文件。 */
+:root {
+  --sel-tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --sel-edge: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 /* ---- 旧名别名（迁移期用，勿在新代码引用） ---- */
@@ -133,7 +169,7 @@ html[data-theme="dark"][data-accent="gold"] {
   --z-gd: 81;          /* 园丁抽屉本体，必须紧贴在压暗层之上 */
   /* 桌宠：必须高过抽屉遮罩(80)。遮罩是 inset:0 + pointer-events:auto，
      低于它时桌宠点不到、双击收不起来（2026-11-21 搬入时定的层级，见 css/pet.css）。
-     2026-11-21 21:xx 改：原刻意低于设置遮罩(90)让位，但用户反馈「调设置时看不到她」，
+     2026-11-21 21:xx 改：原刻意低于设置遮罩(90)让位，用户反馈「调设置时看不到她」，
      提到 93 —— 高于设置遮罩(90)与拖拽层(92)、低于右键菜单(95)，设置开着她仍在场可点。 */
   --z-scope: 90;       /* 设置遮罩 / 园丁范围选择 */
   --z-drag: 92;        /* 拖拽跟随层：高于面板、低于右键菜单 */
@@ -161,8 +197,8 @@ html[data-theme="dark"][data-accent="gold"] {
    transition/animation: none，即 -property: none，本规则只改 duration，不冲突）。
 
    用 .01ms 而不是 0s / none：让 transitionend / animationend 仍会派发、终态仍会落定，
-   免得有脚本在等事件时悬挂。共用动画层（web/js/components/inlineanim.js 的
-   motionOK）本来就在第一步走即时落定，不依赖这条兜底。 */
+   免得有脚本在等事件时悬挂。共用动画层（web/js/components/inlineanim.js）的
+   motionOK 本来就在第一步走即时落定，不依赖这条兜底。 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;

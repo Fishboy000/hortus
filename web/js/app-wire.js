@@ -104,6 +104,7 @@ function initCtx() {
     applyTags: G.apptags.applyTags,
   });
   G.ctxmenu.init();
+  if (G.ctxmenuRead) G.ctxmenuRead.bind(shell.dom.body);
   if (G.nodemulti) G.nodemulti.bind({ treeEl: shell.dom.tree });
   G.ctxmenu.bind(shell.dom.tree, (event) => {
     const row = event.target.closest('.node');

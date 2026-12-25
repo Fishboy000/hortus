@@ -31,6 +31,15 @@ function dirsFrom(dir) {
   return ['e'];
 }
 
+function beginRelink(ev) {
+  if (!ev.target.closest || !ev.target.closest('.wb-edge-ep')) return false;
+  if (!B.edgeRelink || !B.edgeRelink.start(ev, state)) return false;
+  ev.preventDefault();
+  dom.stage.setPointerCapture(ev.pointerId);
+  drag = { kind: 'relink' };
+  return true;
+}
+
 function startDrag(ev) {
   if (ev.button !== 0) return;
   // 工具条/新建条/右侧竖条都压在 stage 上：这里不放过的话会先 setPointerCapture 到 stage，
@@ -38,6 +47,7 @@ function startDrag(ev) {
   if (ev.target.closest && ev.target.closest('.wb-tools, .wb-menu, .wb-dock, .wb-rail, .wb-inline-text')) return;
   cancelInlineTimer();
   clickCandidate = null;
+  if (beginRelink(ev)) return;
   // 连线是 SVG 子元素，命中交给 .wb-edge-hit；不要落到下面的卡片上变成拖卡。
   const edgeEl = ev.target.closest && ev.target.closest('.wb-edge');
   if (edgeEl) {
@@ -97,6 +107,7 @@ function onMove(ev) {
     return;
   }
   const pt = toWorld(ev);
+  if (drag.kind === 'relink') return B.edgeRelink.move(ev, state);
   if (drag.kind === 'move') return moveCard(pt);
   if (drag.kind === 'resize') return resizeCard(pt);
   if (drag.kind === 'link') return linkTo(pt);
@@ -139,8 +150,18 @@ function resizeCard(pt) {
   B.render.guides(box.guides);
 }
 
-/* 连线落点：允许自连（同一张卡换一条边），也允许落到任意边 */
+/* 连线落点：允许自连（同一张卡换一条边），也允许落到任意边；
+   待确认预览里的幽灵卡也算落点（命中后把线连进预览模型，不写 state）。 */
+function ghostLink(pt) {
+  if (!G.wbAi || !G.wbAi.hitGhostTarget) return null;
+  const gh = G.wbAi.hitGhostTarget(pt, state.view.k);
+  if (!gh || (gh.key === drag.id && gh.side === drag.side)) return null;
+  return { ghost: true, key: gh.key, node: gh.node, side: gh.side };
+}
+
 function linkTarget(pt) {
+  const gh = ghostLink(pt);
+  if (gh) return gh;
   const hit = B.geo.hitTest(state.nodes, pt, state.view.k);
   if (!hit) return null;
   const side = hit.zone === 'port' || hit.zone === 'edge'
@@ -152,8 +173,10 @@ function linkTarget(pt) {
 function linkTo(pt) {
   const target = linkTarget(pt);
   if (target) {
-    B.render.hover({ node: target.node, zone: 'port', dir: target.side });
-    B.render.preview(drag.from, drag.side, B.geo.anchor(target.node, target.side));
+    B.render.hover(target.ghost ? null : { node: target.node, zone: 'port', dir: target.side });
+    if (!target.ghost && B.route && B.render.previewPath) {
+      B.render.previewPath(B.route.curve(drag.from, drag.side, target.node, target.side, state.nodes).d);
+    } else B.render.preview(drag.from, drag.side, B.geo.anchor(target.node, target.side));
   } else {
     B.render.hover(null);
     B.render.preview(drag.from, drag.side, pt);
@@ -167,6 +190,7 @@ function endDrag(ev) {
     clickCandidate = null;
   }
   if (drag.kind === 'link') finishLink(toWorld(ev));
+  if (drag.kind === 'relink' && B.edgeRelink) B.edgeRelink.end(ev, state);
   if (dom.stage.hasPointerCapture(ev.pointerId)) dom.stage.releasePointerCapture(ev.pointerId);
   drag = null;
   state.live = null;
@@ -179,11 +203,18 @@ function endDrag(ev) {
   if (B.view) B.view.syncRail();
   // 拖拽期间到货的水合结果先压着，松手再重建，免得把正在拖的手势换掉
   if (state._rebuildAfterDrag) { state._rebuildAfterDrag = false; B.render.rebuild(state); }
+  if (G.wbAi) G.wbAi.refresh();     // 真卡被拖走后，待确认预览的幽灵连线要跟着重算端点
 }
 
 function finishLink(pt) {
   const target = linkTarget(pt);
   if (!target) return G.ui.toast('松手落在空白处，没有建立连线');
+  if (target.ghost) {
+    if (G.wbAi && G.wbAi.connectFromReal) {
+      G.wbAi.connectFromReal(drag.id, drag.side, target.key, target.side);
+    }
+    return;
+  }
   markChanged();
   state.edges.push(B.geo.makeEdge(drag.id, target.node.id, drag.side, target.side));
   state.dirty = true;
@@ -231,7 +262,7 @@ function onClick(ev) {
 function onDblClick(ev) {
   cancelInlineTimer();
   if (ev.target.closest && ev.target.closest('.wb-dock, .wb-tools, .wb-rail, .wb-inline-text')) return;   // 双击浮层别再往下打洞
-  if (ev.target.closest && ev.target.closest('.wb-edge')) return;   // 双击连线不碰它底下的卡片
+  if (ev.target.closest && ev.target.closest('.wb-edge, .wb-edge-ep')) return;   // 双击连线不碰它底下的卡片
   const hit = hitAt(ev);
   if (!hit) return;
   const node = hit.node;
@@ -245,7 +276,7 @@ function onContext(ev) {
   if (ev.target.closest && ev.target.closest('.wb-inline-text')) return;
   ev.preventDefault();
   if (ev.target.closest && ev.target.closest('.wb-tools, .wb-dock, .wb-rail')) return;   // 浮层上右键不弹画布菜单
-  const edgeEl = ev.target.closest && ev.target.closest('.wb-edge');
+  const edgeEl = ev.target.closest && ev.target.closest('.wb-edge, .wb-edge-ep');
   if (edgeEl) {
     const edge = state.edges.find((e) => e.id === edgeEl.dataset.id);
     if (!edge) return;
@@ -272,9 +303,19 @@ function onContext(ev) {
 }
 
 function onKey(ev) {
-  if (!(ev.ctrlKey || ev.metaKey)) return;
   const t = ev.target;
-  if (t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return;  // 别抢输入框
+  if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;  // 别抢输入框
+  if (!(ev.ctrlKey || ev.metaKey)) {
+    if (ev.key !== 'Backspace' || ev.altKey || ev.isComposing) return;
+    if (!state || state.readonly) return;
+    if (B.ai && B.ai.active && B.ai.active()) return;              // 幽灵预览里的退格由 wb-ghost-edit 处理
+    if (document.querySelector('.wb-menu')) return;
+    if (G.ctxmenuDialog && G.ctxmenuDialog.isOpen && G.ctxmenuDialog.isOpen()) return;
+    if (t && t.closest && t.closest('button, a, .wb-tools, .wb-dock, .wb-rail')) return;
+    if (state.selEdge) { ev.preventDefault(); B.actions.run('edge-delete'); }
+    else if (state.sel) { ev.preventDefault(); B.actions.run('delete'); }
+    return;
+  }
   const k = ev.key.toLowerCase();
   if (k === 'c') B.actions.run('copy');
   else if (k === 'v') { ev.preventDefault(); B.actions.run('paste'); }
@@ -307,6 +348,8 @@ function unbind() {
   if (ac) { ac.abort(); ac = null; }
   cancelInlineTimer();
   clickCandidate = null;
+  drag = null;
+  if (B.edgeRelink) B.edgeRelink.cancel();
 }
 
 B.interact = { bind, unbind, toWorld, isDragging: () => !!drag };

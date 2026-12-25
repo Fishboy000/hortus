@@ -83,7 +83,9 @@ ok('C4 让位落点就是左栏安全位', wanders[0] && wanders[0].left === 196
 ok('C5 让位途中说一句（3.2s）', said.length === 1 && said[0].ms === 3200, said);
 ok('C6 台词在词表里', ['我先靠边啦', '你写你的，我在这儿', '躲旁边，免得碍你事',
   '乖乖去一边等你', '你忙，我不吵你', '我挪一挪就好'].indexOf(said[0] && said[0].text) >= 0, said[0]);
-ok('C7 让位走低速档（260px/s，倍速≤7）', paces[0] && paces[0].speed === 260 && paces[0].maxRate === 7, paces[0]);
+ok('C7 让位走自然配比低速档（265px/s·2.95×，远距 jiza 270/2.60）',
+  paces[0] && paces[0].speed === 265 && paces[0].rate === 2.95
+  && paces[0].jiza && paces[0].jiza.speed === 270 && paces[0].jiza.rate === 2.60, paces[0]);
 
 for (let i = 0; i < 8; i++) fire('input', true);
 ok('D1 连续打字不重复让位', wanders.length === 1, wanders.length);

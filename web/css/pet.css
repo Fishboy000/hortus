@@ -25,9 +25,9 @@
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  transition: none;          /* 位移全部由 JS 逐帧写 left/top，CSS 过渡会和 rAF 抢 */
-  transform-origin: 0 0;     /* 「桌宠尺寸」用容器 scale 等比缩放：锚在左上角，
-                                left/top 仍是视觉左上角，pet-mount 的落点/拖拽坐标不用改 */
+  transition: none;          /* 位移与尺寸全部由 JS 合成到 transform（translate3d + scale），走合成层 */
+  transform-origin: 0 0;     /* origin 在左上角：缩放不改变落点坐标，place/pos/拖拽坐标系不变 */
+  will-change: transform;    /* 逐帧移动只改 transform，避免每帧布局重排 */
 }
 
 .pet.dragging {
@@ -73,7 +73,8 @@
    ★ 深色不能用深色填充（会和 #1e2129 融成一片、看着像没画），
      要用半透明「亮灰」把那一块提亮，才浮得起来。 */
 .pet {
-  --accent-rgb: 143, 131, 248;      /* 默认紫（深色档），下面按主题/色调覆盖 */
+  /* --accent-rgb 不再在这里定义：由 html 上的主题包 token 继承（tokens.css / theme-packs.css），
+     换主题包时桌宠气泡自动跟着走。 */
   --gla-bg: 92, 102, 118;           /* 玻璃基色（深色：亮灰） */
   --gla-a: .18;                     /* 基色不透明度 */
   --gla-brd: .28;                   /* accent 描边透明度 */
@@ -86,7 +87,6 @@
   --gla-mine-brd-a: .16;
 }
 html[data-theme="light"] .pet {
-  --accent-rgb: 108, 92, 231;
   --gla-bg: 255, 255, 255;          /* 浅色：白雾 */
   --gla-a: .62;
   --gla-brd: .24;
@@ -96,12 +96,7 @@ html[data-theme="light"] .pet {
   --gla-mine-brd: 40, 40, 40;
   --gla-mine-brd-a: .12;
 }
-/* 色调覆盖：必须排在 light / dark 之后，同优先级靠后者胜出 */
-html[data-accent="cyan"] .pet { --accent-rgb: 10, 111, 122; }
-html[data-accent="gold"] .pet { --accent-rgb: 138, 90, 0; }
-html[data-theme="dark"] .pet { --accent-rgb: 143, 131, 248; }
-html[data-theme="dark"][data-accent="cyan"] .pet { --accent-rgb: 79, 209, 197; }
-html[data-theme="dark"][data-accent="gold"] .pet { --accent-rgb: 240, 200, 96; }
+/* 配色全部从 --accent / --accent-rgb 派生（主题包 token 继承上来），换主题包气泡自己跟着走 */
 
 /* 玻璃层：三条气泡共用（她的短句 / 我的输入 / 她的回执） */
 .pet .bubble,

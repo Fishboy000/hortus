@@ -19,7 +19,7 @@ const HOLD_MS = 90000;
 const RESIDE_MS = 1000;               // 地址驻留多久才算「访问过」
 const TYPED_MS = 15000;               // 地址栏输入到落地之间，多久内还算「手敲」
 const INTERNAL = ['/', '/index.html', '/start.html', '/preview', '/history.html',
-  '/bookmarks.html'];
+  '/bookmarks.html', '/browser-error.html'];
 
 let opened = false;
 let items = [];

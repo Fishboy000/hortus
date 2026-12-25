@@ -9,6 +9,7 @@ const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 
 let mask = null;
+let dim = null;
 let img = null;
 let bar = null;
 let list = [];
@@ -35,6 +36,10 @@ function isOpen() {
 }
 
 function build() {
+  /* 压暗层独立于灯箱容器，z 在桌宠之下（见 lightbox.css .lb-dim）；点背景 = 关闭 */
+  dim = el('div', 'lb-dim');
+  dim.addEventListener('click', (event) => { if (event.target === dim) close(); });
+  document.body.appendChild(dim);
   mask = el('div', 'lb-mask');
   const stage = el('div', 'lb-stage');
   img = el('img', 'lb-img');
@@ -50,7 +55,6 @@ function build() {
   nextBtn = nav('chevron-right', 1, 'lb-next');
   mask.append(closeBtn, prevBtn, stage, nextBtn, bar);
   document.body.appendChild(mask);
-  mask.addEventListener('click', (event) => { if (event.target === mask) close(); });
   stage.addEventListener('click', (event) => {
     if (event.target === stage && scale === 1) close();
   });
@@ -150,7 +154,9 @@ function close() {
   document.removeEventListener('keydown', onKey, true);
   window.removeEventListener('mousemove', onDrag);
   window.removeEventListener('mouseup', endDrag);
+  if (dim) dim.remove();
   if (mask) mask.remove();
+  dim = null;
   mask = null;
   img = null;
   bar = null;

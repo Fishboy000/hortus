@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import logging
 
+from app.platform.browser_url import display_url
+
 logger = logging.getLogger(__name__)
 
 NAV_DELAY_MS = 40
@@ -48,6 +50,42 @@ class BrowserNavMixin:
             self._nav_jobs[tab.id] = after(NAV_DELAY_MS, go)
         except Exception:                    # noqa: BLE001 - 窗口已拆
             tab.web.navigate(url)
+
+    def nav(self, cmd: str) -> None:
+        """前进后退刷新都只作用于当前标签——各标签的历史本来就是各算各的。
+
+        失败页上按刷新等于重试原地址（页面自己不在历史里）；后退 / 前进是另一次
+        导航，把失败页额度清掉，落到错误页时仍能看见内置失败页。
+        """
+        tab = self.current()
+        if tab is None:
+            return
+        if cmd == "reload" and getattr(tab, "fails", 0):
+            self.retry((tab.id, ""))
+            return
+        if cmd in ("back", "forward"):
+            tab.fails = 0
+        lib = tab.web.webview
+        action = {"back": lib.go_back, "forward": lib.go_forward,
+                  "reload": lib.reload, "stop": lib.stop}.get(cmd)
+        if action is not None:
+            action()
+
+    def retry(self, value) -> None:
+        """失败页的「重试」：带着原地址重新走一遍导航（失败页额度重新算）。"""
+        try:
+            tid, url = value
+        except (TypeError, ValueError):
+            return
+        tab = self.find(tid)
+        target = str(url or getattr(tab, "url", "") or "")
+        if tab is None or not target:
+            return
+        tab.fails = 0
+        tab.url = display_url(target, self.host.start)
+        tab.title = ""
+        self._navigate(tab, target, fresh=False)
+        self.host.show_tab("browser")
 
     def _cancel_nav(self, tid) -> None:
         """撤掉还没发的那次导航：同一个标签后来的导航总是更算数。"""

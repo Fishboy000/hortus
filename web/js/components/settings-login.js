@@ -91,9 +91,7 @@ async function clearBg() {
 async function refresh() {
   const st = await api.authStatus();
   if (!st || !refs.bgState) return;
-  refs.bgState.textContent = st.has_background
-    ? '已设置。更换后下次启动生效。'
-    : '未设置，登录页使用默认渐变。';
+  refs.bgState.textContent = st.has_background ? '已设置，重启生效' : '未设置';
   if (!st.has_background) { noThumb(); return; }
   const data = await api.authBackground();
   const uri = data && data.uri;

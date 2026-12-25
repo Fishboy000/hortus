@@ -222,7 +222,7 @@ class NativeHost(NativeCornerMixin):
                 downloads.handle(value)
             return
         handler = {"tab": self.show_tab, "layout": self.apply_layout,
-                   "go": self.tabs.open, "nav": self.tabs.nav,
+                   "go": self.tabs.open, "nav": self.tabs.nav, "retry": self.tabs.retry,
                    "url": self.tabs.page, "title": self.tabs.set_title, "loaded": self.tabs.loaded,
                    "health": lambda v: self.tabs.loading.health(v),
                    "popup": self.open_popup, "btab": self.tabs.command,

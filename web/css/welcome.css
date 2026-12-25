@@ -167,6 +167,7 @@
 
 .welcome-recent {
   --welcome-row-height: 72px;
+  position: relative;
   max-height: calc(5 * var(--welcome-row-height));
   overflow-y: auto;
   overscroll-behavior: contain;       /* 滚到列表头尾时不让滚轮去推外层；外层本身也不滚 */
@@ -180,7 +181,30 @@
   height: 0;
 }
 
+/* 悬停高亮块：一块绝对定位的滑块，跟着行位置走 transform 过渡，
+   避免鼠标来回滑时逐行改 background 产生整行重绘抖动。 */
+.welcome-recent-hover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  background: var(--hover);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform .14s cubic-bezier(.2, .8, .2, 1), opacity .1s ease;
+  will-change: transform, opacity;
+}
+
+.welcome-recent-hover.on {
+  opacity: 1;
+}
+
 .welcome-recent-row {
+  position: relative;
+  z-index: 1;
   width: 100%;
   display: flex;
   align-items: center;
@@ -193,9 +217,9 @@
   color: var(--text);
 }
 
-@media (hover: hover) and (pointer: fine) { .welcome-recent-row:hover {
-  background: var(--hover);
-} }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-recent-hover { transition: none; }
+}
 
 .welcome-recent-icon {
   width: 30px;

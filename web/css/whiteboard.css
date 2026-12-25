@@ -3,22 +3,15 @@
    明暗与色调跟着页面切；只有 tokens 没覆盖的几处用 --wb-* 补一组，同样分明暗两套。 */
 
 /* 白板专属补色：点阵 / 连线 / 网页卡 / 分组底 / 危险 hover。
-   浅色下点阵要比 --line 略深才看得见；深色保持原来的观感。 */
+   2026-12-25 起全部由主题包 token 现算（不再写死浅 / 深两套中性值），
+   换主题包与换明暗一起跟随；点阵比 --line 略深一档才看得见。 */
 :root {
-  --wb-dots: #cfcdc7;
-  --wb-wire: #787774;        /* = --muted */
-  --wb-link: #2f6fa8;
-  --wb-link-edge: #7aa3c4;
-  --wb-group-bg: #f6f6f4cc;  /* = var(--bg) 的半透明版 */
-  --wb-danger-soft: #fbe9e7;
-}
-[data-theme="dark"] {
-  --wb-dots: #26242c;
-  --wb-wire: #6f6b78;
-  --wb-link: #8fb4d9;
-  --wb-link-edge: #4a6d8c;
-  --wb-group-bg: #17161c99;
-  --wb-danger-soft: #4a2e32;
+  --wb-dots: color-mix(in srgb, var(--line) 72%, var(--muted));
+  --wb-wire: var(--muted);
+  --wb-link: var(--link);
+  --wb-link-edge: color-mix(in srgb, var(--link) 55%, var(--panel));
+  --wb-group-bg: color-mix(in srgb, var(--bg) 80%, transparent);
+  --wb-danger-soft: color-mix(in srgb, var(--danger) 12%, var(--panel));
 }
 
 .wb-stage{position:relative;width:100%;height:100%;overflow:hidden;cursor:grab;touch-action:none;
@@ -45,12 +38,49 @@
    字形描一圈画布底色只盖住穿过字的点阵，不是边框；编辑态的边框在弹窗 textarea 上。 */
 .wb-wires .wb-edge-label{fill:var(--text);font-size:15px;font-weight:500;pointer-events:none;
   paint-order:stroke fill;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.wb-wires .wb-edge-ep-hit{fill:transparent;pointer-events:all;cursor:grab}
+.wb-wires .wb-edge-ep-dot{fill:var(--panel);stroke:var(--accent);stroke-width:2;pointer-events:none}
+.wb-wires .wb-edge.relinking .wb-edge-line{opacity:.25}
+.wb-wires .wb-edge.relinking .wb-edge-hit{pointer-events:none}
 .wb-preview{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
 .wb-preview.off{display:none}
 .wb-card{position:absolute;left:0;top:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
   padding:14px 16px;cursor:move;user-select:none;box-shadow:0 4px 18px #0004;
   display:flex;flex-direction:column;color:var(--text)}
 .wb-card.selected{border-color:var(--accent) !important;box-shadow:0 0 0 1px var(--accent),0 6px 22px #0006}
+/* ── 园丁白板提案的幽灵预览层（wb-ai.js 动态挂/拆，可拖动；不写 state、不进撤销） ── */
+.wb-ghosts{position:absolute;inset:0;pointer-events:none}
+.wb-ghost-wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.wb-ghost-wires .wb-ghost-edge{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 5;opacity:.85}
+.wb-ghost-wires .wb-ghost-tip{fill:var(--accent);opacity:.85}
+.wb-ghost-wires .wb-ghost-edge-label{fill:var(--accent);font-size:14px;font-weight:500;
+  paint-order:stroke fill;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.wb-ghost-wires .wb-ghost-edge-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.wb-ghost-wires .wb-ghost-edge-g.selected .wb-ghost-edge{stroke-width:3;opacity:1;filter:drop-shadow(0 0 3px var(--accent))}
+.wb-ghost-wires .wb-ghost-edge-ep{fill:var(--panel);stroke:var(--accent);stroke-width:2;pointer-events:all;cursor:grab}
+.wb-card.wb-ghost{border:1.5px dashed var(--accent);background:var(--panel);opacity:.92;
+  box-shadow:0 0 0 3px var(--accent-soft),0 6px 20px #0004;cursor:grab}
+.wb-card.wb-ghost.selected{border-style:solid;opacity:1;box-shadow:0 0 0 2px var(--accent),0 6px 20px #0004}
+.wb-card.wb-ghost.selected .wb-port,.wb-card.wb-ghost.selected .wb-grip{opacity:1}
+@media (hover: hover) and (pointer: fine) {
+  .wb-card.wb-ghost:hover{cursor:move}
+  .wb-card.wb-ghost:hover .wb-port{opacity:1}
+}
+.wb-card.wb-ghost:active{cursor:grabbing}
+.wb-ghost-tag{position:absolute;top:-9px;right:10px;font-size:10px;line-height:1;font-weight:600;
+  color:var(--accent);background:var(--panel);border:1px solid var(--accent);border-radius:999px;
+  padding:3px 7px;pointer-events:none}
+.wb-ghost-kind{flex:none;font-size:10px;line-height:1.4;color:var(--accent);margin-top:4px;pointer-events:none}
+.wb-card.wb-ghost-delete{border:1.5px dashed var(--danger);opacity:.75;cursor:default;pointer-events:none;
+  box-shadow:none;background:var(--panel)}
+.wb-card.wb-ghost-delete .wb-ghost-tag{color:var(--danger);border-color:var(--danger)}
+/* 预览对已有卡 / 连线的源态标记（wb-ghost-marks.js）：修改中变暗，待删除再加红色；
+   都禁掉真白板交互，避免拖到被预览覆盖的旧卡片。 */
+.wb-card.wb-preview-src{opacity:.28;filter:grayscale(.45);pointer-events:none}
+.wb-card.wb-preview-src.wb-preview-del{opacity:.35;filter:grayscale(.8);border-color:var(--danger) !important}
+.wb-edge.wb-preview-src{opacity:.25;filter:grayscale(.5);pointer-events:none}
+.wb-edge.wb-preview-del .wb-edge-line{stroke:var(--danger) !important;stroke-dasharray:4 4}
+.wb-edge.wb-preview-del .wb-edge-tip{fill:var(--danger) !important}
 .wb-card.near-top{border-top-color:var(--accent)}.wb-card.near-right{border-right-color:var(--accent)}
 .wb-card.near-bottom{border-bottom-color:var(--accent)}.wb-card.near-left{border-left-color:var(--accent)}
 .wb-card-label{position:absolute;left:0;top:0;font-size:12px;color:var(--muted);white-space:nowrap;

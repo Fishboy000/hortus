@@ -49,6 +49,7 @@ let lastRectAt = 0;                    // lastRect 的取回时刻
 let lastScreen = { x: 0, y: 0 };        // 最近一次指针屏幕坐标（手势中途重锚用）
 let syncTimer = 0;
 let shellMode = false;                 // 探测到后端有可控制的窗口
+let closing = false;                   // 关闭只触发一次；先落盘编辑器再让后端收尾
 
 const api = G.api.api;                 // 后端方法表（与 app.js 的 `const { api } = G.api` 同源）
 
@@ -82,7 +83,38 @@ function buildButtons() {
   bMin.addEventListener('click', () => api.winMinimize());
   // 最大化/还原后窗口矩形变了：等它生效再同步，否则下一次拖动/缩放还拿旧起点
   bMax.addEventListener('click', () => api.winToggleMax().then(scheduleSync).catch(scheduleSync));
-  bCls.addEventListener('click', () => api.winClose());
+  bCls.addEventListener('click', requestClose);
+}
+
+/* 关闭前先把未保存编辑器/白板内容落盘：后端在窗口销毁后的退出清理里会做云端兜底，
+   若正文还压在输入框里（自动保存未到点），兜底上传的就会是旧快照。最多等 1.5 秒。 */
+async function flushBeforeClose() {
+  const tasks = [];
+  try {
+    if (G.whiteboard && G.whiteboard.isActive && G.whiteboard.isActive() && G.whiteboard.save) {
+      tasks.push(G.whiteboard.save());
+    }
+  } catch (e) { /* 白板未打开 */ }
+  try {
+    if (G.app && G.app.flushEditor) tasks.push(G.app.flushEditor());
+  } catch (e) { /* 编辑器未就绪 */ }
+  if (!tasks.length) return;
+  let timer = 0;
+  try {
+    await Promise.race([
+      Promise.all(tasks),
+      new Promise((resolve) => { timer = setTimeout(resolve, 1500); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function requestClose() {
+  if (closing) return;
+  closing = true;
+  try { await flushBeforeClose(); } catch (e) { /* 保存失败也照常关闭，草稿仍在本地 */ }
+  api.winClose();
 }
 
 /* 缩放热区：位置与光标写在 CSS（#rz .rz-h[data-d=xx]），这里只建元素。

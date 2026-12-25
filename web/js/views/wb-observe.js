@@ -150,9 +150,10 @@ function snapshot(state, meta, opts) {
       deg: deg.get(n.id) || 0 });
   }
   const edges = state.edges.slice(0, MAX_CARDS * 3).map((e) => (
-    { f: e.fromNode, t: e.toNode, dir: dirOf(e), label: clip(e.label || '', 40) }));
+    { id: e.id, f: e.fromNode, t: e.toNode, dir: dirOf(e), label: clip(e.label || '', 40) }));
   const out = { v: 1, rev: revOf(state),
     attId: meta.attId || '', name: meta.name || '', nodeId: meta.nodeId || null,
+    viewport: meta.viewport || null,
     dirty: !!state.dirty, readonly: !!state.readonly,
     counts: Object.assign(stats(state, state.dropped || {}), { broken, groups: groups.length }),
     cards, edges, groups,

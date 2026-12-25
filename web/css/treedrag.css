@@ -133,7 +133,7 @@ body.td-no-drop .crumb {
   padding: 0 5px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
@@ -170,7 +170,7 @@ body.td-no-drop .crumb {
   padding: 3px 9px;
   font-size: 12px;
   line-height: 1.5;
-  color: #fff;                 /* 压在 accent 底色上，浅色/深色主题都是白字 */
+  color: var(--on-accent, #fff); /* 压在 accent 底色上，随主题包深浅取白字或深墨 */
   background: var(--accent);
   border-radius: 6px;
   white-space: nowrap;

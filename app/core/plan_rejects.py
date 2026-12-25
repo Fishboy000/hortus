@@ -106,3 +106,12 @@ def plan_note(rejected: int) -> str:
         return (f"计划已保存，等用户勾选确认；另有 {rejected} 条未纳入（原因见 "
                 "reject_groups），回复用户时必须说明这个条数和原因。上次计划的执行回执见 previous_plan")
     return "计划已保存，等用户勾选确认；上次计划的执行回执见 previous_plan"
+
+
+def retrieval_gate() -> dict:
+    """先检索再提议的回执：本轮还没调过任何检索工具时写给模型看。"""
+    return {"error": "本轮还没有调用任何检索工具，不能提交计划。"
+                     "先调用 search_notes / find_nodes / get_note / list_tree 拿到真实 id；"
+                     "禁止凭记忆或编造 id，也不要生成连续 id 区间。"
+                     "纯新建（项目还没进库、父节点留空或写同批名字）不受此限。",
+            "hint": "先检索，再提议"}

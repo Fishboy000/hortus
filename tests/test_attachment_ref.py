@@ -102,6 +102,19 @@ class TestAddRef(BaseRef):
         with self.assertRaises(AppError):
             self.refs.add("att_1", 999)
 
+    def test_add_ref_back_to_stale_source_node_allowed(self):
+        """移动过的记录：source_node_id 还留在旧节点上，但主归属是 node_id —— 旧节点仍可当引用目标。"""
+        self.add_node(1, "约定")
+        self.add_node(2, "懿~礼物")
+        self.mkfile("懿~礼物/约定.mp4")
+        self.add_entry("att_1", "懿~礼物/约定.mp4", node_id=2, source_node_id=1)
+
+        res = self.refs.add("att_1", 1)
+
+        self.assertTrue(res["changed"])
+        old_node = next(n for n in self.store.nodes if n.id == 1)
+        self.assertIn("att_1", old_node.attachment_ids)
+
 
 class TestRemoveRef(BaseRef):
     def test_remove_ref_drops_only_the_ref(self):

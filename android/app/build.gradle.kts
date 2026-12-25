@@ -21,8 +21,8 @@ val updateUrl: String = ((project.findProperty("hortusUpdateUrl") as String?) ?:
     .replace("\\", "\\\\").replace("\"", "\\\"")
 
 // 构建时可用 -PhortusVersionName / -PhortusVersionCode 覆盖；默认值跟仓库版本走。
-val appVersionName: String = ((project.findProperty("hortusVersionName") as String?) ?: "0.3.6").trim()
-val appVersionCode: Int = ((project.findProperty("hortusVersionCode") as String?) ?: "18").trim().toIntOrNull() ?: 18
+val appVersionName: String = ((project.findProperty("hortusVersionName") as String?) ?: "0.3.8").trim()
+val appVersionCode: Int = ((project.findProperty("hortusVersionCode") as String?) ?: "20").trim().toIntOrNull() ?: 20
 
 // 发布签名：由 CI / 本机环境变量提供；没配密钥时 release 沿用 debug 签名（方便源码自建验证）。
 //   HORTUS_KEYSTORE_FILE / HORTUS_KEYSTORE_PASSWORD / HORTUS_KEY_ALIAS / HORTUS_KEY_PASSWORD

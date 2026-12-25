@@ -28,6 +28,9 @@ class FakeTabs:
     def nav(self, _cmd):
         pass
 
+    def retry(self, _value):
+        pass
+
     def page(self, _value):
         pass
 

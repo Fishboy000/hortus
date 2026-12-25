@@ -95,13 +95,16 @@
   flex: none;
 }
 
-/* 底片只当背景：压在文字下面，也不接点击 */
+/* 底片只当背景：压在文字下面，也不接点击。
+   选中态与左树 .node.active / 顶栏 .tab-pill 同一套 A2 语言：
+   同色相低比例染色 + 1px 同色内描边，字保持 --text 不染 accent */
 .mode-thumb {
   position: absolute;
   inset: 0;
   width: 50%;
   border-radius: 7px;               /* 外圈那 1px 边框由容器的 overflow 裁掉 */
-  background: var(--accent-soft);
+  background: var(--sel-tint);
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
   translate: 0 0;
   transition: translate var(--mt-slide) var(--mt-spring);
   pointer-events: none;
@@ -141,7 +144,7 @@
 
 .mode-toggle .mode-lb-on {
   font-weight: 500;
-  color: var(--accent);
+  color: var(--text);
   opacity: 0;
 }
 

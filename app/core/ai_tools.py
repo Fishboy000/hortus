@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 
+from app.core.agent import BOARD_TOOLS
+from app.core.board_edit import SPEC as BOARD_SPEC
 from app.core.tool_guides import TOOL_USAGE
 
 logger = logging.getLogger(__name__)
@@ -337,10 +339,17 @@ PLAN_SPEC = {
 }
 
 
-def tool_specs(profile) -> list[dict]:
-    """只声明这个档案拥有的工具：只读档案根本看不到 propose_plan。"""
+PLAN_SPEC["board_propose"] = BOARD_SPEC
+
+
+def tool_specs(profile, has_board: bool = True) -> list[dict]:
+    """只声明这个档案拥有的工具：只读档案根本看不到 propose_plan。
+    白板工具只在打开白板时注入（has_board=False 时 board_read / board_propose 整段不发，
+    不常驻占提示词预算）；默认 True 保持既有调用方与测试拿到全量声明。"""
     specs: list[dict] = []
     for tool_id in profile.tools:
+        if not has_board and tool_id in BOARD_TOOLS:
+            continue
         spec = READ_SPECS.get(tool_id) or PLAN_SPEC.get(tool_id)
         if spec is None:
             logger.warning("工具 %s 没有声明，已跳过", tool_id)

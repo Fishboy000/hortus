@@ -121,7 +121,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/core/wander.py` | `Entry` / `verify_entries` / `collect_candidates` / `pick_candidate` | 170 | ✅ |
 | `app/core/app_grid.py` | `cell_of` / `upgrade` / `normalize` / `_free` / `COLS` / `Y_MAX` | 125 | ✅ |
 | `app/core/quicknote.py` | `DEFAULT_TEMPLATES` / `render_template` / `derive_title` / `tidy` | 133 | ✅ |
-| `app/core/agent.py` | `AgentProfile` / `GARDENER` / `plan_guard` / `profile_of` / `tool_allowed` / `validate_profiles` / `system_prompt` | 298 | ✅ |
+| `app/core/agent.py` | `AgentProfile` / `GARDENER` / `plan_guard` / `profile_of` / `tool_allowed` / `validate_profiles` / `system_prompt` | 301 | ✅ |
 | `app/core/agent_scope.py` | `AGENT_DEFAULTS` / `AGENT_MAX_SCOPES` / `normalize_policy` / `expand` | 123 | ✅ |
 | `app/core/ingest_models.py` | `NoteSpec` / `TreeQuery` / `IngestGuards` | 40 | ✅ |
 | `app/core/ingest_read.py` | `IngestReadMixin` / `tree` / `_scoped_tree` / `note_get` / `attachments_of` / `trash_list` / `_scope_root_view` / `_scope_item` / `_annotate` / `readable_roots` | 206 | ✅ |
@@ -129,9 +129,11 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/core/pet_self_acts.py` | `SELF_ACTIONS` / `SELF_NOTE` | 31 | ✅ |
 | `app/core/pet_persona.py` | `PERSONA` / `ACTIONS` / `build_messages` / `parse_reply` / `normalize_act` / `self_hint` | 398 | ✅ |
 | `app/core/dsml.py` | `MARK` / `BAR_ALIAS` / `UNPARSED` / `EMPTY` / `has_markup` / `clean` / `parse` / `landing` / `_from_content` / `_value` | 92 | ✅ |
-| `app/core/ai_tools.py` | `READ_SPECS` / `PLAN_SPEC` / `tool_specs` / `parse_args` / `clip` | 463 | ✅ |
-| `app/core/board_tools.py` | `sanitize` / `brief` / `run` | 284 | ✅ |
-| `app/core/tool_guides.py` | `TOOL_USAGE` | 44 | ✅ |
+| `app/core/ai_tools.py` | `READ_SPECS` / `PLAN_SPEC` / `tool_specs` / `parse_args` / `clip` | 472 | ✅ |
+| `app/core/board_tools.py` | `sanitize` / `brief` / `run` | 311 | ✅ |
+| `app/core/board_edit.py` | `SPEC` / `build_proposal` | 317 | ✅ |
+| `app/core/board_ops.py` | `add_card` / `update_card` / `delete_card` / `add_edge` / `update_edge` / `delete_edge` / `classify` / `limit_error` | 375 | ✅ |
+| `app/core/tool_guides.py` | `TOOL_USAGE` | 56 | ✅ |
 | `app/core/plan_text.py` | `text` / `pos_int` / `clean_name` / `clean_body` | 38 | ✅ |
 | `app/core/gardener_plan_edit.py` | `KIND_RENAME_NODE` / `KIND_RENAME_ATT` / `KIND_APPEND` / `shape` / `undo_step` / `_backlink_conflict` | 141 | ✅ |
 | `app/core/gardener_backlinks.py` | `prepare` / `rewrite` / `apply` / `undo` / `_write` / `_spans` / `_expected` / `_rebase` / `_guard_limits` | 160 | ✅ |
@@ -151,8 +153,8 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/core/gardener_read.py` | `in_scope` / `walk_tree` / `count_rows` / `ref_preview` / `paginate` / `note_window` / `MAX_NOTE_READ` / `MAX_LIST` / `MAX_ORPHAN` / `MAX_FIND` | 200 | ✅ |
 | `app/core/gardener_plan.py` | `sanitize_ops` / `signature` / `decide_undo` / `plan_view` / `_undo_move_node` / `_undo_tag` | 337 | ✅ |
 | `app/core/gardener_plan_brief.py` | `plan_brief` / `_op_brief` | 40 | ✅ |
-| `app/core/plan_receipt.py` | `plan_brief` / `recent_brief` / `pick_recent` / `_brief_rows` / `_status_bits` / `_undo_bits` | 82 | ✅ |
-| `app/core/plan_rejects.py` | `reasons` / `brief` / `groups` / `plan_note` | 108 | ✅ |
+| `app/core/plan_receipt.py` | `plan_brief` / `recent_brief` / `pick_recent` / `_brief_rows` / `_status_bits` / `_undo_bits` | 100 | ✅ |
+| `app/core/plan_rejects.py` | `reasons` / `brief` / `groups` / `plan_note` | 117 | ✅ |
 | `app/core/ai_session_manager.py` | `SessionManager` / `SESSION_GAP` / `pick` / `list_sessions` / `rename` / `archive` / `restore` / `delete` / `context_rows` / `new_session` / `history` / `clear_history` / `legacy_session` | 279 | ✅ |
 | `app/core/ai_state.py` | `state_block` / `context_messages` / `plan_change` / `_plan_lines` / `_fold_lines` | 95 | ✅ |
 | `app/core/ai_recall.py` | `recall` / `_hits` / `_row` / `_note` / `_bound` | 70 | ✅ |
@@ -167,7 +169,10 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/core/startpage_state.py` | `sync_background_state` / `set_current` / `next_rotation_index` / `forget_missing` / `forget_missing_backgrounds` / `import_patch` | 211 | ✅ |
 | `app/core/sync_merge.py` | `merge` / `_collision_kind` / `_plan_remaps` / `_pick_node` / `_pick_content` / `_repair_tree` / `_stats` | 325 | ✅ |
 | `app/core/sync_http.py` | `SYNC_PATH` / `DEFAULT_PORT` / `REV_HEADER` / `BASE_REV_HEADER` / `parse_address` / `local_ips` / `SyncHTTPServer` / `start_http_server` / `stop_http_server` / `http_request` | 283 | ✅ |
-| `app/core/sync_safety.py` | `validate_snapshot` / `snapshot_fingerprint` / `safety_block` | 103 | ✅ |
+| `app/core/sync_safety.py` | `validate_snapshot` / `snapshot_fingerprint` / `safety_block` / `push_block` | 114 | ✅ |
+| `app/core/sync_crypto.py` | `new_salt` / `new_key` / `derive_kek` / `make_meta` / `parse_meta` / `unwrap_key` / `seal` / `open_sealed` / `sha256_hex` | 231 | ✅ |
+| `app/core/sync_cloud.py` | `valid_device_id` / `meta_id_of` / `devices_dir` / `device_dir` / `snapshot_path` / `snapshot_filename` / `parse_snapshot_name` / `device_ids_from_listing` / `latest_snapshot` / `should_skip_replay` / `obsolete_snapshots` / `snapshot_aad` / `normalize_delay_minutes` / `delay_or_default` / `epoch_state` / `encode_snapshot` / `decode_snapshot` | 168 | ✅ |
+| `app/core/sync_webdav.py` | `normalize_base_url` / `DavEntry` / `WebDAVClient` | 221 | ✅ |
 | `app/core/undo.py` | `UndoStack` / `MAX_STEPS` | 80 | ✅ |
 
 ### data · 持久层
@@ -238,17 +243,20 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/services/attachment_service.py` | `AttachmentService` / `audit` / `_locate_dirs` | 388 | ✅ |
 | `app/services/attachment_maintenance.py` | `AttachmentMaintenance` / `rebuild` / `apply` / `_relink_cards` | 201 | ✅ |
 | `app/services/attachment_dir_sync.py` | `AttachmentDirSync` / `sync` / `_rewrite_canvases` / `archive` / `restore` | 184 | ✅ |
-| `app/services/attachment_ops.py` | `AttachmentOps` / `open` / `open_path` / `reveal` / `move` / `delete` / `canvas_read` / `canvas_write` / `canvas_create` / `import_file` / `import_upload` / `rename` | 392 | ✅ |
+| `app/services/attachment_ops.py` | `AttachmentOps` / `open` / `open_path` / `reveal` / `move` / `delete` / `canvas_read` / `canvas_write` / `canvas_create` / `import_file` / `import_upload` / `rename` | 395 | ✅ |
 | `app/services/attachment_refs.py` | `AttachmentRefs` / `add` / `add_many` / `remove` / `remove_many` / `locations_of` | 210 | ✅ |
 | `app/services/attachment_trash.py` | `AttachmentTrash` / `list_entries` / `restore` / `purge` / `empty` | 309 | ✅ |
 | `app/services/reference_service.py` | `ReferenceService` / `add_reference` / `remove_reference` | 300 | ✅ |
-| `app/services/settings_service.py` | `SettingsService` | 338 | ✅ |
+| `app/services/settings_service.py` | `SettingsService` | 347 | ✅ |
 | `app/services/ui_state_service.py` | `UiStateService` | 31 | ✅ |
 | `app/data/backup_fold_task.py` | `BackupFold` / `start` / `run` | 100 | ✅ |
 | `app/services/backup_service.py` | `BackupService` / `create` / `delete` / `fold` / `restore` / `import_live` / `_create_core` / `_core_rows` / `_restore_core` | 339 | ✅ |
 | `app/services/sync_service.py` | `SyncService` / `status` / `enable` / `new_code` / `local_snapshot` / `export_snapshot` / `apply_snapshot` / `pull` / `auto_pull` / `receive_snapshot` / `record_peer` / `shutdown` | 400 | ✅ |
+| `app/services/cloud_sync.py` | `CloudSyncService` / `status` / `pending` / `set_delay` / `configure` / `sync` / `auto_sync` / `pull_if_changed` / `flush_on_exit` | 383 | ✅ |
+| `app/core/cloud_sync_support.py` | `device_name` / `configured` / `make_client` / `verify_remote` / `remote_has_changes` / `run_exit_sync` | 82 | ✅ |
 | `app/data/backup_inventory.py` | `BackupInventoryMixin` / `stats` / `records` / `snapshots` / `restore_snapshot` / `_apply_snapshot` / `_backups` / `_snapshot_stamps` | 151 | ✅ |
 | `app/data/sync_store.py` | `SyncSnapshotStore` / `local_snapshot` / `safety_backup` / `apply` / `_rollback` | 249 | ✅ |
+| `app/data/credential_vault.py` | `hydrate_state_secrets` / `protect_state_secrets` / `protect_text` / `unprotect_text` | 145 | ✅ |
 | `app/services/data_version.py` | `snapshot_daily` / `_commit_core` / `last_commit_day` | 122 | ✅ |
 | `app/services/auth_service.py` | `AuthService` / `check` / `background` / `status` / `change_password` / `set_background` / `set_disabled` | 238 | ✅ |
 | `app/services/encryption_service.py` | `EncryptionService` / `setup` / `unlock` / `lock` / `change_password` / `encrypt_node` / `decrypt_node` | 297 | ✅ |
@@ -260,7 +268,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/services/gardener_runner.py` | `GardenerRunner` / `execute` / `undo` / `_apply` / `_revert` / `_refresh_base` | 343 | ✅ |
 | `app/services/ingest_service.py` | `IngestService` / `ping` / `tree` / `note_get` / `attachments_of` / `trash_list` / `upsert` / `import_attachment` / `delete_node` / `delete_attachment` / `NoteSpec` / `TreeQuery` | 273 | ✅ |
 | `app/services/agent_scope.py` | `AgentScope` / `policy` / `allowed` / `describe` / `writable` / `require_read` / `require_write` / `require_parent` / `require_overwrite` / `require_delete` / `require_attachment_delete` | 147 | ✅ |
-| `app/services/ai_service.py` | `AIService` / `start` / `job` / `new_session` / `history` / `_think` / `_propose` | 400 | ✅ |
+| `app/services/ai_service.py` | `AIService` / `start` / `job` / `new_session` / `history` / `_think` / `_propose` | 391 | ✅ |
 | `app/services/ai_balance.py` | `AiBalance` / `get` / `BALANCE_TTL_SEC` | 43 | ✅ |
 | `app/services/pet_chat_service.py` | `PetChatService` / `start` / `job` / `_run` / `_push` / `_history_for` | 305 | ✅ |
 | `app/services/ai_compact.py` | `AiCompactService` / `context` / `after_turn` / `maybe_compact` / `maybe_title` / `_ask` / `_completion` | 105 | ✅ |
@@ -292,7 +300,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 
 | 文件路径 | 主角符号 | 行数 | 状态 |
 |---|---|---|---|
-| `app/api/bridge.py` | `Api` / `build_api` / `attach_window` / `attach_hub` / `invoke` / `invoke_agent` / `AGENT_CALLS` | 383 | ✅ |
+| `app/api/bridge.py` | `Api` / `build_api` / `attach_window` / `attach_hub` / `invoke` / `invoke_agent` / `AGENT_CALLS` | 387 | ✅ |
 | `app/api/calls/ai.py` | `AiCalls` | 59 | ✅ |
 | `app/api/calls/pet_chat.py` | `PetChatCalls` | 14 | ✅ |
 | `app/api/calls/content.py` | `ContentCalls` | 103 | ✅ |
@@ -326,10 +334,10 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/api/calls/music.py` | `MusicCalls` | 107 | ✅ |
 | `app/api/calls/agent.py` | `AgentCalls` | 114 | ✅ |
 | `app/api/calls/move_undo.py` | `MoveUndoCalls` | 17 | ✅ |
-| `app/api/calls/sync.py` | `SyncCalls` / `sync_status` / `sync_enable` / `sync_new_code` / `sync_pull` / `sync_auto` | 20 | ✅ |
+| `app/api/calls/sync.py` | `SyncCalls` / `sync_status` / `sync_enable` / `sync_new_code` / `sync_pull` / `sync_auto` / `cloud_status` / `cloud_configure` / `cloud_set_delay` / `cloud_sync` / `cloud_auto` / `cloud_check` | 39 | ✅ |
 | `app/api/handlers/move_undo.py` | `MoveUndoApi` | 22 | ✅ |
-| `app/api/handlers/sync.py` | `SyncApi` / `status` / `enable` / `new_code` / `pull` / `auto` | 31 | ✅ |
-| `app/api/handlers/attachment_batch.py` | `parse_items` / `move_one` / `move_many` / `rehang_one` | 85 | ✅ |
+| `app/api/handlers/sync.py` | `SyncApi` / `status` / `enable` / `new_code` / `pull` / `auto` / `cloud_status` / `cloud_configure` / `cloud_set_delay` / `cloud_sync` / `cloud_auto` / `cloud_check` | 64 | ✅ |
+| `app/api/handlers/attachment_batch.py` | `parse_items` / `move_one` / `move_many` / `rehang_one` | 89 | ✅ |
 | `app/api/handlers/ingest.py` | `IngestApi` / `ping` / `tree` / `note_get` / `attachments_of` / `trash_list` / `upsert` / `attachment_import` / `delete` / `detach` | 73 | ✅ |
 
 ### platform · 平台层
@@ -344,13 +352,13 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/platform/http_static.py` | `prepare_static` / `etag_of` | 79 | ✅ |
 | `app/platform/http_guard.py` | `local_host` / `local_origin` / `cross_site` / `content_security_policy` | 67 | ✅ |
 | `app/platform/http_ports.py` | `bind_safe` / `UNSAFE_PORTS` | 46 | ✅ |
-| `app/platform/folder_picker.py` | `pick_directory` / `_pick_windows` / `_initial_callback` | 126 | ✅ |
+| `app/platform/folder_picker.py` | `pick_directory` / `_pick_windows` / `_initial_callback` | 133 | ✅ |
 | `app/platform/http_upload.py` | `receive_upload` | 108 | ✅ |
 | `app/platform/http_wallpaper.py` | `serve_wallpaper` / `receive_wallpaper_upload` / `serve_wallpaper_progress` / `WALLPAPER_PREFIX` / `WALLPAPER_PROGRESS_PATH` | 178 | ✅ |
 | `app/platform/http_login_wallpaper.py` | `receive_login_wallpaper_upload` / `UPLOAD_LOGIN_WALLPAPER_PATH` | 67 | ✅ |
 | `app/platform/http_icons.py` | `serve_icon` / `ICON_PREFIX` | 35 | ✅ |
 | `app/platform/http_files.py` | `serve_attachment` / `send_file` / `_fail` / `make_thumb` / `prune_thumbs` | 304 | ✅ |
-| `app/platform/http_preview.py` | `serve_preview` / `PREVIEW_PATH` / `_read_text` / `_local_only` / `_send_html` | 192 | ✅ |
+| `app/platform/http_preview.py` | `serve_preview` / `PREVIEW_PATH` / `_read_text` / `_local_only` / `_send_html` | 216 | ✅ |
 | `app/platform/window.py` | `enable_dpi_awareness` / `create_window` / `minimize_window` | 259 | ✅ |
 | `app/platform/http_covers.py` | `serve_cover` / `receive_cover` / `cover_for` / `save_cover` | 206 | ✅ |
 | `app/platform/win_control.py` | `WinControl` | 233 | ✅ |
@@ -361,15 +369,15 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/platform/hang_watch.py` | `HangWatch` / `WATCH_MS` / `DUMP_GAP_MS` | 66 | ✅ |
 | `app/platform/native_corner.py` | `NativeCornerMixin` / `CORNER_DEBOUNCE_MS` | 101 | ✅ |
 | `app/platform/reveal.py` | `reveal` | 105 | ✅ |
-| `app/platform/browser_tabs.py` | `BrowserTabs` / `Tab` / `destroy_web` / `forget_web` / `MAX_TABS` | 398 | ✅ |
-| `app/platform/browser_nav.py` | `BrowserNavMixin` / `NAV_DELAY_MS` | 60 | ✅ |
+| `app/platform/browser_tabs.py` | `BrowserTabs` / `Tab` / `destroy_web` / `forget_web` / `MAX_TABS` / `loaded` / `reportRetry` | 399 | ✅ |
+| `app/platform/browser_nav.py` | `BrowserNavMixin` / `NAV_DELAY_MS` / `nav` / `retry` | 98 | ✅ |
 | `app/platform/browser_order.py` | `move_to` / `BrowserOrderMixin` / `reorder` / `command` / `_click` | 56 | ✅ |
 | `app/platform/browser_layout.py` | `BrowserLayoutMixin` / `place` / `set_overlay` / `set_dock` / `refresh` / `schedule_refresh` / `cancel_refresh` | 251 | ✅ |
 | `app/platform/browser_report.py` | `REPORT_JS` / `forward_key` | 230 | ✅ |
-| `app/platform/browser_loading.py` | `Loading` / `LOAD_GUARD_MS` | 274 | ✅ |
+| `app/platform/browser_loading.py` | `Loading` / `LOAD_GUARD_MS` / `shell` / `fail` | 312 | ✅ |
 | `app/platform/webview_power.py` | `get_level` / `set_level` / `TabSleepMixin` / `SLEEP_MS` | 193 | ✅ |
-| `app/platform/translators.py` | `ensure_translate_js` / `install_on_tab` / `perform_request` / `translate_tab` | 252 | ✅ |
-| `app/platform/translator_boot.py` | `make_inject_script` / `_CONTROLLER_JS` | 276 | ✅ |
+| `app/platform/translators.py` | `ensure_translate_js` / `install_on_tab` / `perform_request` / `translate_tab` | 365 | ✅ |
+| `app/platform/translator_boot.py` | `make_inject_script` / `_CONTROLLER_JS` | 343 | ✅ |
 | `app/platform/translator_hub.py` | `TranslatorHub` | 241 | ✅ |
 | `app/platform/page_skin.py` | `install` / `apply` / `apply_plugin` | 105 | ✅ |
 | `app/platform/ndm_extension.py` | `find_extension` / `prepare` / `patch_background` / `patch_content` / `install` | 341 | ✅ |
@@ -383,8 +391,9 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `app/platform/webview_surface.py` | `create` / `paint` / `loading_hex` / `ensure_env` | 168 | ✅ |
 | `app/platform/tk_window.py` | `TkWindow` / `show_in_taskbar` | 297 | ✅ |
 | `app/platform/win_shape.py` | `apply_round` / `clear` / `window_size` / `_outline` | 150 | ✅ |
-| `app/platform/browser_url.py` | `normalize_url` / `start_url` / `display_url` / `overlay_rect` / `tab_label` / `popup_url` / `local_page` / `openable` | 218 | ✅ |
-| `app/platform/instance.py` | `find_running` / `find_stuck` / `claim_instance` / `wake_window` | 197 | ✅ |
+| `app/platform/browser_url.py` | `normalize_url` / `start_url` / `display_url` / `overlay_rect` / `tab_label` / `popup_url` / `local_page` / `openable` / `error_page_url` / `is_error_page` | 252 | ✅ |
+| `app/platform/instance.py` | `find_running` / `find_stuck` / `claim_instance` / `release_instance` / `wake_window` | 178 | ✅ |
+| `app/platform/instance_wake.py` | `wake_window` / `_own_windows` / `_pick_window` / `_bring_front` | 113 | ✅ |
 | `app/platform/instance_lock.py` | `acquire_lock` / `release_lock` / `_lock_name` | 84 | ✅ |
 | `app/platform/instance_gate.py` | `guard` / `Hooks` / `BUSY_ALERT` | 74 | ✅ |
 | `app/platform/http_music.py` | `serve_music` / `MUSIC_PREFIX` | 87 | ✅ |
@@ -395,9 +404,9 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | 文件路径 | 主角符号 | 行数 | 状态 |
 |---|---|---|---|
 | `main.py` | `main` / `guard_instance` / `_shell_mode` / `open_app_window` | 390 | ✅ |
-| `app/bootstrap.py` | `build` / `_node_fields` / `_side_fields` / `_build_ai` | 398 | ✅ |
+| `app/bootstrap.py` | `build` / `_node_fields` / `_side_fields` / `_build_ai` | 400 | ✅ |
 | `app/config.py` | `CONFIG` / `data_path` | 306 | ✅ |
-| `app/mobile_entry.py` | `start` / `stop` / `selftest` / `main` | 193 | ✅ |
+| `app/mobile_entry.py` | `start` / `stop` / `selftest` / `main` | 197 | ✅ |
 | `app/errors.py` | `AppError` | 87 | ✅ |
 | `app/events.py` | `emit` / `subscribe` | 47 | ✅ |
 | `app/logging_setup.py` | `setup_logging` | 71 | ✅ |
@@ -414,32 +423,33 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 
 | 文件路径 | 主角符号 | 行数 | 状态 |
 |---|---|---|---|
-| `web/index.html` | （页面骨架） | 754 | ✅ |
-| `web/css/tokens.css` | （CSS 变量） | 173 | ✅ |
+| `web/index.html` | （页面骨架） | 778 | ✅ |
+| `web/css/tokens.css` | （CSS 变量） | 209 | ✅ |
+| `web/css/theme-packs.css` | （主题包色板） | 150 | ✅ |
 | `web/css/base.css` | （重置样式） | 153 | ✅ |
-| `web/css/pet.css` | （桌宠样式） | 285 | ✅ |
+| `web/css/pet.css` | （桌宠样式） | 280 | ✅ |
 | `web/css/pet-menu.css` | （花朵菜单样式） | 214 | ✅ |
 | `web/css/pet-manage.css` | （管理面板样式） | 140 | ✅ |
 | `web/css/pet-quick.css` | （快速跳转弹层样式） | 107 | ✅ |
 | `web/css/login.css` | （登录门禁样式） | 378 | ✅ |
-| `web/css/layout.css` | （布局样式） | 138 | ✅ |
+| `web/css/layout.css` | （布局样式） | 141 | ✅ |
 | `web/css/brandflower.css` | （品牌花） | 226 | ✅ |
-| `web/css/press.css` | （按压回弹） | 162 | ✅ |
+| `web/css/press.css` | （按压回弹） | 169 | ✅ |
 | `web/css/microfx.css` | （微交互） | 101 | ✅ |
 | `web/css/icons.css` | （图标样式） | 45 | ✅ |
 | `web/css/crumbs.css` | （面包屑样式） | 185 | ✅ |
-| `web/css/sidebar.css` | （侧栏样式） | 365 | ✅ |
+| `web/css/sidebar.css` | （侧栏样式） | 375 | ✅ |
 | `web/css/treedrag.css` | （拖拽视觉） | 189 | ✅ |
 | `web/css/caret.css` | （展开箭头） | 112 | ✅ |
 | `web/css/sideviews.css` | （左栏视图） | 149 | ✅ |
 | `web/css/sidebar-foot.css` | （侧栏底部） | 73 | ✅ |
-| `web/css/content.css` | （主区样式） | 275 | ✅ |
-| `web/css/welcome.css` | （欢迎页样式） | 266 | ✅ |
+| `web/css/content.css` | （主区样式） | 278 | ✅ |
+| `web/css/welcome.css` | （欢迎页样式） | 290 | ✅ |
 | `web/css/welcome-compact.css` | （欢迎页矮窗适配） | 64 | ✅ |
 | `web/css/welcome-light.css` | （欢迎页光影背景样式） | 162 | ✅ |
 | `web/css/elastic-slider.css` | （弹性滑块样式） | 216 | ✅ |
 | `web/css/music-card.css` | （首页音乐卡样式） | 272 | ✅ |
-| `web/css/music-card-theme.css` | （音乐卡主题色板） | 103 | ✅ |
+| `web/css/music-card-theme.css` | （音乐卡主题色板） | 105 | ✅ |
 | `web/css/music-card-menu.css` | （音乐卡右键菜单样式） | 123 | ✅ |
 | `web/css/music-switch.css` | （歌单面板与模式按钮样式） | 343 | ✅ |
 | `web/css/encryption.css` | （加密样式） | 129 | ✅ |
@@ -449,7 +459,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/css/gardener-scope.css` | （园丁范围样式） | 172 | ✅ |
 | `web/css/gardener-chat.css` | （园丁对话样式） | 297 | ✅ |
 | `web/css/gardener-think.css` | （思考行样式） | 217 | ✅ |
-| `web/css/gardener-plan.css` | （园丁计划卡样式） | 306 | ✅ |
+| `web/css/gardener-plan.css` | （园丁计划卡样式） | 375 | ✅ |
 | `web/css/gardener-pending.css` | （待执行计划清单样式） | 104 | ✅ |
 | `web/css/gardener-result.css` | （园丁结果卡样式） | 118 | ✅ |
 | `web/css/gardener-input.css` | （园丁输入样式） | 335 | ✅ |
@@ -457,24 +467,24 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/css/gardener-history.css` | （园丁历史样式） | 172 | ✅ |
 | `web/css/gardener-config.css` | （园丁设置样式） | 119 | ✅ |
 | `web/css/folder-view.css` | （正文概览） | 277 | ✅ |
-| `web/css/attachments.css` | （附件左栏） | 377 | ✅ |
-| `web/css/whiteboard.css` | （白板视图） | 186 | ✅ |
+| `web/css/attachments.css` | （附件左栏） | 379 | ✅ |
+| `web/css/whiteboard.css` | （白板视图） | 216 | ✅ |
 | `web/css/attgrid.css` | （附件网格） | 65 | ✅ |
 | `web/css/attfilter.css` | （附件筛选条） | 81 | ✅ |
 | `web/css/filedrop.css` | （系统文件拖入） | 49 | ✅ |
 | `web/css/attachinline.css` | （树内附件 / 引用组） | 168 | ✅ |
-| `web/css/lightbox.css` | （图片查看器） | 107 | ✅ |
-| `web/css/attachaudit.css` | （对账面板） | 312 | ✅ |
-| `web/css/markdown.css` | （正文排版） | 253 | ✅ |
+| `web/css/lightbox.css` | （图片查看器） | 123 | ✅ |
+| `web/css/attachaudit.css` | （对账面板） | 325 | ✅ |
+| `web/css/markdown.css` | （正文排版） | 271 | ✅ |
 | `web/css/preview.css` | （Markdown 预览页） | 114 | ✅ |
-| `web/css/panels.css` | （浮层样式） | 302 | ✅ |
+| `web/css/panels.css` | （浮层样式） | 343 | ✅ |
 | `web/css/rightpanel.css` | （右栏样式） | 356 | ✅ |
 | `web/css/settings.css` | （设置面板） | 316 | ✅ |
 | `web/css/settings-login.css` | （登录设置分页） | 56 | ✅ |
 | `web/css/settings-security.css` | （安全设置分页） | 89 | ✅ |
 | `web/css/settings-widgets.css` | （面板小部件） | 265 | ✅ |
 | `web/css/settings-data.css` | （数据与备份页） | 389 | ✅ |
-| `web/css/settings-sync.css` | （手机 ↔ 电脑互联同步面板：状态 / 二维码 / 扫码按钮 / 手输折叠） | 89 | ✅ |
+| `web/css/settings-sync.css` | （手机 ↔ 电脑互联同步面板：状态 / 二维码 / 扫码按钮 / 手输折叠） | 117 | ✅ |
 | `web/css/settings-pet.css` | （桌宠分页） | 300 | ✅ |
 | `web/css/settings-petal.css` | （花瓣盘） | 300 | ✅ |
 | `web/css/settings-petal-pile.css` | （花瓣堆） | 166 | ✅ |
@@ -486,35 +496,35 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/css/trashtabs.css` | （回收站顶部切换） | 44 | ✅ |
 | `web/css/titlebar.css` | （窗口外壳样式） | 108 | ✅ |
 | `web/css/ctxmenu.css` | （右键菜单） | 128 | ✅ |
-| `web/css/ctxmenu-dialogs.css` | （右键弹层） | 323 | ✅ |
+| `web/css/ctxmenu-dialogs.css` | （右键弹层） | 367 | ✅ |
 | `web/css/tooltip.css` | （悬停提示浮层） | 62 | ✅ |
 | `web/css/quicknote.css` | （快捷记录面板） | 256 | ✅ |
 | `web/css/quicknote-manage.css` | （快捷记录设置页） | 155 | ✅ |
 | `web/css/tagmanage.css` | （标签管理弹层） | 199 | ✅ |
-| `web/css/theme-panel.css` | （主题管理弹层） | 75 | ✅ |
+| `web/css/theme-panel.css` | （主题管理弹层） | 204 | ✅ |
 | `web/css/feature-settings.css` | （功能区独立设置小窗） | 18 | ✅ |
 | `web/css/feature-agent-access.css` | （外部接入管理器） | 333 | ✅ |
 | `web/css/toolbox.css` | （拓展工具面板） | 80 | ✅ |
 | `web/css/mobile.css` | （手机端外壳样式） | 399 | ✅ |
-| `web/css/mobile-panels.css` | （手机端其余面板窄屏适配：历史版本 / 设置按钮 / 快捷记录 / 白板与图谱降载 / 同步表单，全部挂 `html[data-host="mobile"]`） | 364 | ✅ |
-| `web/css/graph.css` | （图谱样式） | 362 | ✅ |
+| `web/css/mobile-panels.css` | （手机端其余面板窄屏适配：历史版本 / 设置按钮 / 快捷记录 / 白板与图谱降载 / 同步表单，全部挂 `html[data-host="mobile"]`） | 366 | ✅ |
+| `web/css/graph.css` | （图谱样式） | 379 | ✅ |
 | `web/css/graph-edge.css` | （图谱连线样式） | 109 | ✅ |
-| `web/js/app.js` | `bootstrap` / `reloadLibrary` / `refreshAfterSync` / `reloadEncryptionView` | 182 | ✅ |
-| `web/js/app-shell.js` | `G.shell` / `cacheDom` / `applyTheme` / `applyAccent` / `loadSettings` / `setFontSize` / `setRecentLimit` / `setMode` | 161 | ✅ |
-| `web/js/app-data.js` | `reloadTree` / `refreshAttachmentCounts` / `loadTags` / `loadAll` / `scheduleStatsRefresh` | 156 | ✅ |
+| `web/js/app.js` | `bootstrap` / `reloadLibrary` / `refreshAfterSync` / `reloadEncryptionView` | 200 | ✅ |
+| `web/js/app-shell.js` | `G.shell` / `cacheDom` / `applyTheme` / `applyAccent` / `loadSettings` / `setFontSize` / `setRecentLimit` / `setMode` | 164 | ✅ |
+| `web/js/app-data.js` | `reloadTree` / `refreshAttachmentCounts` / `loadTags` / `loadAll` / `scheduleStatsRefresh` | 157 | ✅ |
 | `web/js/app-tags.js` | `toggleTagPanel` / `applyTags` / `handleTagsChanged` / `openTagManager` | 116 | ✅ |
-| `web/js/app-side.js` | `renderTree` / `applyFilter` / `setSideView` / `enterRecent` / `refreshSide` / `refreshStar` / `starCurrentNode` | 200 | ✅ |
+| `web/js/app-side.js` | `renderTree` / `applyFilter` / `setSideView` / `enterRecent` / `refreshSide` / `refreshStar` / `starCurrentNode` | 201 | ✅ |
 | `web/js/app-rail.js` | `setRailCollapsed` / `settleRail` / `toggleRail` / `isRailCollapsed` / `renderRail` / `toggleMoreMenu` / `featureActions` | 146 | ✅ |
 | `web/js/app-node.js` | `createNode` / `deleteSelected` / `beginTitleEdit` / `commitTitle` | 109 | ✅ |
 | `web/js/app-keys.js` | `bindKeys` / `onGlobalKey` / `onHostKey` / `pickRow` / `overlayOpen` / `goUp` | 391 | ✅ |
 | `web/js/app-tab.js` | `switchTab` / `syncGraphView` / `openGraphFromNote` / `setBackGraphVisible` / `cycleTab` | 79 | ✅ |
-| `web/js/app-nav.js` | `jumpNote` / `backNote` / `jumpToNode` / `revealInTree` / `enterNode` / `openAttachments` | 168 | ✅ |
-| `web/js/nav-history.js` | `aim` / `arrived` / `restored` / `top` / `sourceFor` | 99 | ✅ |
+| `web/js/app-nav.js` | `jumpNote` / `backNote` / `jumpToNode` / `revealInTree` / `enterNode` / `openAttachments` | 205 | ✅ |
+| `web/js/nav-history.js` | `aim` / `arrived` / `restored` / `top` / `sourceFor` | 147 | ✅ |
 | `web/js/app-toc.js` | `scrollToHeading` / `settleAfterImages` | 51 | ✅ |
 | `web/js/app-bind.js` | `bindActions` / `bindTopbar` / `bindGlobalSearch` / `bindAttachmentEvents` / `bindAgentEvents` | 200 | ✅ |
-| `web/js/app-wire.js` | `createEditor` / `createView` / `initCtx` / `bindChrome` / `initPanels` | 122 | ✅ |
+| `web/js/app-wire.js` | `createEditor` / `createView` / `initCtx` / `bindChrome` / `initPanels` | 123 | ✅ |
 | `web/js/bridge.js` | `call` / `caps` | 249 | ✅ |
-| `web/js/api.js` | `call` / `api` | 326 | ✅ |
+| `web/js/api.js` | `call` / `api` | 356 | ✅ |
 | `web/js/components/gardener.js` | `open` / `close` / `bootLog` / `syncScopeOnNavigate` / `currentNode` | 274 | ✅ |
 | `web/js/components/gardener-agents.js` | `meta` / `activeMeta` / `state` / `refreshIdentity` / `tabHtml` / `render` / `syncCatalog` / `switchTo` / `load` / `iconHtml` / `avatar` | 178 | ✅ |
 | `web/js/components/gardener-sessions.js` | `barHtml` / `tabHtml` / `render` / `wire` / `pull` / `load` / `loadHistory` / `refresh` / `switchTo` / `create` / `cleanup` / `openPanel` / `tabOpts` | 214 | ✅ |
@@ -526,8 +536,9 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/gardener-listbox.js` | `enhance` / `wrap` / `measure` / `apply` | 98 | ✅ |
 | `web/js/components/gardener-think.js` | `mount` / `setSteps` / `settle` | 153 | ✅ |
 | `web/js/components/gardener-chat.js` | `renderHistory` / `introCard` / `messageNode` / `send` / `showPendingPlan` | 315 | ✅ |
-| `web/js/components/gardener-job.js` | `setBusy` / `renderSteps` / `pollJob` / `finishJob` | 111 | ✅ |
+| `web/js/components/gardener-job.js` | `setBusy` / `renderSteps` / `pollJob` / `finishJob` | 113 | ✅ |
 | `web/js/components/gardener-plan.js` | `planBlock` / `editableCard` / `execPlan` / `afterDataChange` / `refreshOpenNote` | 265 | ✅ |
+| `web/js/components/gardener-board-proposal.js` | `mount` | 251 | ✅ |
 | `web/js/components/gardener-plan-parts.js` | `planMeta` / `badgeText` / `opRow` / `rejectsBlock` / `planCardHtml` | 260 | ✅ |
 | `web/js/components/gardener-plan-result.js` | `readonlyCard` / `resultCard` / `wireUndo` / `explainUndo` | 195 | ✅ |
 | `web/js/components/gardener-pending.js` | `entry` / `draw` / `drop` / `sync` / `arm` / `reveal` | 181 | ✅ |
@@ -539,7 +550,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/lifecycle.js` | `start` / `mark` | 30 | ✅ |
 | `web/js/clientlog.js` | `report` | 66 | ✅ |
 | `web/js/bootcheck.js` | `REQUIRED` | 52 | ✅ |
-| `web/js/boot-theme.js` | （IIFE） | 43 | ✅ |
+| `web/js/boot-theme.js` | （IIFE） | 55 | ✅ |
 | `web/js/mobile.js` | `isMobile` / `settingsAllowed` / `featureAllowed` / `init` / `closeDrawer` / `handleBack` / `syncChrome` / `cancelDrag` | 364 | ✅ |
 | `web/js/mobile-tree.js` | （手机端树状栏触控：单击有子节点进入并保持抽屉 / 叶子打开正文并收起 / 长按选中高亮弹节点右键菜单并调 `G.treedrag.arm` 待命（不松手继续移动转拖拽）/ 吃掉双击与尾随 click；桌面不生效） | 179 | ✅ |
 | `web/js/components/mobile-rpanel.js` | `init` / `isOpen` / `open` / `close` / `toggle` / `cancelDrag`（手机右侧反链抽屉：右缘 24px 跟手滑出、右划收起、遮罩/箭头/条目关闭、多指与浮层让路） | 200 | ✅ |
@@ -548,7 +559,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/ui.js` | `esc` / `fmt` / `el` / `clear` / `debounce` / `on` / `ICONS` / `focusAdjacentRow` / `failCard` / `bodyChars` / `busyScope` / `overlayHold` / `dockHold` | 161 | ✅ |
 | `web/js/textstat.js` | `count` / `words` / `flatten` | 131 | ✅ |
 | `web/js/components/feedback-toast.js` | `toast` / `actionToast` | 127 | ✅ |
-| `web/js/lightbox.js` | `open` / `close` / `isOpen` | 162 | ✅ |
+| `web/js/lightbox.js` | `open` / `close` / `isOpen` | 168 | ✅ |
 | `web/js/markdown.js` | `renderMarkdown` / `takeCached` / `remember` / `inline` / `linkTag` / `localPath` / `suffixOf` | 375 | ✅ |
 | `web/js/preview.js` | `boot` / `applyTheme` / `onClick` | 74 | ✅ |
 | `web/js/markdown-media.js` | `imageSrc` / `isImage` / `isVideo` | 66 | ✅ |
@@ -567,20 +578,21 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/dropfiles.js` | `filesFrom` / `shapeOf` | 59 | ✅ |
 | `web/js/components/attachdrop.js` | `pointOf` / `importFiles` / `isDragging` | 269 | ✅ |
 | `web/js/components/ctxmenu.js` | `init` / `bind` / `open` | 178 | ✅ |
-| `web/js/components/ctxmenu-dialog.js` | `open` / `isOpen` / `build` / `bind` | 141 | ✅ |
+| `web/js/components/ctxmenu-dialog.js` | `open` / `isOpen` / `build` / `bind` | 163 | ✅ |
 | `web/js/components/ctxmenu-export.js` | `openNode` / `openNodes` / `openAttachments` / `pickDir` / `report` | 68 | ✅ |
 | `web/js/components/ctxmenu-actions.js` | `bind` / `createIn` / `renameNode` / `toggleStar` / `editTags` / `moveNode` / `addNodeRef` / `trashNode` / `toggleEncryption` / `lockEncryption` / `changeEncryptionPassword` / `moveNodes` / `starNodes` / `trashNodes` / `copyPaths` / `copyNodeRefs` | 288 | ✅ |
 | `web/js/components/ctxmenu-node.js` | `items` | 47 | ✅ |
 | `web/js/components/ctxmenu-blank.js` | `items` | 23 | ✅ |
+| `web/js/components/ctxmenu-read.js` | `bind` / `build` / `selectionText` / `selectBody` / `searchSelected` | 322 | ✅ |
 | `web/js/components/ctxmenu-nodes.js` | `items` | 48 | ✅ |
-| `web/js/components/ctxmenu-move.js` | `open` / `openNodes` / `openAttachment` / `moveAttachmentHere` / `moveAttachmentsHere` / `openTarget` | 392 | ✅ |
-| `web/js/components/scope-picker.js` | `normalizeScope` / `ancestorIds` / `scopeAncestor` / `subtreeIds` / `buildScopeBox` / `paintScope` / `bindScopeRow` | 163 | ✅ |
+| `web/js/components/ctxmenu-move.js` | `open` / `openNodes` / `openAttachment` / `moveAttachmentHere` / `moveAttachmentsHere` / `openTarget` | 393 | ✅ |
+| `web/js/components/scope-picker.js` | `normalizeScope` / `ancestorIds` / `initialOpen` / `scopeAncestor` / `subtreeIds` / `buildScopeBox` / `paintScope` / `bindScopeRow` | 174 | ✅ |
 | `web/js/components/movecommit.js` | `run` | 35 | ✅ |
 | `web/js/components/nodemulti.js` | `pick` / `range` / `selectAll` / `only` / `clear` / `signature` / `dragSet` / `pruneMissing` / `mark` | 196 | ✅ |
 | `web/js/components/treedrop.js` | `zoneAt` / `planOf` / `clampStar` | 275 | ✅ |
 | `web/js/components/treedrag.js` | `attach` / `arm` / `isDragging` / `resync` / `abort`（手机端由 `arm` 长按待命，14px 阈值起拖并关菜单） | 339 | ✅ |
 | `web/js/components/ctxmenu-tags.js` | `open` | 65 | ✅ |
-| `web/js/components/refpicker.js` | `openRefTarget` / `openNodeRef` / `openAttachmentRef` / `openAttachmentRefs` / `removeAttachmentRef` | 184 | ✅ |
+| `web/js/components/refpicker.js` | `openRefTarget` / `openNodeRef` / `openAttachmentRef` / `openAttachmentRefs` / `removeAttachmentRef` | 196 | ✅ |
 | `web/js/components/attmulti.js` | `bind` / `has` / `size` / `list` / `leadId` / `only` / `clear` / `pick` / `selectAll` / `pruneMissing` / `repaint` / `visibleIds` | 199 | ✅ |
 | `web/js/components/attachmenu.js` | `reveal` / `quickItems` / `rename` / `remove` / `removeMany` / `bulkMenu` / `hereBulkItem` / `importFile` / `pickFiles` / `importTarget` / `copyLink` | 379 | ✅ |
 | `web/js/components/attlinks.js` | `bind` / `hydrate` / `open` / `openFile` / `toFileUrl` / `menu` / `nameOf` / `openImage` / `explain` | 249 | ✅ |
@@ -590,7 +602,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/attachcover.js` | `fill` / `videoUrl` / `postUrl` | 157 | ✅ |
 | `web/js/components/attachlist.js` | `init` / `paint` / `countText` / `isImage` / `isVideo` / `url` / `fillThumb` / `fillVideoThumb` | 192 | ✅ |
 | `web/js/components/attfilter.js` | `init` / `render` / `setScope` / `currentKind` / `kindLabel` / `resetKind` | 111 | ✅ |
-| `web/js/components/attinsert.js` | `bind` / `open` | 147 | ✅ |
+| `web/js/components/attinsert.js` | `bind` / `open` | 148 | ✅ |
 | `web/js/components/ctxmenu-graph.js` | `build` / `nodeItems` / `ghostItems` / `blankItems` / `nodeEl` | 151 | ✅ |
 | `web/js/components/leftviews.js` | `renderRecent` / `renderStarred` / `markActive` / `resetOrder` | 185 | ✅ |
 | `web/js/components/settings.js` | `init` / `open` / `register` / `show` / `backBar` | 132 | ✅ |
@@ -602,34 +614,35 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/welcome-light.js` | `G.welcomeLight`（`mount` / `unmount` / `refresh` / `stats`） | 399 | ✅ |
 | `web/js/components/background-pause.js` | `G.backgroundPause`（`active` / `refresh` / `stats`） | 45 | ✅ |
 | `web/js/components/welcome-light-panel.js` | `G.welcomeLightPanel`（`open` / `close` / `sync`） | 212 | ✅ |
-| `web/js/components/settings-look.js` | `mount` / `themeGroup` / `backgroundGroup` / `stepperGroup` | 121 | ✅ |
-| `web/js/components/settings-login.js` | `mount` / `refresh` / `upload` / `clearBg` | 113 | ✅ |
-| `web/js/components/settings-security.js` | `mount` / `refresh` / `refreshAuth` / `refreshEncryption` / `changePassword` / `toggleGate` / `toggleRecovery` | 376 | ✅ |
+| `web/js/components/settings-look.js` | `mount` / `themeGroup` / `backgroundGroup` / `stepperGroup` | 122 | ✅ |
+| `web/js/components/settings-login.js` | `mount` / `refresh` / `upload` / `clearBg` | 111 | ✅ |
+| `web/js/components/settings-security.js` | `mount` / `refresh` / `refreshAuth` / `refreshEncryption` / `changePassword` / `toggleGate` / `toggleRecovery` | 367 | ✅ |
 | `web/js/components/settings-pet.js` | `mount` / `refresh` / `row` / `mkSwitch` / `mkSeg` / `stepBtn` / `save` / `paintSw` / `buildPetals` | 294 | ✅ |
 | `web/js/components/stepper-fx.js` | （无导出，副作用脚本） | 70 | ✅ |
-| `web/js/components/settings-petal.js` | `G.settingsPetal`（`mount` / `sync`）/ `G.settingsPetalCtx`（`st` / `ids` / `shapeOf` / `colors` / `log` / `setHint` / `defaultHint`） | 399 | ✅ |
+| `web/js/components/settings-petal.js` | `G.settingsPetal`（`mount` / `sync`）/ `G.settingsPetalCtx`（`st` / `ids` / `shapeOf` / `colors` / `log` / `setHint` / `defaultHint`） | 398 | ✅ |
 | `web/js/components/settings-petal-geom.js` | `deg` / `norm` / `slotCenter` / `pointerAngle` / `nearestSlot` / `inFlower` | 59 | ✅ |
 | `web/js/components/settings-petal-drag.js` | `sizeOf` / `faceHtml` / `makeGhost` / `placeGhost` / `flyBack` / `flyTo` | 110 | ✅ |
 | `web/js/components/settings-petal-flight.js` | `measureTo` / `startFlight` / `flipSlots` / `flipPile` / `snapshot` | 130 | ✅ |
 | `web/js/components/settings-petal-drop.js` | `hitAt` / `resolve` / `clearTargets` / `updateTarget` / `applyDrop` | 211 | ✅ |
-| `web/js/components/theme-panel.js` | `open` / `isOpen` | 134 | ✅ |
+| `web/js/components/theme-panel.js` | `open` / `isOpen` | 161 | ✅ |
 | `web/js/components/feature-settings.js` | `open` / `close` / `register` / `has` / `shell` | 73 | ✅ |
 | `web/js/components/ctxmenu-feature.js` | `items` | 34 | ✅ |
 | `web/js/components/toolbox.js` | `open` / `launch` | 121 | ✅ |
 | `web/js/components/tooltip.js` | `show` / `hide` / `adopt` / `textOf` | 131 | ✅ |
 | `web/js/components/settings-features.js` | `mount` / `renderList` / `section` / `featureRow` / `dots` / `menuOf` / `bindCtx` / `bindDrag` / `onDragUp` | 268 | ✅ |
-| `web/js/components/settings-agent-access.js` | `mount` / `refresh` / `renderScopes` / `pickScopes` / `save` / `copyToken` / `resetToken` / `paintRecent` | 519 | ✅ |
+| `web/js/components/settings-agent-access.js` | `mount` / `refresh` / `renderScopes` / `pickScopes` / `save` / `copyToken` / `resetToken` / `paintRecent` | 518 | ✅ |
 | `web/js/components/settings-keys.js` | `mount` / `record` / `onRecordKey` | 136 | ✅ |
-| `web/js/components/settings-quicknote.js` | `mount` / `refresh` / `row` / `startEdit` / `editor` / `targetPicker` / `targetLabel` / `saveTemplate` / `removeTemplate` | 248 | ✅ |
-| `web/js/components/settings-data.js` | `mount` / `refresh` / `statsGroup` / `recordRow` / `historyGroup` / `clearHistory` | 314 | ✅ |
+| `web/js/components/settings-quicknote.js` | `mount` / `refresh` / `row` / `startEdit` / `editor` / `targetPicker` / `targetLabel` / `saveTemplate` / `removeTemplate` | 246 | ✅ |
+| `web/js/components/settings-data.js` | `mount` / `refresh` / `statsGroup` / `recordRow` / `historyGroup` / `clearHistory` | 315 | ✅ |
 | `web/js/components/settings-sync.js` | `group` / `refresh` / `renderKv` / `renderActions` / `renderDesktopQr` / `renderPairing` / `renderForm` / `scanQr` / `onScanResult` / `runSync` | 217 | ✅ |
-| `web/js/components/settings-sync-auto.js` | `G.settingsSyncAuto`（`init` / `trigger` / `onPaired` / `refreshState`） | 171 | ✅ |
+| `web/js/components/settings-sync-auto.js` | `G.settingsSyncAuto`（`init` / `trigger` / `onReady` / `resume` / `refreshState` / `cloudDelayChanged` / `nextUploadAt`；LAN 优先 + 启动/回前台云端轻量检查 + 云端延迟调度） | 349 | ✅ |
 | `web/js/components/settings-sync-qr.js` | `G.settingsSyncQr`（`pickAddress` / `buildPayload` / `parsePair` / `renderQr`） | 109 | ✅ |
+| `web/js/components/settings-cloud-sync.js` | `G.settingsCloudSync`（`group_` / `refresh` / `buildForm` / `paintStatus` / `cloudTimingText` / `appendCloudError` / `formatDue` / `saveConfig` / `saveDelay` / `syncNow`） | 266 | ✅ |
 | `web/js/components/settings-data-actions.js` | `create` / `follow` / `settled` / `lostRestore` / `lostImport` / `remove` / `restore` / `importLive` / `importButton` / `disarmOthers` / `lock` | 393 | ✅ |
 | `web/js/components/settings-data-fold.js` | `bind` / `button` / `fold` / `disarm` | 78 | ✅ |
 | `web/js/components/settings-data-parts.js` | `group` / `kvRow` / `paramRow` / `attachmentTotal` / `fileBytes` / `num` / `chars` / `bytes` / `path` | 115 | ✅ |
 | `web/js/components/settings-about.js` | `mount` / `versionRows` / `kvGroup` | 42 | ✅ |
-| `web/js/components/update-check.js` | `mount` / `check` / `onResult` / `openDownload` / `verLabel` / `fmtSize` | 284 | ✅ |
+| `web/js/components/update-check.js` | `mount` / `check` / `onResult` / `openDownload` / `verLabel` / `fmtSize` | 281 | ✅ |
 | `web/js/components/quicknote.js` | `open` / `close` / `pickChip` / `applyTemplate` / `submit` | 293 | ✅ |
 | `web/js/components/quicknote-dom.js` | `ensure` / `head` / `destRow` / `bind` | 111 | ✅ |
 | `web/js/components/quicknote-dest.js` | `inboxId` / `destOf` / `normalize` / `render` / `pick` | 65 | ✅ |
@@ -655,47 +668,51 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/focustrap.js` | `init` / `state` / `topModal` / `focusables` | 109 | ✅ |
 | `web/js/components/outlinks.js` | `init` / `render` | 110 | ✅ |
 | `web/js/components/persist.js` | `load` / `set` / `readStr` / `readJSON` / `readSession` / `writeSession` | 106 | ✅ |
-| `web/js/components/pet-mount.js` | `G.pet`（`S` / `PET_W` / `PET_H` / `boot` / `el` / `video` / `canvas` / `audio` / `place` / `pos` / `appSize` / `panelWidth` / `panelLeft` / `dockDest` / `homeDest` / `setPhase` / `say` / `log` / `later` / `clearTimers` / `watchDrawer` / `isChatInput`） | 380 | ✅ |
+| `web/js/components/pet-mount.js` | `G.pet`（`S` / `PET_W` / `PET_H` / `boot` / `el` / `video` / `canvas` / `audio` / `place` / `pos` / `appSize` / `panelWidth` / `panelLeft` / `dockDest` / `homeDest` / `setPhase` / `say` / `log` / `later` / `clearTimers` / `watchDrawer` / `isChatInput`） | 400 | ✅ |
 | `web/js/components/pet-say.js` | `G.pet.sayRoll` / `G.pet.fitBubble` / `G.pet.splitSay` | 100 | ✅ |
-| `web/js/components/pet-assets.js` | `G.pet.assets`（`BASE` / `A` / `srcOf` / `prefetch` / `ensureBlob`） | 100 | ✅ |
-| `web/js/components/pet-timing.js` | `G.pet.timing`（`BASE` / `FPS` / `DUR` / `IDLE_POOL` / `CLICK_POOL` / `WORK_POOL` / `NOMIRROR` / `CLICK_END` / `WORK_END` / `WORK_CUTS` / `THINK_CUTS` / `THINK_TAIL_KEY` / `THINK_TAIL_FRAMES` / `SQ_*` / `TRAVEL_END` / `COLLECT_END` / `RATE_MIN` / `RATE_MAX` / `BRAKE_WINDOW` / `CFG` / `SQUASH_*` / `KNOCK_SEQ` / `KNOCK_HIT` / `KS` / `NATIVE_FACE` / `STROKE` / `NAP` / `EVENT` / `BALANCE`） | 400 | ✅ |
-| `web/js/components/pet-motion.js` | `play` / `playRange` / `playSeq` / `applyXform` / `registerFits` / `setFit` / `pulseSquash` / `playClickSfx` / `setFace` / `faceOf` / `faceToPanel` / `planRun` / `brakeFactor` / `stride` / `travelEnd` / `armAtFrame` | 395 | ✅ |
+| `web/js/components/pet-assets.js` | `G.pet.assets`（`BASE` / `A` / `srcOf` / `prefetch` / `ensureBlob`） | 105 | ✅ |
+| `web/js/components/pet-timing.js` | `G.pet.timing`（`BASE` / `FPS` / `DUR` / `IDLE_POOL` / `CLICK_POOL` / `WORK_POOL` / `NOMIRROR` / `CLICK_END` / `WORK_END` / `WORK_CUTS` / `THINK_CUTS` / `THINK_TAIL_KEY` / `THINK_TAIL_FRAMES` / `SQ_*` / `TRAVEL_END` / `COLLECT_END` / `RATE_MIN` / `RATE_MAX` / `BRAKE_WINDOW` / `CFG` / `SQUASH_*` / `KNOCK_SEQ` / `KNOCK_HIT` / `KS` / `NATIVE_FACE` / `STROKE` / `NAP` / `EVENT` / `BALANCE` / `CHASE` / `CHASE_ACT` / `VISIT` / `SWING` / `WANDER_PACE`） | 463 | ✅ |
+| `web/js/components/pet-motion.js` | `play` / `playRange` / `playSeq` / `applyXform` / `registerFits` / `setFit` / `pulseSquash` / `playClickSfx` / `setFace` / `faceOf` / `faceToPanel` / `planRun` / `brakeFactor` / `stride` / `travelEnd` / `armAtFrame` | 396 | ✅ |
 | `web/js/components/pet-menu.js` | `G.pet.menu`（`mount` / `open` / `close` / `toggle` / `isOpen` / `onAct` / `PETALS`） | 399 | ✅ |
 | `web/js/components/pet-menu-geom.js` | `G.pet.menuGeom`（`PF_SIZE` / `PF_UP` / `PET_H` / `UP_NEED` / `DOWN_NEED` / `PF_EXT` / `PF_MARGIN` / `petScale` / `dir` / `at` / `needDown` / `anchorX` / `fitShift`） | 88 | ✅ |
-| `web/js/components/pet-summon.js` | `G.pet.summon`（`RUN_KEY` / `summonCtx` / `squatDown` / `collectFeet` / `runTick` / `toSummon` / `enterHold` / `springUp` / `toStand` / `riseFromSquat`） | 368 | ✅ |
+| `web/js/components/pet-summon.js` | `G.pet.summon`（`RUN_KEY` / `WANDER_MIN` / `summonCtx` / `squatDown` / `collectFeet` / `runTick` / `toWander` / `toSummon` / `enterHold` / `springUp` / `toStand` / `riseFromSquat`） | 376 | ✅ |
+| `web/js/components/pet-pace-run.js` | `G.pet.paceRun`（`go` / `ctxFor` / `state`） | 94 | ✅ |
 | `web/js/components/pet-teleport.js` | `G.pet.teleport`（`run` / `land` / `toHome` / `minDist`） | 137 | ✅ |
-| `web/js/components/pet-perch.js` | `G.pet.perch`（`bind` / `active` / `dest` / `note` / `state` / `WORK_MS` / `PACE`） | 136 | ✅ |
-| `web/js/components/pet-chase.js` | `G.pet.chase`（`toChase` / `tryChase` / `available` / `target` / `fresh` / `mouseAt` / `state`） | 197 | ✅ |
-| `web/js/components/pet-chase-act.js` | `G.pet.chaseAct`（`beg` / `praise` / `pout` / `forgive` / `end` / `state`） | 253 | ✅ |
+| `web/js/components/pet-perch.js` | `G.pet.perch`（`bind` / `active` / `dest` / `note` / `state` / `WORK_MS` / `PACE`） | 144 | ✅ |
+| `web/js/components/pet-chase.js` | `G.pet.chase`（`toChase` / `tryChase` / `available` / `target` / `fresh` / `mouseAt` / `state`） | 201 | ✅ |
+| `web/js/components/pet-chase-act.js` | `G.pet.chaseAct`（`beg` / `praise` / `pout` / `forgive` / `end` / `state`） | 312 | ✅ |
+| `web/js/components/pet-visit.js` | `G.pet.visit`（`tryVisit` / `destFor` / `state`） | 95 | ✅ |
 | `web/js/components/pet-stroke.js` | `G.pet.stroke`（`state` / `setHook` / `_detect` / `_inside`） | 339 | ✅ |
 | `web/js/components/pet-stroke-fx.js` | `G.pet.strokeFx`（`enter` / `touch` / `move` / `emit` / `clear` / `inWindow`） | 120 | ✅ |
-| `web/js/components/pet-context.js` | `G.pet.context`（`RULES` / `weightOf` / `pickAct` / `describe`） | 128 | ✅ |
+| `web/js/components/pet-context.js` | `G.pet.context`（`RULES` / `weightOf` / `pickAct` / `describe` / `addBoost`） | 142 | ✅ |
+| `web/js/components/pet-swing.js` | `G.pet.swing`（`pool` / `isSwing` / `take` / `canJoin` / `nearTop` / `anchorFor` / `start` / `state` / `level`） | 134 | ✅ |
 | `web/js/components/pet-nap.js` | `G.pet.nap`（`state` / `_begin` / `_sleep` / `_wake` / `_tick` / `_reset` / `_free` / `touch` / `cancel`） | 220 | ✅ |
-| `web/js/components/pet-event.js` | `G.pet.event`（`state` / `_shy` / `_gaze` / `_consumeGaze` / `_hoverAt` / `_canOnce` / `cancelGaze`） | 211 | ✅ |
+| `web/js/components/pet-event.js` | `G.pet.event`（`state` / `playOnce` / `_shy` / `_gaze` / `_consumeGaze` / `_hoverAt` / `_canOnce` / `cancelGaze`） | 220 | ✅ |
 | `web/js/components/pet-balance.js` | `G.pet.balance`（`tryStart` / `state` / `_checkNow`） | 186 | ✅ |
-| `web/js/components/pet-react.js` | `G.pet.react`（`toIdle` / `toReact` / `toggleWindow` / `openPanel` / `closePanel` / `playKnock` / `panelOpen` / `afterPanelClosedOutside` / `randomOn` + `Object.assign` 转发来的 `G.pet.summon` 全部） | 398 | ✅ |
+| `web/js/components/pet-react.js` | `G.pet.react`（`toIdle` / `toReact` / `toggleWindow` / `openPanel` / `closePanel` / `playKnock` / `panelOpen` / `afterPanelClosedOutside` / `randomOn` / `pickBranch` + `Object.assign` 转发来的 `G.pet.summon` 全部） | 400 | ✅ |
 | `web/js/components/pet-knock.js` | `G.pet.knock`（`knockClose` / `playKnock`） | 84 | ✅ |
 | `web/js/components/pet-work.js` | `G.pet.work`（`bind` / `enter` / `leave` / `reset` / `state`） | 208 | ✅ |
 | `web/js/components/pet-plandone.js` | `G.pet.planDone`（`bind` / `play` / `state`） | 86 | ✅ |
+| `web/js/components/pet-peek.js` | `G.pet.peek`（`OCCLUDERS` / `P` / `tick` / `coverNow` / `targetFor` / `outDest` / `state`） | 238 | ✅ |
 | `web/js/components/pet-shake.js` | `G.pet.shake`（`K` / `detect` / `play` / `state`） | 91 | ✅ |
 | `web/js/components/pet-chat-act.js` | `G.pet.think`（`begin` / `end` / `cancel` / `state` / `startIntro` / `startLoop`）+ `G.pet.sad`（`play` / `cancel` / `state`） | 271 | ✅ |
 | `web/js/components/pet-prefs.js` | `G.pet.prefs`（`DEFAULTS` / `get` / `set` / `reset` / `load` / `ready` / `onChange` / `reactEnd`） | 205 | ✅ |
 | `web/js/components/pet-caps.js` | `G.petcapbridge`（`dispatch` / `match` / `decorate`） | 92 | ✅ |
 | `web/js/components/pet-focus.js` | `G.petfocus`（`register` / `note` / `active` / `state` / `resolve` / `clear` / `KEEP` / `TTL` / `domainOf`） | 109 | ✅ |
-| `web/js/components/music-petcaps-loader.js` | （无导出，副作用脚本） | 27 | ✅ |
+| `web/js/components/music-petcaps-loader.js` | （无导出，副作用脚本） | 28 | ✅ |
 | `web/js/components/pet-throw.js` | `G.pet.throw`（`K` / `estimateReleaseVelocity` / `softClampSpeed` / `throwStep` / `isAtRest` / `flightAnimSpeed` / `launch` / `cancel` / `bounds` / `isFlying`） | 238 | ✅ |
 | `web/js/components/pet-self.js` | `G.petself`（`run` / `MAP`） | 165 | ✅ |
 | `web/js/components/pet-self-loose.js` | `G.petselfloose`（`RULES`） | 89 | ✅ |
 | `web/js/components/pet-manage.js` | `G.pet.manage`（`mount` / `open` / `close` / `toggle` / `isOpen` / `state`） | 196 | ✅ |
 | `web/js/components/pet-quick-sort.js` | `G.petQuickSort`（`attach` / `state`） | 219 | ✅ |
-| `web/js/components/pet-quick.js` | `G.pet.quick`（`open` / `close` / `isOpen` / `state` / `add` / `remove` / `reorder` / `_paint`） | 190 | ✅ |
+| `web/js/components/pet-quick.js` | `G.pet.quick`（`open` / `close` / `isOpen` / `state` / `add` / `remove` / `reorder` / `_paint`） | 193 | ✅ |
 | `web/js/components/pet-order-extra.js` | `G.petorderextra`（`EXEC`） | 88 | ✅ |
 | `web/js/components/pet-order-acts.js` | `G.petorder`（`match` / `dispatch` / `RULES` / `EXEC` / `curTheme`） | 393 | ✅ |
 | `web/js/components/pet-order.js` | `G.pet.order`（`open` / `close` / `isOpen` / `match` / `dispatch` / `RULES` / `EXEC`） | 400 | ✅ |
 | `web/js/components/pet-handoff.js` | `G.pet.handoff`（`run` / `isRunning`） | 179 | ✅ |
 | `web/js/components/pet-route.js` | `G.petroute`（`of` / `decorate` / `rescue` / `handleHandoff`） | 160 | ✅ |
 | `web/js/keys-map.js` | `ACTIONS` / `all` / `find` / `set` / `resetAll` | 220 | ✅ |
-| `web/js/components/titlebar.js` | `init` / `available` | 311 | ✅ |
+| `web/js/components/titlebar.js` | `init` / `available` / `requestClose` / `flushBeforeClose` | 343 | ✅ |
 | `web/js/components/graphrender.js` | `render` / `canvasOf` / `relayout` / `highlight` / `fit` / `flyTo` / `place` / `zoomBy` / `scale` / `centerOn` / `resize` / `pause` / `applyDepth` / `flight` / `denseAt` / `bindHover` | 383 | ✅ |
 | `web/js/components/graphdrag.js` | `wire` / `bindLongPress` / `bindMenuDismiss`（手机端：长按 480ms 才拖节点；拖动画布超 10px 收右键菜单） | 227 | ✅ |
 | `web/js/components/graphreheat.js` | `run` / `stop` | 118 | ✅ |
@@ -713,16 +730,18 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/components/graphhover.js` | `show` / `hide` | 78 | ✅ |
 | `web/js/components/gslist.js` | `render` / `hide` / `bindKeys` | 124 | ✅ |
 | `web/js/components/gssearch.js` | `init` / `run` / `merge` / `hitView` / `pick` / `refresh` | 211 | ✅ |
+| `web/js/components/searchclear.js` | `bind` / `init` | 27 | ✅ |
 | `web/js/components/graphentry.js` | `enter` / `pre` / `currentId` | 69 | ✅ |
-| `web/js/views/edit.js` | `createView` / `renderPreview` | 373 | ✅ |
-| `web/js/views/welcome.js` | `paint` / `beginWelcome` / `restoreChrome` / `bindPanelSwitch` / `recentEntries` / `recentRow` / `paintRecent` / `paintStats` / `repaintStats` / `dateLine` | 187 | ✅ |
+| `web/js/views/edit.js` | `createView` / `renderPreview` | 392 | ✅ |
+| `web/js/views/welcome.js` | `paint` / `beginWelcome` / `restoreChrome` / `bindPanelSwitch` / `recentEntries` / `recentRow` / `paintRecent` / `paintStats` / `repaintStats` / `dateLine` | 215 | ✅ |
 | `web/js/views/music-card.js` | `mount` / `destroy` / `shell` / `paintToggle` / `render` / `wire` / `openCard` / `closeCard` / `notifyChange` / `syncClosed` / `pickSource` / `startFromPet` / `play` / `stop` / `setFavorite` / `like` / `watchSharedPlayback` | 399 | ✅ |
 | `web/js/views/music-card-like.js` | `G.musicCardLike`（`paint` / `set` / `toggle` / `cancel` / `has` / `ids` / `setApi`） | 104 | ✅ |
 | `web/js/views/music-fav.js` | `G.musicFav`（`load` / `ids` / `has` / `set` / `setApi`） | 73 | ✅ |
 | `web/js/views/music-fav-api.js` | `wire` | 70 | ✅ |
 | `web/js/views/music-card-online.js` | `G.musicCardOnline`（`isOnlineId` / `isOnline` / `isBusy` / `localOf` / `download`） | 107 | ✅ |
 | `web/js/views/music-switch-tabs.js` | `G.musicSwitchTabs`（`render` / `remove` / `tabEl`） | 80 | ✅ |
-| `web/js/views/music-engine.js` | `G.MusicEngine`（`load` / `setQueue` / `clear` / `playAt` / `next` / `prev` / `toggle` / `setMode` / `cycleMode` / `seek` / `setVolume` / `updateTrack` / `dropTrack` / `softPause` / `destroy`） | 394 | ✅ |
+| `web/js/views/music-fail.js` | `G.MusicFail`（`FAIL_LIMIT` / `clear` / `onError`） | 75 | ✅ |
+| `web/js/views/music-engine.js` | `G.MusicEngine`（`load` / `setQueue` / `clear` / `playAt` / `next` / `prev` / `toggle` / `setMode` / `cycleMode` / `seek` / `setVolume` / `updateTrack` / `dropTrack` / `softPause` / `destroy`） | 370 | ✅ |
 | `web/js/views/music-player.js` | `G.musicPlayer`（`init` / `subscribe` / `loadSource` / `playList` / `setQueue` / `clear` / `list` / `updateTrack` / `dropTrack` / `playAt` / `next` / `prev` / `toggle` / `softPause` / `wantsPlay` / `setMode` / `cycleMode` / `seek` / `setVolume` / `restore` / `isLeader` / `destroy`） | 337 | ✅ |
 | `web/js/views/music-prefs.js` | `G.musicPrefs`（`readShared` / `saveQueue` / `saveShared` / `clearPlayback` / `loadBackendPrefs` / `localSource` / `isTemp` / `readSession` / `readSearch` / `rememberSearch` / `recents` / `removeRecent` / `readOnlineCache` / `saveOnlineCache`） | 322 | ✅ |
 | `web/js/views/music-media.js` | `G.MusicMedia`（`bind` / `sync` / `clear` / `supported`） | 99 | ✅ |
@@ -732,44 +751,53 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/views/music-switch.js` | `G.musicSwitch`（`open` / `close` / `toggle` / `syncMore` / `isOpen`） | 379 | ✅ |
 | `web/_icon_probe.html` | （本地静态探针，不入库） | 30 | 📋 |
 | `web/js/views/music-card-menu.js` | `G.musicCardMenu`（`bind` / `openQueue` / `closeQueue`）+ `menuItems` / `paintQueue` / `picker` / `rename` / `drop` / `openLibrary` | 390 | ✅ |
-| `web/js/views/deselect.js` | `bind` / `cancel` | 81 | ✅ |
+| `web/js/views/deselect.js` | `bind` / `cancel` | 82 | ✅ |
 | `web/js/views/lockedview.js` | `show` / `render` | 48 | ✅ |
 | `web/js/views/loadfailview.js` | `show` / `hide` / `isActive` | 51 | ✅ |
 | `web/js/views/docview.js` | `render` / `bindTasks` / `flip` | 121 | ✅ |
 | `web/js/views/wb-model.js` | `parseCanvas` / `serializeCanvas` / `hitTest` / `magnetic` / `relinkCards` / `resizeBox` | 269 | ✅ |
-| `web/js/views/wb-render.js` | `rebuild` / `syncAll` / `hover` / `placeTools` / `syncDock` | 347 | ✅ |
+| `web/js/views/wb-route.js` | `curve` / `curveToPoint` | 248 | ✅ |
+| `web/js/views/wb-layout.js` | `estimateSize` / `layoutNewCards` / `sideToward` / `snapBox` | 270 | ✅ |
+| `web/js/views/wb-render.js` | `rebuild` / `syncAll` / `hover` / `placeTools` / `syncDock` | 357 | ✅ |
 | `web/js/views/wb-menu.js` | `show` / `cardTools` / `newDock` / `colors` / `blankItems` | 235 | ✅ |
 | `web/js/views/wb-edge-edit.js` | `directionOf` / `run` | 81 | ✅ |
-| `web/js/views/wb-picker.js` | `pickAttachment` | 96 | ✅ |
+| `web/js/views/wb-edge-relink.js` | `init` / `sync` / `start` / `move` / `end` / `cancel` | 153 | ✅ |
+| `web/js/views/wb-picker.js` | `pickAttachment` | 99 | ✅ |
 | `web/js/views/wb-textedit.js` | `open` / `inline` | 123 | ✅ |
 | `web/js/views/wb-ref-locate.js` | `noteIdOf` | 61 | ✅ |
-| `web/js/views/wb-observe.js` | `snapshot` / `payload` / `brief` / `revOf` / `diffOf` | 239 | ✅ |
-| `web/js/views/wb-actions.js` | `addNodeRef` / `addAttachmentCard` / `add` / `newAtCenter` / `place` / `paste` / `undo` / `redo` / `hydrateAll` / `hydrateOne` / `run` / `inline` | 391 | ✅ |
-| `web/js/views/wb-view.js` | `zoomIn` / `zoomOut` / `resetZoom` / `fit` / `rail` / `syncRail` | 115 | ✅ |
-| `web/js/views/wb-interact.js` | `bind` / `startDrag` / `moveCard` / `resizeCard` / `linkTo` / `finishLink` / `onWheel` / `onClick` | 313 | ✅ |
-| `web/js/views/whiteboard.js` | `open` / `save` / `leave` / `unmount` / `createForCurrent` / `chooser` / `relinkRefs` | 309 | ✅ |
+| `web/js/views/wb-observe.js` | `snapshot` / `payload` / `brief` / `revOf` / `diffOf` | 240 | ✅ |
+| `web/js/views/wb-ai.js` | `bind` / `openPreview` / `confirm` / `cancel` / `clear` / `refresh` / `undoApplied` / `tagOf` / `hitGhostTarget` / `connectFromReal` | 365 | ✅ |
+| `web/js/views/wb-ghost.js` | `open` / `close` / `render` / `refresh` / `hitGhostTarget` / `connectFromReal` | 366 | ✅ |
+| `web/js/views/wb-ghost-edit.js` | `bind` / `unbind` / `act` / `addEdge` | 369 | ✅ |
+| `web/js/views/wb-ghost-marks.js` | `clear` / `apply` | 46 | ✅ |
+| `web/js/views/wb-actions.js` | `addNodeRef` / `addAttachmentCard` / `add` / `newAtCenter` / `place` / `paste` / `undo` / `redo` / `hydrateAll` / `hydrateOne` / `run` / `inline` | 362 | ✅ |
+| `web/js/views/wb-history.js` | `snapshot` / `undo` / `redo` / `undoTag` / `undoTagged` | 70 | ✅ |
+| `web/js/views/wb-view.js` | `zoomIn` / `zoomOut` / `resetZoom` / `fit` / `rail` / `syncRail` | 117 | ✅ |
+| `web/js/views/wb-interact.js` | `bind` / `onKey` / `startDrag` / `moveCard` / `resizeCard` / `linkTo` / `finishLink` / `onWheel` / `onClick` | 356 | ✅ |
+| `web/js/views/whiteboard.js` | `open` / `save` / `leave` / `unmount` / `createForCurrent` / `chooser` / `relinkRefs` | 320 | ✅ |
 | `web/js/views/wb-level.js` | `bind` / `enter` / `syncAfterSave` / `askRemove` / `removeRefCard` | 76 | ✅ |
 | `web/js/views/attachview.js` | `bind` / `load` / `reload` / `openWiki` | 396 | ✅ |
 | `web/js/views/attachments.js` | `init` / `enter` / `render` / `refresh` / `dropItem` / `setScope` / `openItem` / `click` / `menu` / `hereItem` | 396 | ✅ |
 | `web/js/views/attachaudit-scan.js` | `bind` / `release` / `hold` / `showLoading` | 84 | ✅ |
 | `web/js/views/attachaudit-rows.js` | `labelBlock` / `jumpable` / `dropButton` | 128 | ✅ |
-| `web/js/views/attachaudit.js` | `open` / `close` / `isOpen` / `refresh` / `rescan` / `apply` / `openLibrary` / `jumpToDir` / `targetNode` / `afterDrop` | 318 | ✅ |
+| `web/js/views/attachaudit.js` | `open` / `close` / `isOpen` / `refresh` / `rescan` / `apply` / `openLibrary` / `jumpToDir` / `targetNode` / `afterDrop` | 322 | ✅ |
 | `web/js/views/graph.js` | `open` / `close` / `isOpen` / `invalidate` / `reload` / `toggleExpand` / `pickHit` | 389 | ✅ |
-| `web/js/views/browser.js` | `browsertab` / `onUrl` / `watchView` / `handoff` / `externalTarget` | 400 | ✅ |
-| `web/js/views/plugin-mgr.js` | `load` / `save` / `setPref` / `renderShortcuts` / `onHostAction` / `syncTheme` | 376 | ✅ |
+| `web/js/views/browser.js` | `browsertab` / `onUrl` / `watchView` / `handoff` / `externalTarget` | 412 | ✅ |
+| `web/js/views/plugin-mgr.js` | `load` / `save` / `setPref` / `renderShortcuts` / `onHostAction` / `syncTheme` | 385 | ✅ |
 | `web/js/components/browser-fav.js` | `init` / `current` / `onUrl` / `onClick` / `refresh` / `paint` / `stateOf` / `openPanel` / `closePanel` / `onHostAction` / `onHostGone` / `onTabSwitch` / `submit` / `add` / `move` / `drop` | 400 | ✅ |
 | `web/js/components/browser-fav-away.js` | `away` / `init` | 38 | ✅ |
 | `web/js/components/browser-bm.js` | `open` / `close` / `toggle` / `isOpen` / `refresh` / `onHostAction` / `onHostGone` | 161 | ✅ |
 | `web/js/components/browser-history.js` | `open` / `close` / `toggle` / `isOpen` / `refresh` / `onHostAction` / `onHostGone` / `observe` / `noteInput` | 256 | ✅ |
-| `web/js/bm/panel.js` | `open` / `render` / `close` / `alive` | 276 | ✅ |
-| `web/js/bm/history-panel.js` | `render` / `close` / `alive` | 299 | ✅ |
+| `web/js/bm/panel.js` | `open` / `render` / `close` / `alive` | 277 | ✅ |
+| `web/js/bm/hover.js` | `reset` / `bind` / `hide` | 61 | ✅ |
+| `web/js/bm/history-panel.js` | `render` / `close` / `alive` | 300 | ✅ |
 | `web/js/bm/history-model.js` | `groups` / `filterItems` / `dayKey` / `dayLabel` / `fmtTime` / `titleOf` / `metaOf` / `subtitle` / `emptyText` / `hostOf` | 109 | ✅ |
 | `web/js/bm/panel-form.js` | `openMenu` / `runMenu` / `menuBtn` / `groupForm` / `editForm` / `runForm` / `cardShell` / `foot` | 159 | ✅ |
 | `web/js/bm/save-panel.js` | `open` / `close` / `alive` | 243 | ✅ |
 | `web/js/bm/plugin-panel.js` | `open` / `state` / `close` / `alive` | 402 | ✅ |
-| `web/css/bm-panel.css` | （浮层样式） | 148 | ✅ |
+| `web/css/bm-panel.css` | （浮层样式） | 150 | ✅ |
 | `app/platform/browser_panels.py` | `bind` / `BrowserPanelsMixin` / `bm_panel` / `history_panel` / `fav_panel` | 60 | ✅ |
-| `app/platform/browser_bm_page.py` | `install` / `show` / `hide` / `fav_show` / `history_show` / `history_hide` / `plugin_show` / `plugin_state` | 120 | ✅ |
+| `app/platform/browser_bm_page.py` | `install` / `show` / `hide` / `fav_show` / `history_show` / `history_hide` / `plugin_show` / `plugin_state` | 122 | ✅ |
 | `web/js/components/starfx.js` | `burst` | 52 | ✅ |
 | `web/js/views/browser-tabs.js` | `init` / `render` / `onClick` | 209 | ✅ |
 | `web/js/components/browser-loading.js` | `browserloading.set` | 47 | ✅ |
@@ -780,7 +808,9 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/css/browser-plugin.css` | （插件快捷图标样式） | 56 | ✅ |
 | `web/css/browser-tabs.css` | （标签条样式） | 183 | ✅ |
 | `web/css/browser-loading.css` | （加载页样式） | 60 | ✅ |
-| `web/start.html` | （起始页文档） | 328 | ✅ |
+| `web/css/browser-error.css` | （失败页样式） | 131 | ✅ |
+| `web/start.html` | （起始页文档） | 332 | ✅ |
+| `web/browser-error.html` | （内置浏览器失败页文档） | 105 | ✅ |
 | `web/js/start/core.js` | `DGStart.api` / `DGStart.check` | 23 | ✅ |
 | `web/js/start/dragorder.js` | `bind` / `cellAt` / `start` / `move` / `end` / `THRESHOLD` | 179 | ✅ |
 | `web/js/start/keynav.js` | `bind` / `colsOf` / `moveIndex` / `isTyping` / `paint` / `arm` / `fromSearch` / `focusAt` | 258 | ✅ |
@@ -793,16 +823,18 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/js/start/bmfolder.js` | `folderOf` / `findFolder` / `childrenOf` / `breadcrumb` / `resolveView` / `search` / `count` / `folderOptions` / `folderMoveTargets` / `folderName` | 173 | ✅ |
 | `web/js/start/bmform.js` | `build` / `open` / `close` / `isOpen` / `hint` | 225 | ✅ |
 | `web/js/start/bmrows.js` | `crumb` / `folderRow` / `itemRow` / `initial` / `hostOf` | 134 | ✅ |
+| `web/js/start/bmhover.js` | `reset` / `bind` / `hide` | 66 | ✅ |
 | `web/js/bm/model.js` | `groupNames` / `sideRows` / `filterItems` / `sortItems` / `visible` / `resolveScope` / `selToggle` / `selRange` / `urlsOf` / `moveKeys` / `removeKeys` / `applyDisplayOrder` / `orderAfterDrop` / `byId` / `urlKey` / `hostOf` / `isInternal` / `folderRows` / `panelSpot` | 258 | ✅ |
-| `web/js/start/bookmarks.js` | `render` / `browseRows` / `searchRows` / `load` / `run` / `openItemForm` / `openFolderForm` / `moveTo` / `bindDrop` / `bindKeys` / `paintGate` | 398 | ✅ |
+| `web/js/start/bookmarks.js` | `render` / `browseRows` / `searchRows` / `load` / `run` / `openItemForm` / `openFolderForm` / `moveTo` / `bindDrop` / `bindKeys` / `paintGate` | 399 | ✅ |
 | `web/js/start/search.js` | `target` / `sync` / `submit` / `bind` | 108 | ✅ |
 | `web/js/start/focusfx.js` | `shouldOn` / `within` / `apply` / `bind` | 108 | ✅ |
 | `web/js/start/searchlook.js` | `normalize` / `varsOf` / `clamp` / `paint` / `bind` / `peek` | 193 | ✅ |
 | `web/js/start/glassoff.js` | `shotMs` / `offShot` / `onWallMove` / `onWallEnd` / `offRise` / `bindRise` / `bindScroll` / `boot` | 121 | ✅ |
 | `web/css/start-apps.css` | （图标盘样式） | 361 | ✅ |
 | `web/css/start-menu.css` | （右键菜单样式） | 86 | ✅ |
-| `web/css/start-bookmarks.css` | （收藏夹样式） | 391 | ✅ |
-| `web/css/start-move.css` | （移动选择器样式） | 132 | ✅ |
+| `web/css/start-bookmarks.css` | （收藏夹样式） | 383 | ✅ |
+| `web/css/start-bm-hover.css` | （收藏夹悬停滑块） | 36 | ✅ |
+| `web/css/start-move.css` | （移动选择器样式） | 138 | ✅ |
 | `web/css/start-search.css` | （搜索样式） | 164 | ✅ |
 | `web/js/start/config.js` | `shape` / `exportPayload` / `importPatch` / `fileName` / `summary` | 183 | ✅ |
 | `web/css/start-config.css` | （配置导入导出样式） | 54 | ✅ |
@@ -816,7 +848,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `web/css/start-backgrounds.css` | （背景管理抽屉：外壳与预览） | 329 | ✅ |
 | `web/css/start-backgrounds-rows.css` | （背景管理抽屉：列表行与拖拽） | 313 | ✅ |
 | `web/css/start-backgrounds-controls.css` | （背景管理抽屉：控件与底栏） | 283 | ✅ |
-| `web/css/start.css` | （起始页样式） | 208 | ✅ |
+| `web/css/start.css` | （起始页样式） | 237 | ✅ |
 | `web/js/components/moveundo.js` | `init` / `refresh` / `notify` / `undo` / `redo` / `canUndo` / `canRedo` | 86 | ✅ |
 
 ### tests · 单测
@@ -858,18 +890,19 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_attachment_dup.py` | `TestBriefSize` / `TestShallowGroups` / `TestDeepGroups` / `TestPureGroups` | 154 | ✅ |
 | `tests/test_attachment_canvas.py` | `TestCanvasRead` / `TestCanvasWrite` / `TestCanvasCreate` | 313 | ✅ |
 | `tests/test_board_tools.py` | `SanitizeCase` / `BriefCase` / `RunCase` / `WiringCase` | 190 | ✅ |
+| `tests/test_board_edit.py` | `TextCardCase` / `RefCardCase` / `EdgeCase` / `EditCase` / `LimitsAndBoardCase` / `ToolInjectionCase` | 257 | ✅ |
 | `tests/test_wb_observe.py` | `ObserveCase` | 31 | ✅ |
 | `tests/test_canvas_refs.py` | `TestCanvasCore` / `TestReferences` / `TestSearch` / `TestPrune` / `TestRenameRelink` | 599 | ✅ |
 | `tests/test_graph_boards.py` | `TestBoardNodes` | 123 | ✅ |
 | `tests/test_attachment_flow.py` | `TestFolderMap` / `TestMaintenance` / `TestDirSync` / `TestOps` / `TestNodeServiceWiring` / `TestAttachmentRefsMany` | 351 | ✅ |
-| `tests/test_attachment_move_refs.py` | `TestMoveRefs` | 130 | ✅ |
+| `tests/test_attachment_move_refs.py` | `TestMoveRefs` | 155 | ✅ |
 | `tests/test_attachment_ownership.py` | `TestOwnership` | 111 | ✅ |
 | `tests/test_attachment_kind.py` | `TestKindOf` / `TestCounts` / `TestServiceFilter` | 109 | ✅ |
 | `tests/test_attachment_upload.py` | `TestImportUpload` / `TestUploadEndpoint` | 164 | ✅ |
 | `tests/test_attachment_upload_edge.py` | `TestTempIdentity` / `TestUploadNameSanitizing` / `TestUploadTransportEdges` | 300 | ✅ |
 | `tests/test_attachment_edge.py` | `TestNaming` / `TestScanDisk` / `TestApplyGuards` / `TestMergeRealign` / `TestOpsEdges` | 280 | ✅ |
 | `tests/test_attachment_restore.py` | `TestRestoreRoundTrip` / `TestRestoreGuards` | 188 | ✅ |
-| `tests/test_attachment_ref.py` | `TestAddRef` / `TestRemoveRef` / `TestDeleteSemantics` / `TestRefFlag` | 236 | ✅ |
+| `tests/test_attachment_ref.py` | `TestAddRef` / `TestRemoveRef` / `TestDeleteSemantics` / `TestRefFlag` | 249 | ✅ |
 | `tests/test_attachment_ref_edges.py` | `TestRefOwnerBoundary` / `TestRefDirtyData` / `TestMoveKeepsRefs` | 215 | ✅ |
 | `tests/test_attachment_lookup.py` | `TestRefForm` / `TestRenderable` / `TestResolveId` / `TestResolveName` / `TestResolveBracket` / `TestResolvePath` / `TestScanTextRefs` | 262 | ✅ |
 | `tests/test_attachment_linker.py` | `TestResolveMany` / `TestTextRefs` / `TestPreviewRename` / `TestApplySync` / `TestRewritePath` | 216 | ✅ |
@@ -927,13 +960,13 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_ai_conversations_edge.py` | `StoreEdge` / `ServiceEdge` / `ApiEdge` / `ScaleEdge` | 378 | ✅ |
 | `tests/test_ai_agents.py` | `TestAgentCatalog` / `TestChatPartition` / `TestPlanPartition` / `TestProfileValidation` | 589 | ✅ |
 | `tests/test_ai_quotes.py` | `TestPlainQuotes` / `TestFinalText` / `TestHistoryDisplay` | 175 | ✅ |
-| `tests/test_settings.py` | `TestSettings` | 269 | ✅ |
+| `tests/test_settings.py` | `TestSettings` | 280 | ✅ |
 | `tests/test_auth.py` | `TestAuthService` | 403 | ✅ |
 | `tests/test_passwords.py` | `TestPasswords` | 61 | ✅ |
 | `tests/test_crypto.py` | `TestMetadata` / `TestText` | 155 | ✅ |
 | `tests/test_encryption_service.py` | `TestPassword` / `TestEncryptNode` / `TestIndexesExcludeCiphertext` / `TestTrash` / `TestHandler` | 476 | ✅ |
 | `tests/test_encryption_ui_guards.py` | `TestLockClearsAllCache` / `TestEnsureContentGuard` / `TestHovercardGuard` / `_func` | 78 | ✅ |
-| `tests/test_settings_security_ui.py` | `TestSettingsSplit` | 76 | ✅ |
+| `tests/test_settings_security_ui.py` | `TestSettingsSplit` | 75 | ✅ |
 | `tests/test_backup_service.py` | `TestBackupService` | 321 | ✅ |
 | `tests/test_backup_folder_restore.py` | `TestFolderRestore` | 339 | ✅ |
 | `tests/test_backup_restore_edges.py` | `TestFolderRestoreEdges` | 115 | ✅ |
@@ -961,7 +994,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_linktext_boundary.py` | `TestCodeFenceBoundary` / `TestDedup` / `TestAlias` / `TestEmptyAndLength` | 178 | ✅ |
 | `tests/test_recent_boundary.py` | `BaseRecent` / `TestOrderWithoutRecentAt` / `TestLimit` / `TestDeletedIds` / `TestDirtyInput` | 138 | ✅ |
 | `tests/test_audit_report.py` | `AuditHygieneFixture` / `AuditReportsDelivered` | 165 | ✅ |
-| `tests/test_native_host.py` | `TestNormalizeUrl` / `TestOverlayRect` / `TestStartPage` / `TestTkWindow` / `TestWakeWindow` / `TestDragUnitDeclaration` / `TestPopupUrl` / `TestReportJsPopup` / `TestEventsGuid` / `TestEventsComAccess` / `TestNativeHostRouting` / `TestConfigureLayout` | 477 | ✅ |
+| `tests/test_native_host.py` | `TestNormalizeUrl` / `TestOverlayRect` / `TestStartPage` / `TestTkWindow` / `TestWakeWindow` / `TestDragUnitDeclaration` / `TestPopupUrl` / `TestReportJsPopup` / `TestEventsGuid` / `TestEventsComAccess` / `TestNativeHostRouting` / `TestConfigureLayout` | 515 | ✅ |
 | `tests/test_web_keys.py` | `TestWebKeydownForward` | 339 | ✅ |
 | `tests/test_attach_delete_keys.py` | `TestSyntax` / `TestDeleteSmoke` | 43 | ✅ |
 | `tests/test_browser_tabs.py` | `TestTabLabel` / `TestBrowserTabs` / `TestBrowserTabsSync` | 598 | ✅ |
@@ -972,10 +1005,10 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_browser_loading_ui.py` | `TestLoadingPageWiring` | 52 | ✅ |
 | `tests/test_browser_nav.py` | `TestFirstNavigation` | 41 | ✅ |
 | `tests/test_browser_power.py` | `TestHiddenTabMemory` | 101 | ✅ |
-| `tests/test_browser_loading_guard.py` | `TestLoadingGuardReload` | 154 | ✅ |
-| `tests/test_browser_empty_page.py` | `TestEmptyPageRule` / `TestShellDocumentsInTabs` | 81 | ✅ |
-| `tests/test_external_open.py` | `TestOpenExternal` / `TestOpenPopup` / `TestFocusBrowser` | 191 | ✅ |
-| `tests/test_translators.py` | `TestInjectScript` / `TestInstallOnTab` / `TestPerformRequest` / `TestAutoTranslate` / `TestTranslateTab` | 255 | ✅ |
+| `tests/test_browser_loading_guard.py` | `TestLoadingGuardReload` / `TestFirstFrameHealthLog` | 156 | ✅ |
+| `tests/test_browser_empty_page.py` | `TestEmptyPageRule` / `TestErrorPageUrl` / `TestShellDocumentsInTabs` | 162 | ✅ |
+| `tests/test_external_open.py` | `TestOpenExternal` / `TestOpenPopup` / `TestFocusBrowser` | 194 | ✅ |
+| `tests/test_translators.py` | `TestInjectScript` / `TestInstallOnTab` / `TestPerformRequest` / `TestAutoTranslate` / `TestTranslateTab` | 324 | ✅ |
 | `tests/test_page_skin.py` | `TestInstall` / `TestApply` / `TestHubRoute` / `TestPluginsRoute` | 208 | ✅ |
 | `tests/test_ndm_extension.py` | `TestFind` / `TestPatch` / `TestContentPatch` / `TestPrepare` / `TestStatus` / `TestEnv` | 271 | ✅ |
 | `tests/test_attachment_open_page.py` | `TestPageSuffix` / `TestOpenInApp` / `TestHandlerPassesFlag` | 196 | ✅ |
@@ -996,7 +1029,6 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_wander_hooks.py` | `HookLib` / `TestDeleteHook` / `TestIdempotent` / `TestHistoryFingerprint` | 184 | ✅ |
 | `tests/test_quicknote.py` | `TestRender` / `StoreCase` / `ServiceCase` / `ApiCase` | 287 | ✅ |
 | `tests/test_instance_guard.py` | `MarkerReading` / `GuardState` / `ClaimAndRelease` / `NamedLock` / `LaunchGate` / `LaunchMode` | 353 | ✅ |
-| `tests/test_import_legacy.py` | `ImportLegacyTest` | 46 | ✅ |
 | `tests/test_startpage_prune.py` | `TestAcceptance` / `TestProtect` / `TestKeepDays` / `TestFailureIsolation` / `TestScope` | 242 | ✅ |
 | `tests/test_favicon_prune.py` | `TestPrune` / `TestSampling` / `TestRegression` | 175 | ✅ |
 | `tests/test_startpage_import.py` | `Case` | 225 | ✅ |
@@ -1026,35 +1058,46 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `tests/test_music_pinned.py` | `IdCase` / `StoreCase` / `ServiceCase` / `ApiCase` | 474 | ✅ |
 | `tests/test_music_online_cache.py` | `CountingFetch` / `PlaylistCacheCase` / `ParallelFetchCase` | 241 | ✅ |
 | `tests/test_music_scan.py` | `IncrementalScanCase` / `TransactionCase` | 134 | ✅ |
-| `tests/test_music_player.js` | `MusicEngine` / `FakeAudio` / `FakeLocks` / `FakeChannel` | 491 | ✅ |
+| `tests/test_music_player.js` | `MusicEngine` / `FakeAudio` / `FakeLocks` / `FakeChannel` | 560 | ✅ |
 | `tests/test_music_card.js` | `makePlayer` / `load` | 84 | ✅ |
 | `tests/test_music_card_online.js` | `loadOnline` / `loadLike` / `loadMenu` | 371 | ✅ |
 | `tests/test_music_switch_tabs.js` | `FakeNode` / `loadTabs` | 119 | ✅ |
-| `tests/test_music_session.js` | `vm` / 假 window 与持久化 | 531 | ✅ |
+| `tests/test_music_session.js` | `vm` / 假 window 与持久化 | 532 | ✅ |
 | `tests/test_music_search.js` | Node 测试 + vm 假 window | 75 | ✅ |
 | `tests/test_background_pause.js` | Node 测试 + vm 假 document / window | 105 | ✅ |
 | `tests/test_mobile_shell.js` | Node 测试 + 最小假 DOM（vm；手机端外壳） | 462 | ✅ |
 | `tests/test_mobile_tree.js` | Node 测试 + 最小假 DOM（vm；手机端树状栏单击 / 长按 / 双击 / `treedrag.arm` 待命口径，叶子打开后抽屉保持） | 199 | ✅ |
 | `tests/test_mobile_graph.js` | Node 测试（手机端图谱密集阈值 / 关 hover / 手势中不 cull / CSS 降载 / 长按拖拽 / 拖动 10px 收右键菜单守卫） | 58 | ✅ |
+| `tests/wb-layout.test.js` | Node 测试（白板 AI 排版求解：估尺寸 / 向右与向下自动布局 / 中心参考点 / 避让 / 锚定 / 吸附 / 朝向） | 88 | ✅ |
+| `tests/wb-route.test.js` | Node 测试（白板连线避障路由：背向端口保留并大曲线绕行 / 无遮挡沿用贝塞尔 / 中间与边角遮挡绕行 / 分组不挡 / 自环 / 自由光标预览） | 140 | ✅ |
 | `tests/test_settings_sync.js` | Node 测试（互联同步面板 API 与静态接线守卫） | 37 | ✅ |
 | `tests/test_sync_auto.js` | Node 测试（自动同步调度：防抖 / flush / 隐藏与编辑跳过 / 坏码暂停 / 手动同步） | 209 | ✅ |
 | `tests/test_sync_qr.js` | Node 测试（二维码载荷往返解析 / SVG 生成 / 扫码接线与图标静态守卫） | 84 | ✅ |
+| `tests/test_cloud_auto.js` | Node 测试（云端同步面板接线 / LAN 优先 / 云端延迟重置与自定义 / pending 检查 / 忙碌重试 / 关闭前保存挂钩） | 520 | ✅ |
+| `tests/sync_fakes.py` | `LocalDavServer`（云端同步测试用的本地 WebDAV 替身） | 225 | ✅ |
+| `tests/test_sync_webdav.py` | `TestBaseUrl` / `TestWebDAVAgainstLocalServer` / `TestMultistatusParse` | 136 | ✅ |
+| `tests/test_cloud_sync.py` | `TestCloudLayout` / `TestCloudSync` / `TestCloudApi`（含延迟/待上传/轻量检查/凭据落盘/关闭兜底超时） | 595 | ✅ |
+| `tests/test_credential_vault.py` | `TestCredentialVault`（本地凭据保护：DPAPI / 本地密钥回退 / 状态信封迁移 / 坏密文降级） | 62 | ✅ |
 | `tests/test_editor_retry.js` | Node 测试（编辑器保存失败只提示一次 / 2.5 秒自动重试 / 成功后清脏） | 68 | ✅ |
-| `tests/test_mobile_preload.js` | Node 测试（手机目录缓存预加载 / 欢迎页最近打开重绘 / 原生 onResume 接线） | 98 | ✅ |
+| `tests/test_mobile_preload.js` | Node 测试（手机目录缓存预加载 / 欢迎页最近打开重绘 / 原生 onResume 接线） | 176 | ✅ |
 | `tests/test_mobile_backlinks.js` | Node 静态 + vm 假 DOM（M25 手机右侧跟手抽屉 + M26 双端大纲→反链→引用顺序守卫：右缘手势 / 遮罩 / rpcollapse / 默认收起 / 视觉顺序） | 195 | ✅ |
 | `tests/test_sync_merge.py` | `TestMerge` / `TestSyncMergeSafety` | 202 | ✅ |
 | `tests/test_sync_service.py` | `TestSyncService` / `TestSyncSafetyAndAuto` | 443 | ✅ |
+| `tests/test_sync_crypto.py` | `TestKeyWrap` / `TestSeal` | 128 | ✅ |
 | `tests/test_mobile_update.js` | Node 测试 + 最小假 DOM（vm；设置→关于 检查更新与 App 内更新前端） | 263 | ✅ |
 | `tests/test_pet_track_pick.js` | `makePlayer` / `mount` | 94 | ✅ |
 | `tests/test_pet_route.js` | `boot` / `main` | 105 | ✅ |
-| `tests/test_move_undo.py` | `TestNodeUndo` / `TestAttachmentUndo` | 244 | ✅ |
+| `tests/test_pet_roll.js` | `boot` / `pick` | 69 | ✅ |
+| `tests/test_pet_music_dance.js` | `bootAll` / `main` | 106 | ✅ |
+| `tests/test_move_undo.py` | `TestNodeUndo` / `TestAttachmentUndo` | 288 | ✅ |
+| `tests/test_import_legacy.py` | `ImportLegacyTest` | 71 | ✅ |
 | `tests/test_http_agent.py` | `TestAuth` / `TestWhitelist` / `TestBody` / `TestTokenFile` | 196 | ✅ |
 | `tests/test_agent_scope.py` | `TestNormalize` / `TestExpand` / `TestService` / `TestTrashFilter` / `TestAudit` / `TestReferenceScope` | 519 | ✅ |
 | `tests/test_agent_api.py` | `TestAgentInvoke` / `TestAccessApi` | 161 | ✅ |
 | `tests/test_agent_audit.py` | `TestAgentAudit` | 45 | ✅ |
 | `tests/test_agent_tree.py` | `TestResolvePath` / `TestBuildView` / `TestReferenceView` / `TestService` / `TestHandler` | 285 | ✅ |
 | `tests/test_ingest_service.py` | `TestUpsert` / `TestEvents` / `TestRollback` / `TestAttach` / `TestDelete` / `TestDetach` | 291 | ✅ |
-| `tests/test_mobile_entry.py` | `TestMobileEntry` | 59 | ✅ |
+| `tests/test_mobile_entry.py` | `TestMobileEntry` | 76 | ✅ |
 
 ---
 
@@ -1300,6 +1343,12 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `sync.new_code` | `app/api/handlers/sync.py::SyncApi.new_code`（`sync_new_code`）——轮换 6 位配对码，旧码立即失效 | ✅ |
 | `sync.pull` | `app/api/handlers/sync.py::SyncApi.pull`（`sync_pull`）——入参 `{address,code}`，按配对码拉对端快照，与本地 + 上次基点三份合并，写回并推回对端；本机地址 / 错码 / 不可达分别报 `INVALID_ARG` / `SYNC_BAD_CODE` / `SYNC_UNREACHABLE` | ✅ |
 | `sync.auto` | `app/api/handlers/sync.py::SyncApi.auto`（`sync_auto`）——入参 `{force?}`，用记住的配对地址 + 配对码做一次自动双向合并（先推对端带修订号校验、再写回本机；撞 id 重映射 / 防误删护栏 / 失败回滚）；未配对 / 未开启 / 已暂停回 `{attempted:false,reason}`，错码暂停自动同步并回 `{ok:false,error:SYNC_BAD_CODE}`；可报 `SYNC_SAFETY_BLOCK` / `SYNC_STALE` / `SYNC_WRITE_FAILED` | ✅ |
+| `cloud.status` | `app/api/handlers/sync.py::SyncApi.cloud_status`（`cloud_status`）——回 `{configured,url,user,has_password,has_passphrase,device_id,rev,auto_sync,peers,last_sync,last_result,last_error,delay_minutes,pending}`；`pending` = 本机快照指纹 ≠ `last_pushed`；不返回网盘密码与同步口令（状态文件中二者为 `app/data/credential_vault.py` 密文信封，不回显） | ✅ |
+| `cloud.configure` | `app/api/handlers/sync.py::SyncApi.cloud_configure`（`cloud_configure`）——入参 `{url,user,password,passphrase}`；校验地址/账号/应用密码/口令（≥6 位）后保存到本机 `cloud_sync_state.json`（明文只留内存，落盘经 `credential_vault` 加密并清空明文字段）；换地址或换口令会重置本机云端身份与修订号，不改 `delay_minutes` | ✅ |
+| `cloud.set_delay` | `app/api/handlers/sync.py::SyncApi.cloud_set_delay`（`cloud_set_delay`）——入参 `{minutes}`（0–1440 整数，默认 15，0 = 改后立即上传）；写入 `cloud_sync_state.json` 并回最新 status | ✅ |
+| `cloud.sync` | `app/api/handlers/sync.py::SyncApi.cloud_sync`（`cloud_sync`）——读云端 meta 解数据密钥 → 读其他设备最新快照 → 三方合并 + 护栏 → 写回本机 → 推送本机新修订；失败不改本地（错口令 `CLOUD_BAD_PASS`、网盘密码错 `CLOUD_AUTH_FAILED`、篡改/损坏 `CLOUD_BAD_DATA`、护栏 `CLOUD_SAFETY_BLOCK`、忙 `CLOUD_BUSY`）；手动「立即同步」入口，不受延迟限制 | ✅ |
+| `cloud.auto` | `app/api/handlers/sync.py::SyncApi.cloud_auto`（`cloud_auto`）——入参 `{force?}`，自动同步入口；未配置/已暂停/忙回 `{attempted:false,reason}`，口令或网盘密码错会暂停自动同步；前端只在「最后改动 + delay_minutes 延迟到点且 pending」时触发，不做轮询；正常关闭软件由 lifecycle `flush_on_exit` 在有待上传改动时补传一次（硬超时 4 秒） | ✅ |
+| `cloud.check` | `app/api/handlers/sync.py::SyncApi.cloud_check`（`cloud_check`）——无入参，启动/回前台轻量检查；后端只读 `meta.json` 与设备/对端目录最新修订号，无对端新修订或云端为空回 `{attempted:true,ok:true,changed:false,skipped:"unchanged"|"empty"}`（不下载快照、不解密、不合并、不上传）；有变化才走整轮 `sync` 并回 `{attempted:true,ok:true,changed,…}`；未配置/暂停/忙回 `{attempted:false,reason}`；由前端 `trigger('boot'|'foreground')` 在 LAN 之后调用，`poll` 不调用 | ✅ |
 | `pet.chat_start` | `app/api/handlers/pet_chat.py::PetChatApi.start`（`pet_chat_start`）——入参 `{text}`（上限 200 字）、`{theme:dark\|light}` 环境态、可选 `{candidates:[节点名…],fragment:"摘出来的名字"}`；**立刻**回 `{job_id}`，模型调用在后台线程跑；不建会话、不写流水、不调工具，历史只在服务端内存里留 3 轮；未配密钥报 `AI_NOT_CONFIGURED`（前端据此提示「先去设置里填 Key」）。`candidates` **出现即表示「本地把这句话当成跳节点但没对上」**（空列表也算，意思是连相近的都没有）：这一轮让模型先判这句是不是真在找节点，是的话 `ui.navigate` 的 value 只能从候选里逐字挑（`parse_reply` 复核，挑不中就把动作丢掉），`say` 缺不确定语气时自动补「，你看对不对？」 | ✅ |
 | `pet.chat_job` | `app/api/handlers/pet_chat.py::PetChatApi.job`（`pet_chat_job`）——入参 `{job_id}`，回 `{status:running|done|error,result:{say,act},error:{code,message}}`；`say` ≤60 字，`act` 为 `{op,value}` 且已过后端白名单、无动作时为 null；前端每 ~700ms 轮询，20 秒兜底报「走神了」 | ✅ |
 
@@ -1378,7 +1427,7 @@ web  ──►  api  ──►  services  ──►  data  ──►  core
 | `export_dir` | `garden_v2/exports` | 系统「选择导出位置」的初始目录（用户副本不是库数据；`/exports/` 已进 `.gitignore`，每次导出仍可改选） |
 | `garden_json` / `contents_json` | `garden.json` / `node_contents.json` | `garden.json` 是树与设置；`contents_json` 只是旧格式迁移 / 备份交换路径，正文真身在 `contents/` |
 | `ui_state_json` | `ui_state.json` | 纯界面偏好，可随时重建 |
-| `legacy_data_dir` | `<GARDEN_HOME>/...`（旧版数据目录） | 旧数据来源（只读，首次拷副本） |
+| `legacy_data_dir` | `C:\数字花园\digital_garden\data` | 旧数据来源（只读，首次拷副本） |
 | `backup_keep` | 10 | `.bak` 保留份数 |
 | `history_dir` | `node_history` | 节点内容历史目录（`data_dir` 下），不在备份白名单里、不产生 `.bak` |
 | `history_min_chars` | 50 | 累计改动字符阈值（0–500，0 = 关闭门控退回 v1 行为）；可在设置 → 数据与备份里调 |
@@ -1607,23 +1656,23 @@ Git Bash / MSYS 里会被当成路径改写（`/f`→`F:/`、`/grant`→`.../Por
 | **移动端 M6 · 检查更新（2026-12-20）** | `android/app/src/main/java/com/hortus/mobile/MainActivity.kt`：`NativeBridge` 注入 `window.HortusNative`（`versionName` / `versionCode` / `updateUrl` / `setUpdateUrl` 存 SharedPreferences / `checkUpdate` 后台拉 `latest.json` 比 `versionCode` / `openUrl` 只放行 http(s) 交系统浏览器），`fetchUpdate` 8s 超时 + 最多 3 次重定向 + 兼容 snake_case，结果经 `deliverUpdateResult` 调 `Garden.update.onResult(<JSON>)`；`android/app/build.gradle.kts`：版本 0.2.1（versionCode 3）、`buildConfig = true`、`-PhortusUpdateUrl` 写 `BuildConfig.UPDATE_URL`（默认空）；`network_security_config.xml` 放开明文（局域网 http 更新源）；新增 `web/js/components/update-check.js`（`G.update`：桌面无桥早退；手机端「关于」页挂「更新」组——地址输入框 change 即存、检查更新按钮、结果卡片 is-new/is-ok/is-info/is-error，有新版给「打开下载链接」+ 版本 / 大小 / 说明）；`settings-about.js` 应用版本读真值并调 `G.update.mount(host)`；`index.html` 引入脚本；`mobile-panels.css` 加 `.upd-*` 触控样式；`tests/test_mobile_shell.js` 加 4 例。BlueStacks 实测：空地址提示、有新版弹卡片并拉起 Chrome 下载页、已是最新、404 / 坏 JSON / 缺字段 / 连不上、杀进程重开地址仍在；产物 `android/apk/hortus-0.2.1-arm64-v8a.apk` / `hortus-0.2.1-x86_64.apk`；Node 89 例、pytest 3214 passed / 1 skipped、`map_check` 存量 FAIL 15 | ✅ |
 | **移动端 M7 · 去登录锁 / 底栏四格 / 边缘跟手抽屉（2026-12-20）** | 用户真机 0.2.1 截图反馈三条：登录卡被裁、底栏「笔记」点了没反应且底栏被系统三键栏压住、侧栏是突兀长方形 → ① 去登录锁：`web/js/boot-theme.js` 在 `host=mobile` 首帧 `removeAttribute('data-locked')`，`web/js/components/login-gate.js` 手机端移除 `#loginGate` 后早退（不绑事件 / 不请求 auth），`web/css/mobile.css` 藏 `#loginGate`；② 系统栏：`activity_main.xml` 根布局 `id=root`，`MainActivity.kt` API 35+ 用 `OnApplyWindowInsetsListener` 按 `systemBars() or displayCutout()` 与 `ime()` 垫 `root` padding（Android 15 强制 edge-to-edge；API < 35 不动），`NativeBridge.setChromeColor(css, dark)` 设 `root` 底色并切状态栏 / 导航栏图标明暗，`web/js/mobile.js::syncChrome` 启动与 `MutationObserver` 监听 `data-theme` 上报；③ 底栏 5 → 4 格（目录 / ＋新建 / 图谱 / 设置；「笔记」＝`switchTab('edit')` 人已在编辑页故点了没反应，图谱页回笔记走 `#gvClose`），`mobile.css` `--mnav-h: 54px`、`:active` 反馈、新建图标缩小；④ 抽屉：`mobile.css` `--mdrawer-w: min(82vw,320px)`、圆角 `0 18px 18px 0` + 阴影 + `var(--panel)`、`.mdrawer-drag` 关过渡，顶部轨道横排（`.sidebar > .rail` row、隐藏 `.rail-hl` 与 `::before`、`.rbtn` 40×40、`.rbtn.active` 用 `--accent-soft`）、`.tb-brand` 40×40 可点开合；`mobile.js` 触摸手势：左缘 24px 右划跟手拉出（`sidebar.style.transform` 跟手指 + 遮罩 `opacity`）、松手过 32% 宽或速度 > 0.35px/ms 展开、抽屉面左划 28% 宽 / −0.35px/ms 收起、竖向让滚动、设置 / 园丁开着不抢、`touchcancel` 复原；⑤ 版本升 0.2.2（versionCode 4），产物 `android/apk/hortus-0.2.2-arm64-v8a.apk`（20,619,110 B）/ `hortus-0.2.2-x86_64.apk`（20,970,113 B）；`tests/test_mobile_shell.js` 假 DOM 补能力并新增/改动用例（Node 92 例）。BlueStacks 720×1520 实测：直达首页无登录卡、4 格底栏、左缘 swipe 开抽屉、CDP 触摸半途 `mdrawer-drag=true` / `translateX(-128px)` / `opacity=0.6`、松手展开清行内样式、抽屉面左划收起、点花朵开合、图谱 ↔ 笔记往返、设置可开；Android 15 真机 edge-to-edge 待在真机复验；`map_check` 存量 FAIL 15 | ✅ |
 | **移动端 M8 · 园丁右侧半屏抽屉 / 底栏去设置 / 轨道去 AI 入口（2026-12-20）** | 用户真机 0.2.2 反馈：AI 入口不要放树状栏、园丁不要全屏要像桌面一样右侧滑出半屏、底栏去掉设置（右上角已有）、树状栏观感待讨论 → ① `web/js/mobile.js`：`HIDE_FEATURES` 加回 `ai`（`features.js` 过滤轨道与设置功能区的 AI 项，顶栏 `#aiBtn` 照常开园丁）；`build()` 底栏 4 → 3 格（目录 / ＋新建 / 图谱）；② `web/css/mobile.css`：根变量 `--gdrawer-w: min(76vw, 370px)`，`html[data-host="mobile"] .gd` 由 `100vw` 全屏改右侧半屏（宽 `var(--gdrawer-w)`、左缘 `border-radius: 18px 0 0 18px`、阴影、`.26s var(--ease-std)`、`overflow:hidden`），`.gd-scrim` 加深 `rgba(15,17,22,.34)`，`.gd-cap-pop` 改 `left:auto; right:12px; width:min(352px, calc(var(--gdrawer-w) - 24px))`；③ 版本 0.2.3（versionCode 5），产物 `android/apk/hortus-0.2.3-arm64-v8a.apk`（20,619,418 B）/ `hortus-0.2.3-x86_64.apk`（20,976,145 B）；④ `tests/test_mobile_shell.js` 改底栏 3 格 / `ai` 隐藏断言并补 css 守卫（Node 92 例）。BlueStacks 720×1520 实测：底栏 `目录/新建/图谱`、轨道只剩 `tree/recent/fav`、点叶子开园丁 `rect=[115,0,365,990]`、圆角 18px、遮罩 show、点遮罩关闭；树状栏美观第三条未动，回复给讨论稿待拍板；`map_check` 存量 FAIL 15 | ✅ |
-| **移动端 M9 · App 内更新（2026-12-20）** | 用户真机 0.2.3 反馈「检查更新下载的是一个压缩包，能不能直接检测更新 + 直接更新覆盖重启」→ 新增 `android/app/src/main/java/com/hortus/mobile/UpdateInstaller.kt`（后台下载 latest.json 的 url 到 `filesDir/update/hortus-update.apk`，进度 / 校验包名·版本码·总长 / Android 8+ 未开「安装未知应用」先跳系统授权页、`onResume` 自动续弹安装器 / `ACTION_VIEW` + content:// + `FLAG_GRANT_READ_URI_PERMISSION` 调系统安装页）、`ApkProvider.kt`（只读 ContentProvider，不引 AndroidX）、`UpdateRestartReceiver.kt`（`MY_PACKAGE_REPLACED` 拉起 `MainActivity`）；`MainActivity.kt` 加 `installer`、`NativeBridge.downloadAndInstall`、`evalUpdate`（`onProgress` / `onInstallState`）、启动清残留安装包；`AndroidManifest.xml` 加 `REQUEST_INSTALL_PACKAGES` + provider + receiver；`web/js/components/update-check.js` 主按钮改「立即更新」+ 进度条 + 等待授权/安装器/重试/失败阶段提示 + 「用浏览器下载」兜底；`mobile-panels.css` 补 `.upd-alt` / `.upd-progress*`；版本 0.2.3 → 0.2.4（versionCode 6）；`tests/test_mobile_update.js`（从 `test_mobile_shell.js` 拆出）更新有新版断言并加进度/阶段/旧壳回退用例（Node 93 例）。BlueStacks 用临时 versionCode 7 测试包端到端验证：下载 4%→33%→66%→96% → 授权页 → 返回自动弹安装页 → 安装成功 → 自动拉回 MainActivity（pid 换新、笔记仍在）；产物 `hortus-0.2.4-arm64-v8a.apk`（20,630,170 B）/ `-x86_64.apk`（20,981,237 B）；更新清单 （GitHub Releases） | ✅ |
+| **移动端 M9 · App 内更新（2026-12-20）** | 用户真机 0.2.3 反馈「检查更新下载的是一个压缩包，能不能直接检测更新 + 直接更新覆盖重启」→ 新增 `android/app/src/main/java/com/hortus/mobile/UpdateInstaller.kt`（后台下载 latest.json 的 url 到 `filesDir/update/hortus-update.apk`，进度 / 校验包名·版本码·总长 / Android 8+ 未开「安装未知应用」先跳系统授权页、`onResume` 自动续弹安装器 / `ACTION_VIEW` + content:// + `FLAG_GRANT_READ_URI_PERMISSION` 调系统安装页）、`ApkProvider.kt`（只读 ContentProvider，不引 AndroidX）、`UpdateRestartReceiver.kt`（`MY_PACKAGE_REPLACED` 拉起 `MainActivity`）；`MainActivity.kt` 加 `installer`、`NativeBridge.downloadAndInstall`、`evalUpdate`（`onProgress` / `onInstallState`）、启动清残留安装包；`AndroidManifest.xml` 加 `REQUEST_INSTALL_PACKAGES` + provider + receiver；`web/js/components/update-check.js` 主按钮改「立即更新」+ 进度条 + 等待授权/安装器/重试/失败阶段提示 + 「用浏览器下载」兜底；`mobile-panels.css` 补 `.upd-alt` / `.upd-progress*`；版本 0.2.3 → 0.2.4（versionCode 6）；`tests/test_mobile_update.js`（从 `test_mobile_shell.js` 拆出）更新有新版断言并加进度/阶段/旧壳回退用例（Node 93 例）。BlueStacks 用临时 versionCode 7 测试包端到端验证：下载 4%→33%→66%→96% → 授权页 → 返回自动弹安装页 → 安装成功 → 自动拉回 MainActivity（pid 换新、笔记仍在）；产物 `hortus-0.2.4-arm64-v8a.apk`（20,630,170 B）/ `-x86_64.apk`（20,981,237 B）；更新清单 https://aka.doubaocdn.com/s/PFoKRevqKq | ✅ |
 | **移动端 M10 · 左侧抽屉贴顶 + 与右侧园丁镜像对齐（2026-12-20）** | 用户真机 0.2.4 两张截图：「左侧树状栏改为贴顶 顶部不要空一块 右侧ai窗口和左侧对齐 尺寸和位置都对齐」→ 根因：`.sidebar` 是 absolute 挂在 `.workspace` 里（被顶栏/底栏夹住），`.gd` 是 fixed 全高，且宽度/层级各一套 → ① `web/css/mobile.css`：根变量统一 `--drawer-w: min(76vw, 360px)`（`--mdrawer-w` / `--gdrawer-w` 都指向它）；`.sidebar` 改 `position: fixed; left:0; top:0; bottom:0; height:auto` + `z-index: var(--z-gd)`(81) 盖住顶栏底栏；`.mdrawer-mask` 改 `fixed; inset:0; z-index: var(--z-gd-scrim)`(80) + 底色 `rgba(15,17,22,.34)`；左右圆角 `0 18px 18px 0` ↔ `18px 0 0 18px`、阴影 `10px 0 38px rgba(0,0,0,.26)` ↔ `-10px 0 38px rgba(0,0,0,.26)` 镜像；`mobile.js` 无需改；② 版本 0.2.4 → 0.2.5（versionCode 7），产物 `hortus-0.2.5-arm64-v8a.apk`（20,630,342 B）/ `-x86_64.apk`；③ `tests/test_mobile_shell.js` CSS 守卫随变量更新（Node 93 例）。BlueStacks 1080×2400（CSS 720×1416）CDP 实测：左 sidebar 与右 .gd 均 fixed top 0 / bottom 1416 / width 360 / z 81 / 圆角 18px 镜像、遮罩同 80 与底色；树状栏视觉重做仍待拍板 | ✅ |
-| **移动端 M11 · 树状栏单击进入 / 长按菜单（2026-12-20）** | 用户真机 0.2.5 反馈：点树节点抽屉就缩回去、跳不了子节点；手机双击太机械，要单击进入、长按选中高亮弹右键菜单 → 根因：`web/js/mobile.js::onClick` 对 `.sidebar .node` 一律 `closeDrawer()`，单击只走桌面 `onSelect`，进入节点绑在 `dblclick`。改法：新增 `web/js/mobile-tree.js`（174 行，`G.mobileTree.init()` 由 `web/js/mobile.js::init` 调用）——capture 阶段拦树行 click 并阻止冒泡：有子节点 → 清多选 + `shell.view.navigate(id)` 进下一层且抽屉保持打开；叶子 → `shell.view.select(node)` 打开正文 + `closeDrawer()`、`currentId` 留父层；`.chev` / 改名框不拦；长按 480ms（位移 ≤10px，超阈值取消）→ `nodemulti.only` + `store.setSelected` + `refreshActive` 高亮 + 桌面同源 `ctxmenuNodes`/`ctxmenuNode` 数据 `G.ctxmenu.open(items,x,y,liveRow)`，抽屉不关，700ms 内尾随 click 被吞，`G.mobile.cancelDrag()` 防抽屉拖动接管；手机端 `dblclick` / `isTrusted` 原生 `contextmenu` 在树内被吃，桌面端 `isMobile()` 为 false 不挂监听。`mobile.js` 导出 `cancelDrag()`；`mobile-panels.css` 加树行禁选/禁 touch-callout/`touch-action: manipulation` 与 `.node.ctx-on` 高亮加强（`mobile.css` 仍 400 行）；`index.html` 在 `mobile.js` 后引入 `mobile-tree.js`；版本 0.2.6（versionCode 8）。验证：新增 `tests/test_mobile_tree.js` 3 例，Node 96 / pytest 3214 passed 1 skipped / smoke PASS / `map_check` 存量 FAIL 15；BlueStacks 0.2.6 x86_64 真触摸实测单击文件夹进入子层抽屉不关、单击叶子打开正文并收抽屉、长按高亮并弹 13 项节点菜单且抽屉不关、尾随 click 被吞；产物 `hortus-0.2.6-arm64-v8a.apk`（20,633,424 B，`（GitHub Releases）`）/ `hortus-0.2.6-x86_64.apk`（20,984,531 B），清单 `（GitHub Releases）`；未 commit |
+| **移动端 M11 · 树状栏单击进入 / 长按菜单（2026-12-20）** | 用户真机 0.2.5 反馈：点树节点抽屉就缩回去、跳不了子节点；手机双击太机械，要单击进入、长按选中高亮弹右键菜单 → 根因：`web/js/mobile.js::onClick` 对 `.sidebar .node` 一律 `closeDrawer()`，单击只走桌面 `onSelect`，进入节点绑在 `dblclick`。改法：新增 `web/js/mobile-tree.js`（174 行，`G.mobileTree.init()` 由 `web/js/mobile.js::init` 调用）——capture 阶段拦树行 click 并阻止冒泡：有子节点 → 清多选 + `shell.view.navigate(id)` 进下一层且抽屉保持打开；叶子 → `shell.view.select(node)` 打开正文 + `closeDrawer()`、`currentId` 留父层；`.chev` / 改名框不拦；长按 480ms（位移 ≤10px，超阈值取消）→ `nodemulti.only` + `store.setSelected` + `refreshActive` 高亮 + 桌面同源 `ctxmenuNodes`/`ctxmenuNode` 数据 `G.ctxmenu.open(items,x,y,liveRow)`，抽屉不关，700ms 内尾随 click 被吞，`G.mobile.cancelDrag()` 防抽屉拖动接管；手机端 `dblclick` / `isTrusted` 原生 `contextmenu` 在树内被吃，桌面端 `isMobile()` 为 false 不挂监听。`mobile.js` 导出 `cancelDrag()`；`mobile-panels.css` 加树行禁选/禁 touch-callout/`touch-action: manipulation` 与 `.node.ctx-on` 高亮加强（`mobile.css` 仍 400 行）；`index.html` 在 `mobile.js` 后引入 `mobile-tree.js`；版本 0.2.6（versionCode 8）。验证：新增 `tests/test_mobile_tree.js` 3 例，Node 96 / pytest 3214 passed 1 skipped / smoke PASS / `map_check` 存量 FAIL 15；BlueStacks 0.2.6 x86_64 真触摸实测单击文件夹进入子层抽屉不关、单击叶子打开正文并收抽屉、长按高亮并弹 13 项节点菜单且抽屉不关、尾随 click 被吞；产物 `hortus-0.2.6-arm64-v8a.apk`（20,633,424 B，`https://aka.doubaocdn.com/s/2gnpQ0I0VL`）/ `hortus-0.2.6-x86_64.apk`（20,984,531 B），清单 `https://aka.doubaocdn.com/s/16TVm8IX05`；未 commit |
 | **移动端 M13 · 窄屏巡检收尾（2026-12-20）** | `web/css/mobile-panels.css`（228 行）补园丁右抽屉 / 设置分页 / 数据与备份统计与备份卡 / 顶栏搜索下拉 / 节点右键菜单 / 图谱详情浮层六类窄屏问题；`gardener-composer.js` / `gardener-agents.js` 手机端短占位符「让园丁做点什么…」；`tests/test_mobile_shell.js` 加守卫；0.2.8 x86_64 实测 | ✅ |
 | **移动端 M14 · 叶子打开保持树状抽屉（2026-12-20）** | `web/js/mobile-tree.js` 删除叶子分支 `closeDrawer()`：打开正文后左侧抽屉保持，改为点遮罩 / 左滑关闭；`tests/test_mobile_tree.js` 叶子用例断言 `mdrawer-open`；0.2.9 模拟器实测 | ✅ |
 | **移动端 M15 · 图谱手机端降载（2026-12-20）** | `web/js/components/graphrender.js`：手机端 `DENSE_MOBILE=200` 密集阈值、`bindHover` 手机不挂 mouseenter、手势中跳过标签避让 cull 由 `markPan` 收尾；`mobile-panels.css`：`touch-action:none`、label 去 stroke/paint-order、node `filter:none`、panning 时藏 badge；新增 `tests/test_mobile_graph.js` 3 例；0.2.9 模拟器 782 节点库实测降载生效 | ✅ |
 | **移动端 M16 · 手机 ↔ 电脑互联同步（2026-12-20）** | 新增 `app/core/sync_merge.py`（三份快照纯函数合并：单边采纳 / 双改按 `updated_at` 新者胜 / 删改冲突保留改过方 / 并行新建同 id 重映射）、`app/core/sync_http.py`（stdlib 局域网 HTTP：`/hortus-sync/ping|snapshot|apply`，`X-Hortus-Code` 6 位配对码校验）、`app/services/sync_service.py`（`data/sync_state.json`、`data/sync_backups/` 写前备份留 5 份、应用后 emit `tree:reloaded`/`sync:applied`、两端记共同基点）、`app/api/handlers/sync.py` + `app/api/calls/sync.py`；`bridge.py`/`bootstrap.py` 接线；`mobile_entry.py` 设 `GARDEN_DEVICE_KIND=mobile`；AndroidManifest 加网络权限；前端 `settings-sync.js`/`settings-sync.css` 在设置→数据与备份接「互联同步」面板；同步范围仅节点树与正文，不含密码 / 回收站 / 设置 / 附件。pytest 11 例、Node 静态守卫 3 例通过；0.2.9 BlueStacks 实测双向同步成功、二次幂等、错码 / 本机地址保护与面板按钮均验证 | ✅ |
-| **移动端 M17 · 二维码配对同步 + 启动图标（2026-12-20）** | 同步配对从手输地址/配对码改为扫二维码：`web/vendor/qrcode.js`（qrcode-generator 1.4.4 MIT，56,694 B）；新增 `web/js/components/settings-sync-qr.js`（`hortus-sync://pair?address=<ip:port>&code=<6位>` 构建/解析、优先 192.168 地址、SVG 生成）；`settings-sync.js` 电脑端运行中显示 176×176 二维码，手机端显示「扫码配对电脑」，原生回传后自动填地址/码并立即 `syncPull`，手动输入折叠到 `details.sync-manual`；`settings-sync.css` / `mobile-panels.css` 加二维码与扫码按钮样式；Android 新增 `ScanActivity.kt`（原生 Camera API 预览 + ZXing 核心解 QR，连续对焦/手电/取消），`MainActivity.kt` 加 `REQ_CAMERA=42` / `REQ_SCAN=43`、`NativeBridge.scanQr`、`onActivityResult` 回传 `Garden.settingsSync.onScanResult`，`AndroidManifest.xml` 声明 CAMERA 权限（camera.any required=false）与 ScanActivity；`build.gradle.kts` 版本 0.3.0（versionCode 12）+ `com.google.zxing:core:3.5.3`；同时补上 App 启动图标：`web/assets/favicon.png` 生成 mipmap-mdpi~xxxhdpi `ic_launcher.png` / `ic_launcher_round.png` / `ic_launcher_foreground.png` + `mipmap-anydpi-v26` 自适应 XML + 背景色 `#141826`，清单加 `android:icon` / `android:roundIcon`（此前清单未声明图标，装出来是默认安卓机器人）。验证：新增 `tests/test_sync_qr.js` 3 例、Node 105 全过、pytest 3225 passed / 1 skipped / 89 subtests、smoke PASS、map_check 存量 FAIL 15；BlueStacks 0.3.0 实测设置同步面板 360 宽无溢出、真实点击「扫码配对电脑」拉起 ScanActivity 原生相机预览、返回取消静默回设置；隔离数据桌面端实测开启互联出二维码（192.168.0.100:8787 / 158718），用二维码载荷 `onScanResult` 模拟扫码成功同步（updated 3 / conflicts 10）；原生扫码解码真二维码待真机复验；产物 `hortus-0.3.0-arm64-v8a.apk`（21,086,627 B，`（GitHub Releases）`）/ `hortus-0.3.0-arm64-v8a-apk.zip`（`（GitHub Releases）`）/ 清单 `（GitHub Releases）` | ✅ |
-| **移动端 M18 · 自动同步 + 数据安全加固（2026-12-20）** | 在 M17 扫码配对成功并记住对方地址/6 位码（`sync_state.json` 的 `peer_address` / `peer_code` / `auto_sync`，`status` 不暴露 `peer_code`）基础上开启自动同步：新增 `web/js/components/settings-sync-auto.js`（回前台 / 本地改动停顿 3 秒 / 前台每 45 秒 / 打开后 boot 触发 `syncAuto`；触发前先 flush 白板与编辑器；远程/轮询中正在输入框编辑时跳过；配对码失效提示一次并暂停；手动「立即同步」走 `force:true`）；`settings-sync.js` 增加「自动同步」状态行与「立即同步」按钮，`web/js/app.js::refreshAfterSync` 同步后保留当前标签/正文只刷新数据。后端新增 `app/api/calls/sync.py::sync_auto` + `app/api/handlers/sync.py::SyncApi.auto` + `SyncService::auto_pull(force?)`；`sync_pull` 成功后自动记配对。数据安全加固：① `sync_merge.py` 撞 id 判定改为基于基点 + created_at + 正文：基点之后两边新建同 id（含同一秒同名不同正文）必错开保留；删除后复用旧 id 新建与另一边编辑旧节点时两者都保留；时间戳并列按 device_id 字典序兜底使双向合并对称；合并后悬空 parent/自环/环挂回根层不丢节点；② 新增 `app/core/sync_safety.py`：快照形状/重复 id/正文形状校验，`safety_block` 拦截空对端快照清库、一次删除 ≥25 个且 ≥30% 节点（整库清空必拦），`snapshot_fingerprint` 计算修订号；③ `sync_http.py` 响应头 `X-Hortus-Rev` / 请求头 `X-Hortus-Base-Rev`，`/apply` 改为 `receive_snapshot` 校验修订号（数据刚变返回 `SYNC_STALE` 让发起端自动重试最多 3 次，避免覆盖对端刚保存的修改）；`pull` 改为先带修订号推对端再写回本机，本机在推送期间又有改动则跳过写回并重试（`SYNC_LOCAL_CHANGED`），任一侧失败都不丢数据；④ 新增 `app/data/sync_store.py`（从 service 拆出）：写前备份保留 15 份，应用快照失败（如正文写盘异常）回滚旧节点/正文并抛 `SYNC_WRITE_FAILED`，写前校验，保留顶层 settings/password/trash 等键；⑤ 加锁 `_pull_lock` / `_apply_lock` / `store.lock` 串行化并发同步。验证：`tests/test_sync_merge.py` 增 9 个安全边界用例（同秒同名撞 id、id 复用、孤儿挂根、并列时间对称、空基点首同步等）；`tests/test_sync_service.py` 增 12 个端到端用例（配对记忆与后续自动同步、暂停/错码/关闭、修订号过期重试、推送期间本机编辑保留、写盘失败回滚、空远端/大删拦截、坏快照拒绝、同秒撞 id 自动同步、冲突旧文进备份、顶层键保留、空快照拒绝、忙时跳过、备份轮转）；新增 `tests/test_sync_auto.js` 5 例。Node 110 全过、pytest 3247 passed / 1 skipped / 89 subtests、smoke PASS、map_check 存量 FAIL 15；BlueStacks 0.3.1 x86_64 实测与隔离桌面服务配对后：新建节点停顿约 3 秒自动同步到桌面（桌面 garden.json 出现新节点），桌面新建节点后前台触发自动同步拉回且刷新手机树；设置→数据与备份显示「自动同步 · 已配对 … · 自动同步开」与「立即同步」按钮。产物 `hortus-0.3.1-arm64-v8a.apk`（21,105,367 B，`（GitHub Releases）`）/ `hortus-0.3.1-arm64-v8a-apk.zip`（`（GitHub Releases）`）/ 清单 `（GitHub Releases）`；真机 ColorOS 前台/后台切换与真实相机扫码解码待复验 | ✅ |
+| **移动端 M17 · 二维码配对同步 + 启动图标（2026-12-20）** | 同步配对从手输地址/配对码改为扫二维码：`web/vendor/qrcode.js`（qrcode-generator 1.4.4 MIT，56,694 B）；新增 `web/js/components/settings-sync-qr.js`（`hortus-sync://pair?address=<ip:port>&code=<6位>` 构建/解析、优先 192.168 地址、SVG 生成）；`settings-sync.js` 电脑端运行中显示 176×176 二维码，手机端显示「扫码配对电脑」，原生回传后自动填地址/码并立即 `syncPull`，手动输入折叠到 `details.sync-manual`；`settings-sync.css` / `mobile-panels.css` 加二维码与扫码按钮样式；Android 新增 `ScanActivity.kt`（原生 Camera API 预览 + ZXing 核心解 QR，连续对焦/手电/取消），`MainActivity.kt` 加 `REQ_CAMERA=42` / `REQ_SCAN=43`、`NativeBridge.scanQr`、`onActivityResult` 回传 `Garden.settingsSync.onScanResult`，`AndroidManifest.xml` 声明 CAMERA 权限（camera.any required=false）与 ScanActivity；`build.gradle.kts` 版本 0.3.0（versionCode 12）+ `com.google.zxing:core:3.5.3`；同时补上 App 启动图标：`web/assets/favicon.png` 生成 mipmap-mdpi~xxxhdpi `ic_launcher.png` / `ic_launcher_round.png` / `ic_launcher_foreground.png` + `mipmap-anydpi-v26` 自适应 XML + 背景色 `#141826`，清单加 `android:icon` / `android:roundIcon`（此前清单未声明图标，装出来是默认安卓机器人）。验证：新增 `tests/test_sync_qr.js` 3 例、Node 105 全过、pytest 3225 passed / 1 skipped / 89 subtests、smoke PASS、map_check 存量 FAIL 15；BlueStacks 0.3.0 实测设置同步面板 360 宽无溢出、真实点击「扫码配对电脑」拉起 ScanActivity 原生相机预览、返回取消静默回设置；隔离数据桌面端实测开启互联出二维码（192.168.0.100:8787 / 158718），用二维码载荷 `onScanResult` 模拟扫码成功同步（updated 3 / conflicts 10）；原生扫码解码真二维码待真机复验；产物 `hortus-0.3.0-arm64-v8a.apk`（21,086,627 B，`https://aka.doubaocdn.com/s/UPCLC1oXt8`）/ `hortus-0.3.0-arm64-v8a-apk.zip`（`https://aka.doubaocdn.com/s/E8AVBMUuPI`）/ 清单 `https://aka.doubaocdn.com/s/XQ36FGhvI8` | ✅ |
+| **移动端 M18 · 自动同步 + 数据安全加固（2026-12-20）** | 在 M17 扫码配对成功并记住对方地址/6 位码（`sync_state.json` 的 `peer_address` / `peer_code` / `auto_sync`，`status` 不暴露 `peer_code`）基础上开启自动同步：新增 `web/js/components/settings-sync-auto.js`（回前台 / 本地改动停顿 3 秒 / 前台每 45 秒 / 打开后 boot 触发 `syncAuto`；触发前先 flush 白板与编辑器；远程/轮询中正在输入框编辑时跳过；配对码失效提示一次并暂停；手动「立即同步」走 `force:true`）；`settings-sync.js` 增加「自动同步」状态行与「立即同步」按钮，`web/js/app.js::refreshAfterSync` 同步后保留当前标签/正文只刷新数据。后端新增 `app/api/calls/sync.py::sync_auto` + `app/api/handlers/sync.py::SyncApi.auto` + `SyncService::auto_pull(force?)`；`sync_pull` 成功后自动记配对。数据安全加固：① `sync_merge.py` 撞 id 判定改为基于基点 + created_at + 正文：基点之后两边新建同 id（含同一秒同名不同正文）必错开保留；删除后复用旧 id 新建与另一边编辑旧节点时两者都保留；时间戳并列按 device_id 字典序兜底使双向合并对称；合并后悬空 parent/自环/环挂回根层不丢节点；② 新增 `app/core/sync_safety.py`：快照形状/重复 id/正文形状校验，`safety_block` 拦截空对端快照清库、一次删除 ≥25 个且 ≥30% 节点（整库清空必拦），`snapshot_fingerprint` 计算修订号；③ `sync_http.py` 响应头 `X-Hortus-Rev` / 请求头 `X-Hortus-Base-Rev`，`/apply` 改为 `receive_snapshot` 校验修订号（数据刚变返回 `SYNC_STALE` 让发起端自动重试最多 3 次，避免覆盖对端刚保存的修改）；`pull` 改为先带修订号推对端再写回本机，本机在推送期间又有改动则跳过写回并重试（`SYNC_LOCAL_CHANGED`），任一侧失败都不丢数据；④ 新增 `app/data/sync_store.py`（从 service 拆出）：写前备份保留 15 份，应用快照失败（如正文写盘异常）回滚旧节点/正文并抛 `SYNC_WRITE_FAILED`，写前校验，保留顶层 settings/password/trash 等键；⑤ 加锁 `_pull_lock` / `_apply_lock` / `store.lock` 串行化并发同步。验证：`tests/test_sync_merge.py` 增 9 个安全边界用例（同秒同名撞 id、id 复用、孤儿挂根、并列时间对称、空基点首同步等）；`tests/test_sync_service.py` 增 12 个端到端用例（配对记忆与后续自动同步、暂停/错码/关闭、修订号过期重试、推送期间本机编辑保留、写盘失败回滚、空远端/大删拦截、坏快照拒绝、同秒撞 id 自动同步、冲突旧文进备份、顶层键保留、空快照拒绝、忙时跳过、备份轮转）；新增 `tests/test_sync_auto.js` 5 例。Node 110 全过、pytest 3247 passed / 1 skipped / 89 subtests、smoke PASS、map_check 存量 FAIL 15；BlueStacks 0.3.1 x86_64 实测与隔离桌面服务配对后：新建节点停顿约 3 秒自动同步到桌面（桌面 garden.json 出现新节点），桌面新建节点后前台触发自动同步拉回且刷新手机树；设置→数据与备份显示「自动同步 · 已配对 … · 自动同步开」与「立即同步」按钮。产物 `hortus-0.3.1-arm64-v8a.apk`（21,105,367 B，`https://aka.doubaocdn.com/s/bEf4WKyYQV`）/ `hortus-0.3.1-arm64-v8a-apk.zip`（`https://aka.doubaocdn.com/s/XN8JUEpI1V`）/ 清单 `https://aka.doubaocdn.com/s/n7AVDGMmzK`；真机 ColorOS 前台/后台切换与真实相机扫码解码待复验 | ✅ |
 | **移动端 M21 · 同步即时刷新 + 手机首屏预加载（2026-12-20，未发版）** | 用户反馈电脑同步的日记要重启手机才出现、手机启动前几秒树与最近打开空白。根因：① 安卓切回前台 WebView visibilitychange 不可靠 + 45 秒轮询后台挂起；② 手机 WebView 本地服务端口随机导致 localStorage 按 origin 隔离丢缓存；首屏 HTML 空树/空最近占位，欢迎页 recentLib 更新不重绘。改法：`app/services/sync_service.py::info` ping 返回 rev，`app/core/sync_http.py::peer_unchanged` + `app/services/sync_service.py::auto_pull` 双端未变跳过整包（`skipped: unchanged`），`last_peer_rev` 同步后记录；`web/js/components/settings-sync-auto.js` 手机 8 秒轻量轮询 + `resume`/`onReady`，`MainActivity.kt::onResume` 调 `Garden.settingsSyncAuto.resume()`；`web/js/app-data.js::preloadCache` / `saveCacheNow` 把不含正文的树/最近/统计/附件计数防抖缓存到 localStorage，`web/js/app.js::bootstrap` 先画缓存再真实覆盖、不把预加载期间已点进节点的用户拉回欢迎页；`web/js/views/welcome.js::repaintRecent` 与 `refreshAfterSync` 同步后重绘最近打开；`app/mobile_entry.py::MOBILE_WEB_PORT` 固定 17321 回环端口（占用回退随机）；`web/index.html` 首屏改加载占位。验证：新增 `tests/test_mobile_preload.js` 2 例、扩充 `test_sync_auto.js` / `test_sync_service.py` / `test_mobile_entry.py`；无头 Edge 双端实测手机 8 秒轮询 6.45s 拉回新日记、resume 0.04s、缓存更新；手机宿主刷新预加载实测通过；BlueStacks 0.3.3 x86_64 实测固定端口 17321、onResume 调 resume 1 次、force-stop 冷重启缓存 92336 B 保留且树/最近打开正常。另修手机端保存失败但稍后落盘：`app/api/bridge.py::Api.invoke` 将 sync 系列移出整库锁、`web/js/api.js::syncAutoHttp` 自动同步改独立 HTTP 线程、`app/mobile_entry.py::start` 预热正文、`web/js/components/editor.js::Editor.flush` 失败 2.5 秒自动重试且只提示一次；慢同步 4 秒实测保存 11ms 返回并落盘；另修长按树状栏空白误选「新建」按钮文字：`web/css/mobile-panels.css` 整条 `.sidebar` 禁选（输入框放开）+ `web/js/components/ctxmenu.js::clearMobileSelection` 打开菜单清选区，BlueStacks 实测通过；按用户要求本轮不打包、不升版本号、不发更新链接 | ✅ |
-| **移动端 M23 · 手机右侧双链栏 + 桌面右栏回滚（2026-12-20）** | 用户纠正上一轮误改桌面端：回滚 M22 桌面改动，桌面右栏恢复原设计（`web/css/tokens.css` `--rp-w:152px`、`rightpanel.css` 轨道 28px/按钮 22×28/section 内边距 12px、`web/index.html` 删 `#rpNoteBtn`、`#rpBody` 恢复 `tocSection→blSection→olSection`、`content.css` 删 `.rp-head-btn`、`web/js/components/rightpanel.js::loadPrefs` 恢复桌面默认收起并删 `dg-rp-v2`、`rpcollapse.js` 删 `paintNoteBtn`）。手机端新增：`web/index.html` `.chead-right` 加 `#rpMobileBtn`「反链」按钮（桌面隐藏）；`mobile-panels.css` `--rp-w: clamp(112px,33vw,140px)`、`.right-panel` 流内 flex 挤压正文、`.collapsed display:none`、`#blSection/#olSection/#tocSection` 视觉 order 1/2/3、触控与空态样式，手机视觉双链排在大纲前；`web/js/components/rightpanel.js::loadPrefs` 手机默认面板收起 + 反链/引用展开；`web/js/components/rpcollapse.js::paintMobileBtn` 同步按钮 `.on`/aria 并在手机宿主展开时给 `<html>` 挂 `mrpanel-open`，`mobile-panels.css` 下头部改两行并收紧按钮防止 220px 窄正文标题竖排/溢出；`app-bind.js` 绑 `#rpMobileBtn` 走 `rightpanel.togglePanel()`；`web/js/components/ctxmenu-actions.js::showBacklinks` 改 `toggleSection('bl')`。新增 `tests/test_mobile_backlinks.js` 4 例，删除 `tests/test_rightpanel_twins.js` 并还原 `_sb_rp_anim.js` / `_layout_tokens.js` / `_motion_a11y_probe.py` / `_rp_arrow_probe.py` 桌面期望。验证 Node 121、pytest 3250 passed 1 skipped 89 subtests、smoke PASS、`_sb_rp_anim.js` 92/92、`map_check` 无本改动新增 FAIL；隔离 Edge 实测手机 360×780（收起正文 360；展开主体 118.8+轨道 20、正文 220.2、非遮盖、反链/引用/大纲顺序、跳转保持展开、箭头关闭、刷新记住、头部标题单行正文首屏可见）与桌面 1280×800（152px、28px 轨道、无标题栏双链按钮、DOM 顺序原样、双链默认收起、收起后正文变宽）PASS。修正发版 0.3.5（versionCode 17）覆盖 0.3.4 错误发版：arm64 APK 21,120,787 B，清单 `（GitHub Releases）` / APK `（GitHub Releases）` / zip `（GitHub Releases）` | ✅ |
+| **移动端 M23 · 手机右侧双链栏 + 桌面右栏回滚（2026-12-20）** | 用户纠正上一轮误改桌面端：回滚 M22 桌面改动，桌面右栏恢复原设计（`web/css/tokens.css` `--rp-w:152px`、`rightpanel.css` 轨道 28px/按钮 22×28/section 内边距 12px、`web/index.html` 删 `#rpNoteBtn`、`#rpBody` 恢复 `tocSection→blSection→olSection`、`content.css` 删 `.rp-head-btn`、`web/js/components/rightpanel.js::loadPrefs` 恢复桌面默认收起并删 `dg-rp-v2`、`rpcollapse.js` 删 `paintNoteBtn`）。手机端新增：`web/index.html` `.chead-right` 加 `#rpMobileBtn`「反链」按钮（桌面隐藏）；`mobile-panels.css` `--rp-w: clamp(112px,33vw,140px)`、`.right-panel` 流内 flex 挤压正文、`.collapsed display:none`、`#blSection/#olSection/#tocSection` 视觉 order 1/2/3、触控与空态样式，手机视觉双链排在大纲前；`web/js/components/rightpanel.js::loadPrefs` 手机默认面板收起 + 反链/引用展开；`web/js/components/rpcollapse.js::paintMobileBtn` 同步按钮 `.on`/aria 并在手机宿主展开时给 `<html>` 挂 `mrpanel-open`，`mobile-panels.css` 下头部改两行并收紧按钮防止 220px 窄正文标题竖排/溢出；`app-bind.js` 绑 `#rpMobileBtn` 走 `rightpanel.togglePanel()`；`web/js/components/ctxmenu-actions.js::showBacklinks` 改 `toggleSection('bl')`。新增 `tests/test_mobile_backlinks.js` 4 例，删除 `tests/test_rightpanel_twins.js` 并还原 `_sb_rp_anim.js` / `_layout_tokens.js` / `_motion_a11y_probe.py` / `_rp_arrow_probe.py` 桌面期望。验证 Node 121、pytest 3250 passed 1 skipped 89 subtests、smoke PASS、`_sb_rp_anim.js` 92/92、`map_check` 无本改动新增 FAIL；隔离 Edge 实测手机 360×780（收起正文 360；展开主体 118.8+轨道 20、正文 220.2、非遮盖、反链/引用/大纲顺序、跳转保持展开、箭头关闭、刷新记住、头部标题单行正文首屏可见）与桌面 1280×800（152px、28px 轨道、无标题栏双链按钮、DOM 顺序原样、双链默认收起、收起后正文变宽）PASS。修正发版 0.3.5（versionCode 17）覆盖 0.3.4 错误发版：arm64 APK 21,120,787 B，清单 `https://aka.doubaocdn.com/s/XUqxmgRXuE` / APK `https://aka.doubaocdn.com/s/s9VNscj7Da` / zip `https://aka.doubaocdn.com/s/MYZziPhJ6P` | ✅ |
 | **移动端 M24 · 图谱节点长按后才可拖拽（2026-12-20）** | 用户反馈手机端图谱平移/缩放都是手指滑动、容易误拖节点，要求节点长按后才可拖。`web/js/components/graphdrag.js::wire` 手机宿主下给 `d3.drag().filter` 跳过 `touchstart`，普通滑动让给 `d3.zoom`；新增 `bindLongPress`（480ms / 10px 容差）长按节点才进入拖拽并 `stopPropagation()` 拦住 touchmove，松手钉住交 `G.graphreheat.run`；挂 `.gv-node.gv-dragging` / `svg.gv-long-drag` 反馈，松手 600ms 内捕获阶段拦截节点 click 防误触高亮；svg 捕获阶段监听多指 `touchstart`，第二指落下立即取消长按/拖拽保证双指捏合；桌面端鼠标拖拽仍按下即拖。`web/css/mobile-panels.css` 加拖拽反馈样式与 `-webkit-touch-callout:none`；`tests/test_mobile_graph.js` 增静态守卫。验证：隔离 Edge 手机 360×780 CDP 真实触摸实测节点上滑动只平移视图、长按 620ms 后拖动只移动节点且视图不动、拖后再滑动恢复平移、轻点高亮、一指按节点+二指捏合不误拖且缩放 1.35→1.676 全 PASS；桌面 1280×800 鼠标拖拽回归 PASS；Node 122 全过；按用户偏好普通改动暂不打包（版本仍 0.3.5/17） | ✅ |
 | **移动端 M25 · 右侧反链栏改为右缘跟手抽屉（2026-12-20）** | 用户反馈手机上点标题栏「反链」没有显示，决定改成和左树一样的手指滑动。新增 `web/js/components/mobile-rpanel.js::init`：右缘 24px 热区向左划跟手拉出、位移超 1/3 宽或速度够展开否则回弹；栏面上右划过 1/4 宽或速度够收起；竖向让给滚动；多指/设置/园丁/左树开着时让路；点遮罩、轨道箭头、反链/引用/大纲条目跳转自动关闭；Esc 与 `web/js/mobile.js::handleBack` 先收右抽屉。`web/css/mobile-panels.css` 换成 fixed 右缘全高抽屉（同 `--drawer-w`、`translateX(100%)+visibility:hidden` 收起、`.mrpanel-open` 滑入+遮罩、`.mrpanel-drag` 关过渡、`.collapsed .rp-body` 保持 flex、`display:flex !important` 接管初始 inline display:none，删除 M23 挤压窄栏与头部两行规则）；`web/js/components/rpcollapse.js::foldPanel` 手机分支直接切 class 不走 slideX，`paintMobileBtn` 维护 `html.mrpanel-open` 并互斥关左抽屉；`web/js/components/rightpanel.js::setPanelCollapsed` 供手势落点置开合并持久化，手机 `loadPrefs` 每次启动都收起；保留标题栏「反链」按钮为备用入口；桌面右栏原设计不动。`tests/test_mobile_backlinks.js` 更新 5 例含右缘手势静态守卫。验证 Node 123 通过，隔离 Edge 360×780 CDP 真实触摸 11 场景（初始隐藏/竖划让路/小划回弹/跟手拉出与展开/右划跟手关闭/遮罩关闭/箭头关闭/备用按钮/左右互斥/安卓返回/反链跳转自动收/重进默认收起）全 PASS，桌面 1280×800 挤压式与 rpToggle 原动画回归 PASS；按偏好普通改动暂不打包（版本仍 0.3.5/17） | ✅ |
 | **移动端 M26 · 右栏板块顺序统一 + 图谱拖拽收起右键菜单（2026-12-20）** | 双端右侧板块顺序统一为大纲→反链→引用：手机 `web/css/mobile-panels.css` `#tocSection/#blSection/#olSection` 的 `order` 改 1/2/3；桌面 `web/index.html` DOM 原本就是大纲→反链→引用。手机图谱新增 `web/js/components/graphdrag.js::bindMenuDismiss`：svg 捕获阶段跟踪单指位移，达到 `MENU_DRAG_PX=10` 才收 `G.ctxmenu`，轻抖动不关；空白拖动画布与长按节点拖拽均收起菜单，d3.zoom 不受影响。`tests/test_mobile_backlinks.js` 与 `tests/test_mobile_graph.js` 更新断言。验证全量 Node 124 通过、隔离 Edge 手机 360×780 与桌面 1280×800 顺序/交互回归、M26 菜单拖拽收起与 M24 长按回归全部 PASS；按偏好暂不打包（仍 0.3.5/17）。 | ✅ |
 | **移动端 M20 · 同步不再打断编辑 + 时间戳空转（2026-12-20）** | 电脑端编辑时长笔记每 45 秒弹出「已收到对方同步的数据」并刷新编辑器。根因：分片存储正文保存只刷 `contents/index.json` 的 `u`，`app/data/sync_store.py::local_snapshot` / `apply` 用 `garden.json` 旧 `updated_at` 比较，内容没变也误判远端改动；`web/js/components/settings-sync.js` 收到 `sync:applied` 固定 toast 并 flush 编辑器，`web/js/app.js::refreshAfterSync` 无条件 `store.clearContents()` + `editView.reload()` 换掉 textarea。改法：`app/data/sync_store.py::_stamp_nodes` 在快照/写回前按正文记录或分片索引 `u` 对齐节点时间，使仅时间戳漂移的推回返回 `changed:false` 不再备份；`web/js/store.js::clearContents(keepId)` 支持保留正在编辑篇；`web/js/app.js::refreshAfterSync` 用 `editorBusy()` 检测编辑模式/脏稿/输入焦点，只刷新树/统计/标签、不 flush、不 reload 正文；`settings-sync.js` 移除远程同步 toast 与强制 flush；`settings-sync-auto.js` 走同一刷新入口。验证：`tests/test_sync_service.py::TestSyncService.test_content_edit_does_not_trigger_timestamp_only_apply`、`tests/test_settings_sync.js` 无气泡与编辑态保护断言；Node 111、pytest 3249 passed / 1 skipped / 89 subtests、smoke PASS、map_check 存量 FAIL 15；未改真实 data，电脑端运行中进程需重启生效；未 commit | ✅ |
-| **移动端 M19 · 启动首帧主题防闪白（2026-12-20）** | 深色主题进入 App 首帧先白再黑修复。根因：手机端本地服务每次随机端口，WebView localStorage 按 origin 隔离读不到上次 `dg-theme`，首帧按浅色渲染后才被 `settings_get` 覆盖；同时 WebView 未设初始背景色。改法：`app/services/settings_service.py::boot_theme` 读取库主题，`main.py::start_server` 与 `app/mobile_entry.py::_mobile_url` 在启动 URL 追加 `theme=light|dark`；`web/js/boot-theme.js` 首帧按 URL `theme` > 原生 `HortusNative.bootTheme()` > localStorage 取主题；`MainActivity.kt` 新增 `applyBootColors`，`onCreate` 按 SharedPreferences 缓存（首次无缓存用中性 `#2B2B2B`）铺窗口/根布局/WebView/启动文字，`boot()` 从 Python 返回 URL 解析 `theme` 并在 `loadUrl` 前更新底色与缓存，`NativeBridge.setChromeColor` 持久化 `boot_dark` / `boot_bg` 并新增 `bootTheme()`；版本 0.3.2（versionCode 14）。验证：`tests/test_mobile_shell.js` 增首帧主题优先级 7 断言、`tests/test_settings.py` 增 `boot_theme` 读取、`tests/test_mobile_entry.py` 断言 URL 带 `host=mobile&theme=light`；Node 111、pytest 3248 passed / 1 skipped / 89 subtests、smoke PASS；BlueStacks 0.3.2 x86_64 深色冷启动连抓 16 帧无白色帧；产物 `hortus-0.3.2-arm64-v8a.apk`（21,107,259 B，`（GitHub Releases）`）/ zip（`（GitHub Releases）`）/ 清单 `（GitHub Releases）`；未 commit | ✅ |
-| **移动端 M12 · 树状栏防误拖 / 长按菜单后继续拖拽（2026-12-20）** | 用户真机 0.2.6 反馈：手机滑动看树状栏极易误拖拽；讨论确认「长按弹右键菜单，不松手继续移动则收起菜单、节点跟手拖拽」。根因：`treedrag.js` / `attachdrag.js` 行上 `pointerdown` 5px 即起拖（小于安卓触摸 slop），纵向滚动与拖拽同轴 → ① `web/js/components/treedrag.js`（339 行，导出加 `arm`）：新增 `TOUCH_THRESHOLD=14`、`isMobile()`；手机端 `attach` 直接 return；`arm(row,node,x,y)` 校验筛选/标签态、清旧 drag、`bindWindow` 建 `armed` 态、`lockTouch()` 非 passive `touchmove` 在 armed||active 时 `preventDefault()`；`onMove` 阈值按 armed 取 14/5；`startDrag` 置 `armed=false` 并 `G.ctxmenu.close()`；`onUp` 未 active 保留菜单直接收摊、active 则 `swallowClick` 并走 `movecommit.run`；`endDrag` 解锁 touchmove；② `web/js/mobile-tree.js`（179 行）：`firePress` 在 `highlight` + `openMenu` 后调 `G.treedrag.arm`；尾随 click 抑制由时间戳改布尔 `suppressClick`（`onTouchStart` 开头复位）；长按前位移 >10px 仍取消允许滚动；③ `web/js/components/attachdrag.js`（295 行）：手机端 `.sidebar` 内不挂 `pointerdown`，正文卡片/桌面不变；④ `tests/test_mobile_tree.js`（189 行）加 `G.treedrag.arm` 记录与断言（1 次 / node.id=5 / x=80 / y=200）；版本 0.2.7（versionCode 9）。验证：BlueStacks 0.2.7 x86_64 真滑动 `adb input swipe` 150px 后 `isDragging=false`、无 ghost/菜单、顺序不变；真长按 600ms 弹 13 项 `.ctx`、`ctx-on=1119`、抽屉不关；CDP `Input.dispatchTouchEvent` 分步触摸 650ms 菜单开未拖 → 7px 仍开未拖 → 22px 菜单收起/`dragging=true`/ghost 出现 → 跟手移动 `.td-line.on` → 抬手根顺序 `[1119,21,1038,501,111…]` 变 `[1119,21,501,1038,111…]`；模拟器库测前 760 文件备份、测后 tar 恢复并重启确认；`node --test tests/*.js` 96 全过、`pytest tests -q --ignore=tests/test_attachment_trash.py` 3214 passed / 1 skipped / 89 subtests、`smoke_test` PASS、`map_check` 存量 FAIL 15；产物 `hortus-0.2.7-arm64-v8a.apk`（20,634,192 B，`（GitHub Releases）`）/ `hortus-0.2.7-x86_64.apk`（20,985,559 B），更新清单 `（GitHub Releases）`；未 commit | ✅ |
+| **移动端 M19 · 启动首帧主题防闪白（2026-12-20）** | 深色主题进入 App 首帧先白再黑修复。根因：手机端本地服务每次随机端口，WebView localStorage 按 origin 隔离读不到上次 `dg-theme`，首帧按浅色渲染后才被 `settings_get` 覆盖；同时 WebView 未设初始背景色。改法：`app/services/settings_service.py::boot_theme` 读取库主题，`main.py::start_server` 与 `app/mobile_entry.py::_mobile_url` 在启动 URL 追加 `theme=light|dark`；`web/js/boot-theme.js` 首帧按 URL `theme` > 原生 `HortusNative.bootTheme()` > localStorage 取主题；`MainActivity.kt` 新增 `applyBootColors`，`onCreate` 按 SharedPreferences 缓存（首次无缓存用中性 `#2B2B2B`）铺窗口/根布局/WebView/启动文字，`boot()` 从 Python 返回 URL 解析 `theme` 并在 `loadUrl` 前更新底色与缓存，`NativeBridge.setChromeColor` 持久化 `boot_dark` / `boot_bg` 并新增 `bootTheme()`；版本 0.3.2（versionCode 14）。验证：`tests/test_mobile_shell.js` 增首帧主题优先级 7 断言、`tests/test_settings.py` 增 `boot_theme` 读取、`tests/test_mobile_entry.py` 断言 URL 带 `host=mobile&theme=light`；Node 111、pytest 3248 passed / 1 skipped / 89 subtests、smoke PASS；BlueStacks 0.3.2 x86_64 深色冷启动连抓 16 帧无白色帧；产物 `hortus-0.3.2-arm64-v8a.apk`（21,107,259 B，`https://aka.doubaocdn.com/s/qU6YUMiSwO`）/ zip（`https://aka.doubaocdn.com/s/pMO7tVZ5Ef`）/ 清单 `https://aka.doubaocdn.com/s/AwnkU4BcQU`；未 commit | ✅ |
+| **移动端 M12 · 树状栏防误拖 / 长按菜单后继续拖拽（2026-12-20）** | 用户真机 0.2.6 反馈：手机滑动看树状栏极易误拖拽；讨论确认「长按弹右键菜单，不松手继续移动则收起菜单、节点跟手拖拽」。根因：`treedrag.js` / `attachdrag.js` 行上 `pointerdown` 5px 即起拖（小于安卓触摸 slop），纵向滚动与拖拽同轴 → ① `web/js/components/treedrag.js`（339 行，导出加 `arm`）：新增 `TOUCH_THRESHOLD=14`、`isMobile()`；手机端 `attach` 直接 return；`arm(row,node,x,y)` 校验筛选/标签态、清旧 drag、`bindWindow` 建 `armed` 态、`lockTouch()` 非 passive `touchmove` 在 armed||active 时 `preventDefault()`；`onMove` 阈值按 armed 取 14/5；`startDrag` 置 `armed=false` 并 `G.ctxmenu.close()`；`onUp` 未 active 保留菜单直接收摊、active 则 `swallowClick` 并走 `movecommit.run`；`endDrag` 解锁 touchmove；② `web/js/mobile-tree.js`（179 行）：`firePress` 在 `highlight` + `openMenu` 后调 `G.treedrag.arm`；尾随 click 抑制由时间戳改布尔 `suppressClick`（`onTouchStart` 开头复位）；长按前位移 >10px 仍取消允许滚动；③ `web/js/components/attachdrag.js`（295 行）：手机端 `.sidebar` 内不挂 `pointerdown`，正文卡片/桌面不变；④ `tests/test_mobile_tree.js`（189 行）加 `G.treedrag.arm` 记录与断言（1 次 / node.id=5 / x=80 / y=200）；版本 0.2.7（versionCode 9）。验证：BlueStacks 0.2.7 x86_64 真滑动 `adb input swipe` 150px 后 `isDragging=false`、无 ghost/菜单、顺序不变；真长按 600ms 弹 13 项 `.ctx`、`ctx-on=1119`、抽屉不关；CDP `Input.dispatchTouchEvent` 分步触摸 650ms 菜单开未拖 → 7px 仍开未拖 → 22px 菜单收起/`dragging=true`/ghost 出现 → 跟手移动 `.td-line.on` → 抬手根顺序 `[1119,21,1038,501,111…]` 变 `[1119,21,501,1038,111…]`；模拟器库测前 760 文件备份、测后 tar 恢复并重启确认；`node --test tests/*.js` 96 全过、`pytest tests -q --ignore=tests/test_attachment_trash.py` 3214 passed / 1 skipped / 89 subtests、`smoke_test` PASS、`map_check` 存量 FAIL 15；产物 `hortus-0.2.7-arm64-v8a.apk`（20,634,192 B，`https://aka.doubaocdn.com/s/pMvNS3c9bp`）/ `hortus-0.2.7-x86_64.apk`（20,985,559 B），更新清单 `https://aka.doubaocdn.com/s/pbae3dlEoD`；未 commit | ✅ |
 
 > 变更记录已整段迁入 `docs/05-施工日志/变更记录.md`（开发日志不随公开仓库分发）。
 

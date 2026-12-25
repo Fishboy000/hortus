@@ -180,7 +180,7 @@ CONFIG: dict = {
         "height": 820,
         "min_width": 900,
         "min_height": 600,
-        "background": "#F6F6F4",
+        "background": "#F7F8FA",        # = 默认主题包「峡湾」的浅色 --bg
         # 首帧底色：WebView2 导航前和销毁瞬间露出的是它自己的表面，白底会闪。
         # 用深灰压住（登录门禁本身就是深色），关窗时宿主还会先 withdraw。
         "loading_background": "#2B2B2B",

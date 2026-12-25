@@ -29,10 +29,12 @@ const IDLE_POOL = ['idle', 'stretch', 'hum'];
    用户调到 10 秒即回到原版 40% 的频率。 */
 const IDLE_BASE = 'idle';
 const TURN_POOL = ['东张西望'];
-/* 动作大池：原版 random/ 89 段，排除 11 段不进待机随机：
+/* 动作大池：原版 random/ 89 段，排除 10 段不进待机随机：
    ① 工作态 7 段（写代码 + 工作状态-* 6）—— 由 WORK_POOL 等工作态链路接管；
-   ② 已挪作专用 4 段（悠闲哼歌/超大伸懒腰→IDLE_POOL、原地重力下蹲压缩→squat、
-      原地敲击桌面互动→knock）。余下 78 段。
+   ② 已挪作专用 3 段（超大伸懒腰→IDLE_POOL、原地重力下蹲压缩→squat、
+      原地敲击桌面互动→knock）。余下 78 段（12-22 把「悠闲哼歌」补回池里，
+      它是听歌加权的四段之一，平时也能按普通权重出现；12-23 「荡秋千」移出池子 →
+      SWING：靠近顶部才作为虚拟候选加权入池，先 run_crab 走到挂点再播）。
    （待机呼吸休闲来自 idle/ 目录、是 IDLE_BASE，本就不在 random/ 89 段里。）
    节日限定段（月饼/粽子/圣诞树等）按原版全进池；带文字段待机位不镜像，
    若后续做随机跑位需补 NOMIRROR。素材 45MB 走 assets.ensureBlob 懒加载。 */
@@ -48,17 +50,20 @@ const ACTS_POOL = [
   '放孔明灯', '放河灯', '放烟花', '放风筝', '整体换装试色', '是啊，吃什么',
   '晨间刷牙', '涮火锅', '深度思考碎碎念', '照镜子', '玩水枪', '玩游戏气急败坏',
   '用鲸鱼尾巴拍打地面', '碎碎念-发呆碎碎念', '碎碎念-对屏碎碎念', '碎碎念-擦桌碎碎念',
-  '穿针乞巧', '舞狮头', '荡秋千', '萌化小幽灵', '蓝鲸现世', '蝴蝶蜜蜂环绕头顶开花',
+  '穿针乞巧', '舞狮头', '萌化小幽灵', '蓝鲸现世', '蝴蝶蜜蜂环绕头顶开花',
   '被吓一跳', '被落叶淹没', '装点圣诞树', '讨糖南瓜灯', '踢毽子', '轻快摇摆舞',
-  '轻快记录', '骑木马', '鲸鱼吐泡泡特效',
+  '轻快记录', '骑木马', '鲸鱼吐泡泡特效', '悠闲哼歌',
 ];
 /* 待机掷骰的累计阈值（原版 catalog 原值）。
    P_ACTS=0.8 是**累计阈值**，动作桶本身只有 0.8−0.4=0.4（原版 40%）。
    原版 40% 偏勤 → 用「平均多少秒刷一次」反推 pActs = DUR / rotate_sec，上限锁死 0.4：
    10s ≈ 原版频率，40s ≈ 25%，180s ≈ 5.6%。
-   ★ 降频腾出的概率必须回流到 idle（基础长驻）：move 桶固定 20%（roll≥0.8），
-     不能让动作变稀反而让游荡变勤。分支顺序：先截 move 顶桶，再切 idle/turn/acts。 */
-const ROLL = { P_IDLE: 0.30, P_TURN: 0.40, P_ACTS: 0.80 };
+   （12-23 起非工作游荡/探头/秋千走位改走 WANDER_PACE 自然配比档：普通跑 215px/s·2.45×、
+     紧张跑 220px/s·1.42×；工作让位与唤出停靠不变。）
+   ★ 降频腾出的概率全部回流 idle：turn / move 也按 pActs 同比例缩放（12-21 用户报
+     「只有一个追鼠标、有点频繁」——原来 move 固定 20%，160s 档下追鼠标比 78 段动作
+     加起来还勤）；系数 0.4 / 0.8 在 10s~40s 档被原版上限截住，行为与旧版一致。 */
+const ROLL = { P_IDLE: 0.30, P_TURN: 0.40, P_ACTS: 0.80, TURN_K: 0.4, MOVE_K: 0.8 };
 const ACTION_GAP_SEC = 3;   // 小动作播完强制静默几秒再回掷骰链（原版 animation_gap_seconds）
 const CLICK_POOL = ['clickWave', 'clickHop', 'clickTickle', 'clickShy'];
 /* 工作态二选一（手册 §1 #1，用户 10:27 加入「写代码」）：整个 job 周期只选一次，不中途换 */
@@ -112,10 +117,10 @@ const SQ_END = 65;                  // 压到最扁那帧 → 转压扁待命
 const TRAVEL_END = { runCrab: 170, runLeft: 117, runFloat: 220 };
 const COLLECT_END = { runCrab: 200 };
 
-/* 长距离跑位：急躁跑（`侧身急躁跑.webm`，241 帧全是低姿冲刺，没有起步/收脚段）。
-   阈值只决定用哪段动画，速度仍是 CFG.moveSpeed（380px/s），不改速度参数。
-   minDist 420（12-10 用户重定，原 700 在默认 1280 窗口下几乎摸不到）：再短用螃蟹走那套起步+收脚刚好，再长碎步会被倍速拖得发飘。
-   rate 2.45：360px 演示台按脚底接触速度实测（1×≈155px/s，380/155≈2.45），工作让位按 speed 同比降。
+/* 长距离跑位：紧张跑（`侧身急躁跑.webm`，241 帧全是低姿冲刺，没有起步/收脚段）。
+   minDist 420：toWander 短距走螃蟹走路 runCrab、≥420 走 jiza 紧张跑（原 12-10 用户重定，原 700 在默认 1280 窗口下几乎摸不到）。
+   rate 2.45：唤出/停靠链路（CFG.moveSpeed=380）按脚底接触速度反推的基准倍率；toWander 的紧张跑倍率
+   改由 WANDER_PACE.jiza / perch.PACE.jiza 直接给（非工作 1.42、工作 2.90）。
    maxFrame 240：素材只有 241 帧，距离再长就降倍速，不截断动作。
    collectFrom 165：急躁跑末帧和螃蟹 165 都是低姿，切过去收脚姿态不跳。 */
 const JIZA = {
@@ -129,9 +134,25 @@ const JIZA = {
 const RATE_MIN = 0.5, RATE_MAX = 12;
 const BRAKE_WINDOW = 0.18;
 
+/* 走位自然配比档（12-23 用户用位移调参显示器试出的最终值：「按照这个配置来吧」）。
+   只给定点走位用：非工作默认档给 pet-summon::toWander（随机游荡 / 凑过来看看你 / 遮挡探头来回 /
+   秋千走位）；工作让位 toWander、以及唤出/收窗跑位（toSummon / summonToClose，走 pet-pace-run
+   owner='summon'）都用 pet-perch::PACE（普通跑 265px/s·2.95×、紧张跑 270px/s·2.60×；
+   toSummon 距离 ≥520px 仍走传送，不跑）；CFG.moveSpeed（380px/s）只作 summonCtx 几何与旧退路。
+   普通跑 = 螃蟹走路 runCrab（短距 < JIZA.minDist 420）：195px/s · 2.20×；
+   紧张跑 = 侧身急躁跑 jiza（≥420px）：200px/s · 1.28×。
+   12-23 用户反馈「平时的跑位和动画播放还是有点快了」→ 四档整体按 ≈0.9 压一档（原
+   215/2.45、220/1.42、295/3.30、300/2.90 → 现四档），比例基本不变。
+   执行在 pet-pace-run.js：步态段循环按 rate 播、按 speed 匀速平移，位移与动画互不牵制；
+   先前的 speed/maxRate 公式已不再用于 toWander。 */
+const WANDER_PACE = {
+  speed: 195, rate: 2.20,
+  jiza: { speed: 200, rate: 1.28 },
+};
+
 /* 手感参数（样机是滑块，正式版取同一批默认值；要调就改这里） */
 const CFG = {
-  moveSpeed: 380,     // px/s：唯一的「速度」量，时长与倍速都由它反推
+  moveSpeed: 380,     // px/s：summonCtx 几何与旧退路；正常走位（toWander / toSummon / summonToClose）走 pet-pace-run 自然配比
   brake: 0.55,        // 末段减速到 (1−0.55)=0.45 倍
   collectRate: 3,     // 收脚站定段倍速
   squatRate: 2,       // 压缩段倍速
@@ -218,7 +239,7 @@ const CHASE = {
   runFrom: 22,       // 跑动循环起点：跳过起步静帧
   runTo: 169,        // 跑动循环终点：步态末帧（TRAVEL_END.runCrab = 170）
   runRate: 1.6,      // 跑动倍速：追捕的步频要比溜达急一点
-  speed: 420,        // px/s 追捕速度（唤出/游荡是 380；追人得快一点才有「追」的劲）
+  speed: 420,        // px/s 追捕速度（唤出/停靠 380；非工作游荡走 WANDER_PACE 普通跑 215/紧张跑 220；追人得快一点才有「追」的劲）
   catchR: 46,        // px：角色左上角到目标点的距离小于这个就算追到
   /* 放弃口径（11-23 用户报「追久了她突然停下」）：原来硬顶 6s，绕两圈就到点，
      人还在追、画面却自己收手了。改成两条：
@@ -228,7 +249,8 @@ const CHASE = {
      注意别用「距离没变近」判卡住：鼠标一直逃、她一直追，距离本来就不缩，那是正常的追。 */
   maxMs: 15000,
   stuckMs: 900,
-  p: 0.5,            // move 桶里分给追鼠标的比例（另一半仍是随机游荡）
+  p: 0.5,            // move 桶里分给追鼠标的比例（另一半给「凑过来看看你」/随机游荡）
+  coolMs: 120000,    // ms：两次掷骰追鼠标的最短间隔（12-21 用户反馈追得太勤；热键直调不受限）
   idleMs: 1500,      // 鼠标静止超过这么久就不追了（追一个不动的东西没意思）
   /* 追捕途中嘟囔两句（用户 11-23 加：只有「追到了」才有台词太单调）。
      口径：起跑后先安静 sayFrom 再开口（一开跑就说话像早有准备），
@@ -271,6 +293,47 @@ const CHASE_ACT = {
                   '我数到一百你还不来。', '忙着呢？', '不理就不理。'],
     forgiveSay: ['……好吧。', '这次原谅你。', '下次不许了啊。'],
   },
+  /* 生气两种随机（12-23 用户定）：等概率抽 'pout'（clickPout 侧脸鼓气）或 'tail'（摆尾巴拍地）。
+     tail：生气时循环摆尾巴，被摸（抚摸判定）后原谅 → 收尾段；当前这一圈摆完再接收尾，
+     帧接帧（循环段末帧 f19 → 收尾段首帧 f0 就是原片相邻帧 f79→f80）。
+     帧号是切片时标好的边界（to 是边界帧，播出的末帧是 to-1）：
+       · 循环段 f60–f79（源片）→ 切片内 0~20（20 帧 / 0.83s，无缝周期）
+       · 收尾段 f80–f240（源片）→ 切片内 0~161（161 帧 / 6.71s：余下摇尾 → 闭眼拍地 → 起身收势）
+     接缝（320×180 帧差）：循环自环 74 / 循环→收尾 67 ≈ 正常步进 56–65。 */
+  poutKinds: ['pout', 'tail'],
+  tailPout: {
+    loopKey: 'tailPoutLoop', loopFrom: 0, loopTo: 20,
+    endKey: 'tailPoutEnd', endFrom: 0, endTo: 161,
+  },
+};
+
+/* 凑过来看看你（12-21，pet-visit.js）：待机 move 桶里追鼠标之外的第二条互动。
+   鼠标没在动（追鼠标不接）时，走到光标旁边错开站定，东张西望 / 悠闲哼歌 + 说一句。
+   间距按 scale 折算；minDist 与游荡同口径，太近不跑（原地抽搐）。
+   只做「陪着看」，不占 eventLock：戳她 / 拖她 / 开菜单随时接管。 */
+const VISIT = {
+  sideGap: 30, minDist: 70, pool: ['东张西望', '悠闲哼歌'],
+  lines: ['在忙什么呀？', '我过来看看你', '嘿，我在这儿呢', '坐久了要活动一下哦',
+          '你专心，我就在旁边', '要不要摸摸我呀'],
+  sayMs: 2400, watchMs: 14000,
+};
+
+/* 秋千组合（12-23，pet-swing.js）：秋千从 ACTS_POOL 移出，只在「靠近顶部」时作为
+   一个带权虚拟候选进入待机掷骰的 acts 桶 → 先 run_crab 走到挂点收脚 → 播 荡秋千 → 待机。
+   · 挂点不是固定点：top 对齐到顶栏底线（ropeLead = 素材绳顶高出 .pet 框顶的像素，100% 时
+     12.4 − 18×84/360 = 8.2px；乘缩放后 clampY 收下限），left 保持当前位置只往两边收 marginX。
+   · 素材绳顶逐帧实测 y=16~18 源像素（误差 <0.5 CSS px），所以对齐是常数，不用逐帧追。
+   · 游走无冷却会隔几次又荡：coolMs 2 分钟 + lastActKey 不连播。
+   · 已到挂点附近（dist < minMove）直接播，防止 toWander 原地跑。 */
+const SWING = {
+  key: '荡秋千',
+  topBand: 120,      // px：pos.top ≤ 挂点 + topBand 才算「靠近顶部」，才入候选池
+  marginX: 12,       // px ×scale：左右安全边距（秋千摆幅会伸出盒子：左 ~6 / 右 ~11px）
+  ropeLead: 8.2,     // px ×scale：绳顶高出 .pet 框顶的距离（100% 口径）
+  minMove: 8,        // px：离挂点小于它直接起播，不发 toWander
+  weight: 3,         // 靠近顶部时虚拟候选的相对权重（普通段 = 1）
+  coolMs: 120000,    // ms：两次秋千最短间隔
+  watchMs: 14000,    // ms：收尾兜底（回调丢了就强制回待机）
 };
 
 /* 「抚摸」（用户 11-22 23:26 定方案 A）：鼠标在她身上/外圈**来回折返**，不是点击。
@@ -392,9 +455,9 @@ G.pet.timing = {
   CLICK_POOL, WORK_POOL, NOMIRROR, CLICK_END, WORK_END, WORK_CUTS,
   THINK_CUTS, THINK_TAIL_KEY, THINK_TAIL_FRAMES,
   SQ_HOLD_FROM, SQ_SQUASH_END, SQ_CHARGE, SQ_SPRING, SQ_STAND, SQ_START, SQ_END,
-  TRAVEL_END, COLLECT_END, RATE_MIN, RATE_MAX, BRAKE_WINDOW, CFG, JIZA,
+  TRAVEL_END, COLLECT_END, RATE_MIN, RATE_MAX, BRAKE_WINDOW, CFG, JIZA, WANDER_PACE,
   SQUASH_MS, SQUASH_SX, SQUASH_SY, SFX_VOLUME, KNOCK_SEQ, KNOCK_HIT, KS, NATIVE_FACE,
-  DRAG_KEY, DRAG_HOVER, DRAG_FALL, CHASE, CHASE_ACT, STROKE, NAP, EVENT, BALANCE, DIZZY,
+  DRAG_KEY, DRAG_HOVER, DRAG_FALL, CHASE, CHASE_ACT, VISIT, SWING, STROKE, NAP, EVENT, BALANCE, DIZZY,
 };
 
 })(window.Garden);

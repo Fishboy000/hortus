@@ -52,11 +52,10 @@ class TestSettingsSplit(unittest.TestCase):
 
     def test_加密状态区分未设置与已设置(self):
         src = read("web/js/components/settings-security.js")
-        self.assertIn("尚未设置主密码。设置后才能加密笔记。", src)
-        self.assertIn("如果这不是你设置的，可以清除这段未使用的加密设置。", src)
+        self.assertIn("设置后可加密笔记", src)
+        self.assertIn("无加密笔记", src)
         self.assertIn("清除未使用的加密设置", src)
         self.assertIn("const empty = count === 0", src)
-        self.assertIn("锁定后可清除这段未使用的加密设置。", src)
         self.assertIn("refs.encActions.appendChild(action('立即锁定', doLock));", src)
 
     def test_快捷记录也声明为模态(self):

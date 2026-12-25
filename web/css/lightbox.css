@@ -1,5 +1,18 @@
 /* 图片 lightbox：遮罩 + 原图 + 缩放/拖拽/翻页（行为在 web/js/lightbox.js）。
    舞台固定 88vw × 86vh，缩放靠 transform，超出的部分靠拖拽看。 */
+/* 压暗层单独一层，放桌宠下面（--z-pet 93 再低一档，与对账 .aa-dim 同口径）：
+   只压背景、不压桌宠。图片与控件仍挂在 .lb-mask(--z-lightbox 110) 里压在她上面。 */
+.lb-dim {
+  --z-lb-dim: calc(var(--z-pet) - 1);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-lb-dim);
+  background: rgba(0, 0, 0, .84);
+  animation: fadeIn .12s ease;
+}
+
+/* 透明容器只负责居中与承载图片/控件；pointer-events:none 让点击穿过空白
+   落到 .lb-dim（点背景关闭）与桌宠。子元素恢复可点。 */
 .lb-mask {
   position: fixed;
   inset: 0;
@@ -7,8 +20,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, .84);
-  animation: fadeIn .12s ease;
+  pointer-events: none;
+}
+
+.lb-mask > * {
+  pointer-events: auto;
 }
 
 .lb-stage {

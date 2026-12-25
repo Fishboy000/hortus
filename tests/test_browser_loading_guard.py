@@ -99,17 +99,19 @@ class TestLoadingGuardReload(unittest.TestCase):
         self.tabs.loading._expire(new.id)
         self.assertEqual(new.web.webview.actions, [])
 
-    def test_gives_up_to_the_start_page_when_still_blank(self):
-        """两轮都没等到：收加载页之前让空文档回起始页，别留一块底色（用户报的灰屏）。"""
+    def test_gives_up_to_the_failure_page_when_still_blank(self):
+        """两轮都没等到：收加载页之前让空文档去失败页，别留一块底色，也别静默回起始页。"""
         new = self.new_tab()
         with self.assertLogs("app.platform.browser_loading", "INFO") as logs:
             self.tabs.loading._expire(new.id)
             self.tabs.loading._expire(new.id)
-        self.assertTrue(any("空文档回起始页" in line for line in logs.output))
-        # 收尾阶段还会发一条壁纸可见性 eval，这里只数「换回起始页」那一条
+        self.assertTrue(any("空文档去失败页" in line for line in logs.output))
+        # 收尾阶段还会发一条壁纸可见性 eval，这里只数「换到失败页」那一条
         nav = [js for js in new.web.evals if "location.replace" in js]
         self.assertEqual(len(nav), 1)
-        self.assertIn(START, nav[0])          # 换到的是起始页，不是空白
+        self.assertIn("browser-error.html", nav[0])
+        self.assertIn("reason=timeout", nav[0])       # 原地址与原因都带上了
+        self.assertIn("https%3A%2F%2Fa.b%2F", nav[0])
 
     def test_rescue_keeps_a_visible_but_textless_page(self):
         """PDF / canvas / 视频没有 innerText，但有可见画面；不能当成空壳换掉。"""

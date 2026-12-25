@@ -96,7 +96,8 @@
   color: var(--text);
 } }
 
-/* 互斥视图的高亮滑块：accent-soft 圆角方块 + 左侧强调竖条，一起在轨道里滑动。
+/* 互斥视图的高亮滑块：染色（--sel-tint）圆角方块 + 1px 细内描边 + 左侧强调竖条，
+   一起在轨道里滑动。方案 A2：选中图标保持 --text 不染 accent，满饱和 --accent 只留给竖条。
    features.js 按 active 按钮的 offsetTop 逐帧驱动位移 + 沿运动方向 scaleY：
    240ms 同款轻过冲曲线（与 .seg / .mode-toggle 底片同拍），速度高时拉长、
    回弹压短，行程越长幅度越大；位移不再走 CSS transition，这里只留淡入淡出。
@@ -109,7 +110,8 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: var(--accent-soft);
+  background: var(--sel-tint);
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
   pointer-events: none;
   transform: translateY(0) scaleY(1);
   transform-origin: 50% 0;
@@ -155,16 +157,16 @@
   opacity: 1;
 } }
 
-/* 选中态只留图标强调色：底色与竖条都交给滑块。active:hover 也保持透明，
-   否则滑块到站/停留时悬停灰底会盖在 accent-soft 上面。 */
+/* 选中态：图标保持 --text（不染 accent，方案 A2），底色与竖条都交给滑块。active:hover
+   也保持透明，否则滑块到站/停留时悬停灰底会盖在染色底上面。 */
 .rbtn.active{
   background: transparent;
-  color: var(--accent);
+  color: var(--text);
 }
 @media (hover: hover) and (pointer: fine) { 
 .rbtn.active:hover {
   background: transparent;
-  color: var(--accent);
+  color: var(--text);
 } }
 
 /* 轨道底部的「拓展工具」入口：margin-top:auto 吃掉剩余高度把它压在底边，
@@ -229,13 +231,14 @@
 
 /* 层级内搜索 */
 .search {
+  position: relative;
   padding: 8px 12px 10px;
   flex: none;
 }
 
 .search input {
   width: 100%;
-  padding: 7px 12px;
+  padding: 7px 30px 7px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
@@ -247,6 +250,9 @@
 .search input:focus {
   border-color: var(--accent);
 }
+
+/* 一键清除按钮贴输入框右内缘（外层 .search 有 12px 横向内边距） */
+.search .search-x { right: 18px; }
 
 /* 导航树 */
 .tree {
@@ -279,10 +285,12 @@
   background: var(--hover);
 } }
 
+/* 主选中行：方案 A2 —— 同色相染色 + 细内描边，字保持 --text（只加粗一档），不染 accent */
 .node.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--sel-tint);
+  color: var(--text);
   font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
 }
 
 /* 多选里「非主选中」的那些行：比 .active 淡一档，才看得出哪个是被打开的那一个。
@@ -293,7 +301,9 @@
 }
 
 .node.active.sel {
-  background: var(--accent-soft);
+  background: var(--sel-tint);
+  /* 主选中叠多选：保留 sel 的左侧强调条，再补上 active 的细内描边 */
+  box-shadow: inset 2px 0 0 var(--accent), inset 0 0 0 1px var(--sel-edge);
 }
 
 .node:focus-visible {

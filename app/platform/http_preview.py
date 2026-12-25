@@ -37,8 +37,13 @@ PREVIEW_PATH = "/preview"
 SUFFIXES = {".md", ".markdown"}
 MAX_BYTES = 4 * 1024 * 1024        # 4 MB：正经笔记远到不了，防的是误指到日志/转储
 
-# 首帧底色，与 web/css/tokens.css 的 --bg 两处同值（测试钉着不漂：改主题色要一起改）。
-BOOT_BG = {"light": "#f6f6f4", "dark": "#17191f"}
+# 首帧底色，与 web/css/tokens.css 的 --bg 两处同值（默认主题包「峡湾」；测试钉着不漂）。
+# 另两套主题包的底色在下面的 BOOT_PACK_BG，按 localStorage 的 dg-accent 取。
+BOOT_BG = {"light": "#f7f8fa", "dark": "#151a20"}
+BOOT_PACK_BG = {
+    "paper": {"light": "#fbf9f4", "dark": "#1c1814"},
+    "broadsheet": {"light": "#f8f8f6", "dark": "#1f1f1e"},
+}
 
 # 必须内联在 `<link>` **之前**、由 parser 同步执行：
 # 外链 CSS 是 render-blocking 的，但在它到达之前浏览器会先按默认白铺一帧——深色
@@ -49,16 +54,33 @@ _BOOT_THEME = """<script>
 (function () {
   var root = document.documentElement;
   var theme = '';
-  try { theme = localStorage.getItem('dg-theme') || ''; } catch (e) { /* 存储被禁：按默认 */ }
+  var pack = '';
+  try {
+    theme = localStorage.getItem('dg-theme') || '';
+    pack = localStorage.getItem('dg-accent') || '';
+  } catch (e) { /* 存储被禁：按默认 */ }
   if (theme !== 'dark') { theme = 'light'; }   /* 与 app-shell.js 同一默认：light */
+  var bg = {
+    fjord: { light: '__FJORD_L__', dark: '__FJORD_D__' },
+    paper: { light: '__PAPER_L__', dark: '__PAPER_D__' },
+    broadsheet: { light: '__BROADSHEET_L__', dark: '__BROADSHEET_D__' }
+  };
+  if (!Object.prototype.hasOwnProperty.call(bg, pack)) { pack = 'fjord'; }   /* 历史 tone 值回落默认包 */
   root.setAttribute('data-theme', theme);
+  root.setAttribute('data-accent', pack);
   root.style.colorScheme = theme;
-  root.style.backgroundColor = theme === 'dark' ? '__DARK__' : '__LIGHT__';
+  root.style.backgroundColor = bg[pack][theme];
   document.addEventListener('DOMContentLoaded', function () {
     root.style.backgroundColor = '';
   });
 })();
-</script>""".replace("__DARK__", BOOT_BG["dark"]).replace("__LIGHT__", BOOT_BG["light"])
+</script>"""
+_BOOT_THEME = (_BOOT_THEME
+               .replace("__FJORD_L__", BOOT_BG["light"]).replace("__FJORD_D__", BOOT_BG["dark"])
+               .replace("__PAPER_L__", BOOT_PACK_BG["paper"]["light"])
+               .replace("__PAPER_D__", BOOT_PACK_BG["paper"]["dark"])
+               .replace("__BROADSHEET_L__", BOOT_PACK_BG["broadsheet"]["light"])
+               .replace("__BROADSHEET_D__", BOOT_PACK_BG["broadsheet"]["dark"]))
 
 _SHELL = """<!doctype html>
 <html lang="zh-CN">
@@ -68,6 +90,7 @@ _SHELL = """<!doctype html>
 <title>{{TITLE}}</title>
 {{BOOT}}
 <link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/theme-packs.css">
 <link rel="stylesheet" href="/css/markdown.css">
 <link rel="stylesheet" href="/css/preview.css">
 </head>
@@ -94,6 +117,7 @@ _NOTICE = """<!doctype html>
 <head><meta charset="utf-8"><title>{{TITLE}}</title>
 {{BOOT}}
 <link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/theme-packs.css">
 <link rel="stylesheet" href="/css/preview.css"></head>
 <body><main class="pv-body pv-notice">
 <p class="pv-notice-title">{{TITLE}}</p>

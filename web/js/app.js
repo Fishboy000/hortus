@@ -43,14 +43,32 @@ async function bootstrap() {
   // 手机端先用上次目录快照铺一屏，避免冷启动前几秒树/最近打开空白；随后真实数据覆盖
   const usedCache = !!(G.appdata.preloadCache && G.appdata.preloadCache());
   if (usedCache) paintCachedShell();
-  await G.appdata.loadAll();
-  settleFirstScreen(usedCache);
+  await loadBootData(usedCache);
+}
+
+/* 首屏数据并行拉：首次安装/升级到固定端口后还没有快照，树一回来就立刻重画（抽屉开着
+   也会就地填满），欢迎页只等树 + 最近 + 统计，不再被标签等旁路请求拖住；标签后台补齐
+   后再启动自动同步。整树只画「缓存/首次结果」+「真实树返回」各一次，统计只拉一遍。 */
+async function loadBootData(usedCache) {
+  let treeOk = false;
+  const treeP = G.appdata.reloadTree({ skipStatsSchedule: true }).then((ok) => {
+    treeOk = !!ok;
+    if (ok) G.appside.renderTree();
+    return ok;
+  });
+  const recentP = G.appdata.loadRecentLib();
+  const statsP = G.appdata.loadStats();
+  const tagsP = G.appdata.loadTags();
+  await Promise.all([treeP, recentP, statsP]);
+  settleFirstScreen(usedCache, treeOk);
+  await tagsP;
+  if (G.settingsSyncAuto && G.settingsSyncAuto.onReady) G.settingsSyncAuto.onReady();
 }
 
 function paintCachedShell() {
-  shell.view.navigate(null);
-  G.appside.renderTree();
-  G.appside.setSideView(G.persist.readStr(G.appside.SIDE_KEY, 'tree'));
+  shell.view.navigate(null, { skipTree: true });
+  G.appside.setSideView(G.persist.readStr(G.appside.SIDE_KEY, 'tree'), { skipTreeRender: true });
+  G.appside.renderTree();               // 缓存树只画这一次，真实树回来再覆盖
   G.appside.refreshStar();
   if (G.mobile) G.mobile.syncNav();
 }
@@ -61,21 +79,21 @@ function firstScreenNavigated() {
     || (store.get().currentId !== null && store.get().currentId !== undefined);
 }
 
-function settleFirstScreen(usedCache) {
-  const navigated = usedCache && firstScreenNavigated();
+function settleFirstScreen(usedCache, treeOk) {
+  const navigated = firstScreenNavigated();
   if (usedCache && !navigated) {
-    G.appside.renderTree();
     G.appside.refreshStar();
     if (G.welcome && G.welcome.repaintRecent) G.welcome.repaintRecent();
     if (G.mobile) G.mobile.syncNav();
   } else {
-    if (!navigated) shell.view.navigate(null);
-    G.appside.renderTree();
-    if (!usedCache) G.appside.setSideView(G.persist.readStr(G.appside.SIDE_KEY, 'tree'));
+    if (!navigated) shell.view.showWelcome();
+    if (!treeOk) G.appside.renderTree();   // 真实树失败时补失败卡；成功的话前面已画过
+    if (!usedCache) {
+      G.appside.setSideView(G.persist.readStr(G.appside.SIDE_KEY, 'tree'), { skipTreeRender: true });
+    }
     G.appside.refreshStar();
     if (G.mobile) G.mobile.syncNav();
   }
-  if (G.settingsSyncAuto && G.settingsSyncAuto.onReady) G.settingsSyncAuto.onReady();
 }
 
 /* 恢复备份后整库换掉：正文缓存作废，重拉树/统计/标签，回欢迎页。

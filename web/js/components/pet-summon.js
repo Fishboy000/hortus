@@ -19,10 +19,11 @@ function S() { return G.pet.S; }
 function M() { return G.pet.motion; }
 const T = G.pet.timing;
 
-/* 跑位上下文：起点 / 终点 / 步态曲线 / 时长计划一次算齐，tick 与收脚段共用同一份。
-   dest 可覆盖：唤出走 dockDest（停靠位），随机游荡传 wanderDest() 的随机落点。
-   pace 可覆盖：工作让位传低速档（{speed, maxRate}），其余链路走默认速度。
-   ★ 长距离（≥ JIZA.minDist）只换动画：提速的「速度」仍是 CFG.moveSpeed，
+/* 唤出 / 收窗跑位上下文：起点 / 终点 / 步态曲线 / 时长计划一次算齐。
+   12-23 起 toWander / toSummon / summonToClose 的实际跑位改走 pet-pace-run 自然配比档；
+   本函数与 runTick 保留作旧退路，且 summonCtx() 仍给 toSummon 提供 dockDest / dist 与
+   传送分支（≥520px 用 c.dest/c.start/c.dist）。
+   ★ 旧退路里长距离（≥ JIZA.minDist）只换动画：速度仍是 CFG.moveSpeed，
      动画倍速按 JIZA.rate 反推帧数；短距离仍走 runCrab 的起步/收脚曲线。 */
 function summonCtx(dest, pace) {
   const to = dest || G.pet.dockDest();
@@ -86,28 +87,18 @@ function wanderDest() {
 }
 
 /* dest 可覆盖：工作让位传 pet-perch.dest()，走同一条跑位链但不随机选点。
-   工作期的随机游荡（wanderDest 锁左栏那一支）也自动沿用低速档。 */
-function toWander(dest, pace) {
+   工作期的随机游荡（wanderDest 锁左栏那一支）也自动沿用工作档 PACE。
+   after 可覆盖：到位收脚后默认回待机；pet-visit 传「站定后看她一眼」的收尾。
+   12-23 自然配比档：不改旧 summonCtx / runTick，实际执行交 pet-pace-run::go
+   （步态循环按 rate 播 + 按 speed 匀速平移，普通跑/紧张跑各自取 pace 与 pace.jiza）。 */
+function toWander(dest, pace, after) {
   if (S().curState !== 'idle' || S().phase !== 'none') return false;
   if (S().eventLock) return false;      // 事件链占用中（求摸/生气）：别把她拽去溜达
   const to = dest || wanderDest();
   if (!to) { G.pet.log('🚶 游荡跳过：窗口里找不到够远（≥' + WANDER_MIN + 'px）的落点'); return false; }
   const slow = G.pet.perch && G.pet.perch.active() ? G.pet.perch.PACE : null;
-  const c = summonCtx(to, pace || slow);
-  S().curState = 'wander';
-  G.pet.setPhase('run');
-  M().setFace(M().faceOf(c.dest.left - c.start.left));
-  M().play(c.key, { loop: false, rate: c.plan.rate });
-  G.pet.log('🚶 游荡：' + c.dist + 'px → (' + Math.round(c.dest.left) + ',' + Math.round(c.dest.top)
-    + ') @ ' + c.plan.rate + '×' + (c.long ? '（急躁跑）' : '（螃蟹走）'));
-  runTick(c, onWanderArrive, 'wander');
-  return true;
-}
-
-/* 游荡到位：收脚站定 → 回 idle（保留跑到的新位置，重新起掷骰链）。
-   collectFeet 里「站定朝窗」对游荡没意义，skipFacePanel 让它保留跑动朝向。 */
-function onWanderArrive() {
-  collectFeet(() => G.pet.react.toIdle(true), { owner: 'wander', skipFacePanel: true });
+  if (!G.pet.paceRun || !G.pet.paceRun.go) { G.pet.log('🚶 游荡跳过：pet-pace-run 未加载'); return false; }
+  return G.pet.paceRun.go(to, pace || slow || T.WANDER_PACE, after);
 }
 
 /* 压缩：跳过前面纯静止的站立，从 SQ_START 压到 SQ_END（播完由 enterHold 接循环） */
@@ -136,19 +127,23 @@ function collectFeet(next, opts) {
   if (!collectEnd) { go(); return; }
   G.pet.setPhase('collect');
   const v = G.pet.video();
+  /* 12-23 自然配比走位：步态段是循环播的，到点可能停在第 22~169 任意一帧；收脚统一
+     先切回 runCrab 165 的低姿再走 165→200（与从急躁跑收脚同一条路，o.fromGait 指示）。 */
   const fromJiza = v.dataset.key === T.JIZA.key;
-  if (fromJiza) {
-    // 急躁跑没有收脚段：先硬切回螃蟹 165 的低姿，再走 165→200 收脚
+  const fromGait = fromJiza || !!o.fromGait;
+  if (fromGait) {
+    // 步态循环 / 急躁跑都没有现成的收脚段：先硬切回螃蟹 165 的低姿，再走 165→200 收脚
     M().play(RUN_KEY, { loop: false, rate: M().CFG.collectRate, from: T.JIZA.collectFrom / M().FPS });
-    G.pet.log('③ 收脚：急躁跑 → 螃蟹第 ' + T.JIZA.collectFrom + '→' + collectEnd + ' 帧（坐标锁死）');
+    G.pet.log('③ 收脚：' + (fromJiza ? '急躁跑' : '步态循环') + ' → 螃蟹第 '
+      + T.JIZA.collectFrom + '→' + collectEnd + ' 帧（坐标锁死）');
   } else {
     v.playbackRate = M().CFG.collectRate;
     G.pet.log('③ 收脚：第 ' + Math.floor(v.currentTime * M().FPS) + '→' + collectEnd + ' 帧（坐标锁死）');
   }
 
-  /* 急躁跑末帧本来就可能已经超过 165/200：play() 的 seek 是异步的，不能拿残留的
+  /* 急躁跑/步态循环末帧本来就可能已经超过 165/200：play() 的 seek 是异步的，不能拿残留的
      currentTime 判收脚完成。等真的落到 collectFrom 附近再开始计时，避免「刚切过去就站定」。 */
-  let started = !fromJiza;
+  let started = !fromGait;
   const wait = () => {
     if (S().curState !== owner || S().phase !== 'collect' || v.dataset.key !== RUN_KEY) return;
     if (!started) {
@@ -228,6 +223,14 @@ function toSummon() {
       G.pet.setPhase('squat');
       squatDown();
     });
+    return;
+  }
+
+  if (G.pet.paceRun && G.pet.paceRun.go) {
+    /* 12-23 自然配比档：唤出/停靠也走 pet-pace-run（工作普通跑 265/2.95、紧张跑 270/2.60），
+       收脚后 after 为空 → collectFeet 默认接「压缩→压扁待命」 */
+    const pace = G.pet.perch ? G.pet.perch.PACE : T.WANDER_PACE;
+    G.pet.paceRun.go(c.dest, pace, null, { owner: 'summon' });
     return;
   }
 
@@ -350,6 +353,11 @@ function summonToClose() {
     G.pet.log('✕ 已在开关窗的定位（' + c.dist + 'px）→ 不跑，直接敲');
     M().faceToPanel();
     arrive();
+    return;
+  }
+  if (G.pet.paceRun && G.pet.paceRun.go) {
+    const pace = G.pet.perch ? G.pet.perch.PACE : T.WANDER_PACE;
+    G.pet.paceRun.go(c.dest, pace, arrive, { owner: 'summon' });
     return;
   }
   G.pet.log('✕ 收起：先跑到位（' + c.dist + 'px，' + Math.round(c.plan.sec * 1000)

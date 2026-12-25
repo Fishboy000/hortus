@@ -85,15 +85,15 @@ class TestHttpGuard(unittest.TestCase):
     def test_boot_theme_colors_match_tokens(self):
         """首帧两个底色必须与 tokens.css 的 --bg 同值，否则深浅切换时又闪一次。"""
         raw = self._request("GET", "/index.html")[2].decode("utf-8")
-        self.assertIn('background:#f6f6f4', raw)
-        self.assertIn('background:#17191f', raw)
+        self.assertIn('background:#f7f8fa', raw)      # 默认主题包「峡湾」的浅 / 深底色
+        self.assertIn('background:#151a20', raw)
         tokens = (Path(__file__).resolve().parent.parent / "web" / "css" /
                   "tokens.css").read_text(encoding="utf-8")
         import re
         found = re.findall(r"--bg:\s*(#[0-9a-fA-F]{6})", tokens)
         self.assertGreaterEqual(len(found), 2)
-        self.assertEqual(found[0].lower(), "#f6f6f4")
-        self.assertEqual(found[1].lower(), "#17191f")
+        self.assertEqual(found[0].lower(), "#f7f8fa")
+        self.assertEqual(found[1].lower(), "#151a20")
 
     def test_static_asset_has_no_csp(self):
         """CSP 只发主文档：预览页/起始页有内联启动脚本，套上会白屏。"""

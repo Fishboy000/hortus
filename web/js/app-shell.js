@@ -40,10 +40,13 @@ function applyTheme(theme, persist) {
   if (persist) api.settingsSet({ theme }).catch(() => {});
 }
 
-const ACCENTS = ['purple', 'cyan', 'gold'];
+/* 主题包白名单（历史名 ACCENTS / data-accent 保留：观察者、起始页、预览页都按这个
+   属性名联动）。包 id 变了整套色板，历史 tone 值（purple / cyan / gold）回落默认峡湾。 */
+const ACCENTS = ['fjord', 'paper', 'broadsheet'];
+const DEFAULT_PACK = 'fjord';
 
 function applyAccent(accent, persist) {
-  const value = ACCENTS.indexOf(accent) >= 0 ? accent : 'purple';
+  const value = ACCENTS.indexOf(accent) >= 0 ? accent : DEFAULT_PACK;
   document.documentElement.dataset.accent = value;
   try {
     localStorage.setItem('dg-accent', value);
@@ -61,11 +64,11 @@ const prefs = shell.prefs = { fontSize: 16, recentLimit: 20 };
 let prefsRequest = null;
 
 function initTheme() {
-  let cached = { theme: 'light', accent: 'purple', font: 16, recent: 20 };
+  let cached = { theme: 'light', accent: DEFAULT_PACK, font: 16, recent: 20 };
   try {
     cached = {
       theme: localStorage.getItem('dg-theme') || 'light',
-      accent: localStorage.getItem('dg-accent') || 'purple',
+      accent: localStorage.getItem('dg-accent') || DEFAULT_PACK,
       font: Number(localStorage.getItem('dg-font')) || 16,
       recent: Number(localStorage.getItem('dg-recent-limit')) || 20,
     };

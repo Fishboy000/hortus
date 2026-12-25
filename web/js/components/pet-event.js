@@ -82,6 +82,14 @@ function play(key, endFrame, tag) {
   });
 }
 
+/* 通用一次性片段出口（12-22，音乐扩展的听歌动作）：只在干净待机时可用，
+   整段播完自己回待机；被点击 / 拖拽 / 菜单 / 工作态接管时按 curState 判据自然作废。 */
+function playOnce(key, tag) {
+  if (!canOnce()) return false;
+  play(key, Math.round(M().DUR * M().FPS) - 1, tag || 'clip');
+  return true;
+}
+
 /* ---------------- #6 悬停两秒害羞 ---------------- */
 
 function clearHover() {
@@ -193,6 +201,7 @@ G.pet.event = {
   state: function () {
     return { armed: armed, cooling: Math.round(performance.now() - cool.shy), token: token };
   },
+  playOnce: playOnce,
   cancelGaze: cancelGaze,
   /* 给探针：不用真等 2 秒 / 真切标签 */
   _shy: function () { fireShy(); },

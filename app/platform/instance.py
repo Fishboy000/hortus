@@ -163,28 +163,9 @@ def claim_instance(url: str, mode: str = "edge") -> None:
 
 
 def wake_window(pid: int, title: str) -> bool:
-    """把某个进程的顶层窗口叫回前台（最小化则先还原）。找不到返回 False。
-
-    进程内的原生窗口没有「按地址拉起来」的办法，第二次启动只能按标题找窗口；
-    必须校验 PID，否则会命中别的进程的同名窗口。
-    """
-    import ctypes
-    import ctypes.wintypes as wt
-
-    if not pid or not title:
-        return False
-    user32 = ctypes.windll.user32
-    hwnd = int(user32.FindWindowW(None, title) or 0)
-    if not hwnd:
-        return False
-    owner = wt.DWORD()
-    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
-    if int(owner.value) != pid:
-        return False
-    if user32.IsIconic(hwnd):
-        user32.ShowWindow(hwnd, 9)                # SW_RESTORE
-    user32.SetForegroundWindow(hwnd)              # 前台锁可能拦住，还原本身仍算成功
-    return True
+    """把已有原生窗口叫回前台（最小化则先还原）。实现在 `instance_wake.py`。"""
+    from .instance_wake import wake_window as _wake
+    return _wake(pid, title)
 
 
 def release_instance() -> None:

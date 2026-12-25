@@ -2,16 +2,21 @@
    色板照抄 tokens.css，但变量得自己声明一份——独立文档拿不到应用的 :root。
    主题跟随应用（localStorage 的 dg-theme，同源共享），没存过就跟随系统。 */
 
+/* 主题配色现在是「主题包」：底值 = 峡湾，另两套（墨与纸 / 报刊）按 html[data-accent]
+   覆盖整组变量，与应用页 css/tokens.css + css/theme-packs.css 同值。 */
+
 :root {
-  --bg: #f6f6f4;
-  --panel: #ffffff;
-  --line: #e8e7e3;
-  --text: #1f1f1f;
-  --muted: #787774;
-  --faint: #a5a39c;
-  --accent: #6c5ce7;
-  --accent-soft: #ece9fb;
-  --glow: rgba(108, 92, 231, .12);
+  --bg: #f7f8fa;
+  --panel: #eef1f5;
+  --line: #dbe2ea;
+  --text: #1f2933;
+  --muted: #5c6b7a;
+  --faint: #8593a3;
+  --accent: #2f6f9f;
+  --accent-soft: #dbe8f3;
+  --glow: rgba(47, 111, 159, .12);
+  --sel-tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --sel-edge: color-mix(in srgb, var(--accent) 26%, transparent);
   --warm: rgba(226, 168, 96, .10);
   --shadow: 0 2px 10px rgba(31, 31, 31, .04);
   --search-glass-top: rgba(255, 255, 255, .78);
@@ -25,15 +30,15 @@
 }
 
 html[data-theme="dark"] {
-  --bg: #17191f;
-  --panel: #1e2129;
-  --line: #2c303b;
-  --text: #e6e6e3;
-  --muted: #9a9a94;
-  --faint: #6d6d68;
-  --accent: #8f83f8;
-  --accent-soft: #2b2842;
-  --glow: rgba(143, 131, 248, .14);
+  --bg: #151a20;
+  --panel: #11161b;
+  --line: #2a3541;
+  --text: #c9d3dd;
+  --muted: #94a4b3;
+  --faint: #6b7a89;
+  --accent: #7fb3dc;
+  --accent-soft: #1d2c3a;
+  --glow: rgba(127, 179, 220, .14);
   --warm: rgba(226, 168, 96, .07);
   --shadow: 0 2px 12px rgba(0, 0, 0, .25);
   --search-glass-top: rgba(255, 255, 255, .12);
@@ -45,29 +50,53 @@ html[data-theme="dark"] {
     inset 0 -1px 0 rgba(0, 0, 0, .18);
 }
 
-/* 色调：与应用页 tokens.css 的取值保持一致 */
-html[data-accent="cyan"] {
-  --accent: #0a6f7a;
-  --accent-soft: #e1f3f5;
-  --glow: rgba(10, 111, 122, .12);
+/* 主题包：与应用页 theme-packs.css 的取值保持一致（峡湾 = 上面的底值） */
+html[data-accent="paper"] {
+  --bg: #fbf9f4;
+  --panel: #f4f0e6;
+  --line: #e3ded3;
+  --text: #1a1a1a;
+  --muted: #6b6459;
+  --faint: #9a9386;
+  --accent: #a53f2b;
+  --accent-soft: #f0e0d8;
+  --glow: rgba(165, 63, 43, .12);
 }
 
-html[data-accent="gold"] {
-  --accent: #8a5a00;
-  --accent-soft: #f7eed8;
-  --glow: rgba(138, 90, 0, .12);
+html[data-accent="broadsheet"] {
+  --bg: #f8f8f6;
+  --panel: #efeeeb;
+  --line: #dededc;
+  --text: #1c1a17;
+  --muted: #6b6862;
+  --faint: #96928a;
+  --accent: #ae5630;
+  --accent-soft: #f2e3db;
+  --glow: rgba(174, 86, 48, .12);
 }
 
-html[data-theme="dark"][data-accent="cyan"] {
-  --accent: #4fd1c5;
-  --accent-soft: #173a3c;
-  --glow: rgba(79, 209, 197, .14);
+html[data-theme="dark"][data-accent="paper"] {
+  --bg: #1c1814;
+  --panel: #17130f;
+  --line: #3a3127;
+  --text: #e6ddcf;
+  --muted: #b9ad9c;
+  --faint: #8a8072;
+  --accent: #d0785f;
+  --accent-soft: #33241c;
+  --glow: rgba(208, 120, 95, .14);
 }
 
-html[data-theme="dark"][data-accent="gold"] {
-  --accent: #f0c860;
-  --accent-soft: #3a2f18;
-  --glow: rgba(240, 200, 96, .14);
+html[data-theme="dark"][data-accent="broadsheet"] {
+  --bg: #1f1f1e;
+  --panel: #181817;
+  --line: #37352f;
+  --text: #d5d4cb;
+  --muted: #a5a299;
+  --faint: #7d7a72;
+  --accent: #d97757;
+  --accent-soft: #3a2a22;
+  --glow: rgba(217, 119, 87, .14);
 }
 
 * { box-sizing: border-box; }

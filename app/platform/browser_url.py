@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from app.config import CONFIG
 
@@ -106,6 +106,40 @@ def empty_page(url: str) -> bool:
     """
     text = str(url or "").strip().lower()
     return not text or text == "about:blank" or text.startswith("chrome-error://")
+
+
+# 内置浏览器自己的失败页（与起始页同级、同一份本地静态目录）。导航真失败或
+# 超时兜底用完时，宿主把这块 WebView2 切到这里，而不是让用户看见原生错误页
+# 或莫名跳回起始页。
+ERROR_PAGE = "browser-error.html"
+
+
+def error_page_base(start: str) -> str:
+    """失败页的地址（不带查询串）；起始页地址还没算出来时返回空串。"""
+    base = str(start or "").rsplit("/", 1)[0]
+    return f"{base}/{ERROR_PAGE}" if base else ""
+
+
+def error_page_url(start: str, target: str, reason: str = "") -> str:
+    """失败页地址：把打不开的原地址与原因（failed / timeout）带在查询串里。"""
+    base = error_page_base(start)
+    if not base:
+        return ""
+    query = urlencode({"url": str(target or ""), "reason": str(reason or "")})
+    return f"{base}?{query}"
+
+
+def is_error_page(url: str, start: str) -> bool:
+    """这条地址是不是内置浏览器的失败页（同源、同路径，忽略查询串与锚点）。
+
+    失败页自己也会走注入脚本上报 `reportUrl` / `reportLoaded`；宿主靠这条认出
+    它，别把内部地址写进 `tab.url`（地址栏要留着用户原本要去的那个网址）。
+    """
+    base = error_page_base(start)
+    if not base:
+        return False
+    raw = str(url or "").split("?", 1)[0].split("#", 1)[0]
+    return raw == base
 
 
 def reuse_index(urls, target: str, start: str) -> int | None:

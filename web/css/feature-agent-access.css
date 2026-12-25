@@ -244,12 +244,12 @@
 .aa-access-bar .btn.aa-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 @media (hover: hover) and (pointer: fine) { .aa-access-bar .btn.aa-primary:hover {
   opacity: .9;
-  color: #fff;
+  color: var(--on-accent, #fff);
 } }
 
 .aa-mini {

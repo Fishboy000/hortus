@@ -11,7 +11,7 @@
    只剩边框在飘。白底盒子浮在米白条上，深浅两套主题都成立。 */
 .gsearch input {
   width: 180px;
-  padding: 6px 12px;
+  padding: 6px 30px 6px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--panel);
@@ -23,6 +23,46 @@
 .gsearch input:focus {
   border-color: var(--accent);
 }
+
+/* 搜索框一键清除：有内容时在输入框内右侧露出圆形 ×，空值时由 :placeholder-shown 自动收起；
+   代码里直接改 input.value（如选中全局搜索命中后的清空）也同步，不依赖 JS 手动对账。 */
+.search-x {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+
+.search-x svg { display: block; }
+
+.gsearch input:placeholder-shown + .search-x,
+.search input:placeholder-shown + .search-x { display: none; }
+
+@media (hover: hover) and (pointer: fine) { .search-x:hover {
+  background: var(--hover);
+  color: var(--text);
+} }
+
+.search-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  color: var(--text);
+}
+
+/* 手机端把清除按钮的触控区放大；返回按钮只留图标（其余移动端布局在 mobile.css） */
+html[data-host="mobile"] .search-x { width: 28px; height: 28px; }
+html[data-host="mobile"] #navBackLabel { display: none; }
 
 .gs-dd {
   position: absolute;
@@ -298,5 +338,6 @@
 #navBack {
   width: auto;
   padding: 0 10px;
+  gap: 5px;
   font-size: 12.5px;
 }

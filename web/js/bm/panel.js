@@ -128,7 +128,8 @@
 
   function paintList() {
     var shown = M.visible(st.items, st.scope, st.keyword, 'recent');
-    clear(ui.list);
+    if (window.DGbm.hover) { window.DGbm.hover.reset(ui.list, '.row'); }
+    else { clear(ui.list); }
     ui.list.hidden = shown.length === 0;
     ui.empty.hidden = shown.length > 0;
     if (!shown.length) {

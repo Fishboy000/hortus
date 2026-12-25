@@ -71,6 +71,7 @@ from app.services.reference_service import ReferenceService
 from app.services.search_service import SearchService
 from app.services.settings_service import SettingsService
 from app.services.sync_service import SyncService
+from app.services.cloud_sync import CloudSyncService
 from app.services.browser_history_service import BrowserHistoryService
 from app.services.startpage_service import StartPageService
 from app.services.stats_service import StatsService
@@ -173,6 +174,7 @@ def _build_services(store: GardenStore) -> Services:
              "attachments": attachments, "encryption": encryption}
     fields = _node_fields(node_repo, content_repo, node_service, attachments)
     fields.update(_side_fields(dict(parts, node_service=node_service)))
+    lifecycle.register("cloud_sync_exit", fields["cloud"].flush_on_exit)
     fields["move_undo"] = MoveUndoService(
         fields["node_batch"], fields["attachments_ops"], fields["attachments_refs"])
     fields["history"] = _build_history(content_repo, node_repo, fields["settings"])
@@ -225,8 +227,8 @@ def _side_fields(parts: dict) -> dict:
         "export": ExportService(parts["node_repo"], parts["content_repo"],
                                  parts["attachments"]["service"],
                                  {"encryption": parts["encryption"]}),
-        "folder_picker": pick_directory,
-        "sync": sync,
+        "folder_picker": pick_directory, "sync": sync,
+        "cloud": CloudSyncService(parts["store"], parts["node_repo"], parts["content_repo"]),
         **_media_fields(parts),
     }
 

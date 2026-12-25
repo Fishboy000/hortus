@@ -41,6 +41,16 @@ function ancestorIds(nodes, id, chain) {
   return null;
 }
 
+/* 已加入范围的深层节点若还折叠着，打开弹层时看不见，先把它们的祖先链展开。
+   单选选择器没有 ids（undefined）→ 返回空集，折叠态照旧只开第一层。 */
+function initialOpen(tree, ids) {
+  const open = new Set();
+  for (const id of ids || []) {
+    for (const pid of ancestorIds(tree, id) || []) open.add(pid);
+  }
+  return open;
+}
+
 /* 最近的已选祖先：有值 = 这个节点已经落在某个上层范围里 */
 function scopeAncestor(tree, ids, id) {
   let hit;
@@ -159,5 +169,6 @@ function nameOf(id) {
   return node && node.name ? node.name : '目标节点';
 }
 
-G.scopePicker = { normalizeScope, ancestorIds, scopeAncestor, buildScopeBox, paintScope, bindScopeRow };
+G.scopePicker = { normalizeScope, ancestorIds, initialOpen, scopeAncestor, buildScopeBox,
+  paintScope, bindScopeRow };
 })(window.Garden);

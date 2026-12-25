@@ -16,6 +16,8 @@ class MusicEngine {
     this.volume = 0.64;
     this.intent = false;
     this.failedIds = new Set();
+    this.failStreak = 0;        // 连续播放失败次数（G.MusicFail 管熔断，一次真正出声就清零）
+    this.tripped = false;       // 熔断态：再报错也不自动跳歌
     this.seekHandler = null;
     this.pendingPos = 0;        // 元数据到前先记住要落的位置，快照时间照它读（别显示/存档成 0）
     this.playToken = 0;
@@ -34,7 +36,8 @@ class MusicEngine {
       this.audio.addEventListener(name, fn);
     };
     on('loadedmetadata', () => this.emit('change'));
-    on('timeupdate', () => this.emit('change'));
+    on('playing', () => G.MusicFail.clear(this));
+    on('timeupdate', () => { G.MusicFail.clear(this); this.emit('change'); });
     on('play', () => this.emit('change'));
     on('pause', () => this.emit('change'));
     on('ended', () => { this.next(); this.emit('save'); });
@@ -123,6 +126,7 @@ class MusicEngine {
     this.source = source || { id: '', name: '整个曲库' };
     this.intent = !!opts.intent;
     this.failedIds = new Set();
+    G.MusicFail.clear(this);
     this.history = [];
     this.order = [];
     this.playToken += 1;
@@ -342,35 +346,7 @@ class MusicEngine {
     return true;
   }
 
-  handleError() {
-    const cur = this.track();
-    if (!cur) return;
-    const id = String(cur.id);
-    if (this.failedIds.has(id)) return;
-    this.failedIds.add(id);
-    const online = !!cur.online;
-    /* 队列里还有别的歌就自动跳过。在线搜索里原版大多拿不到音频，
-       让用户对着停住的那一首反复点，是最差的体验。
-       notice 带上 id：页面拿到就知道是哪一行该灰掉。 */
-    if (online && this.failedIds.size < this.queue.length) {
-      this.onEvent({ type: 'notice', message: '这首拿不到音频（版权限制），已跳到下一首',
-                     id: id });
-      this.next();
-      return;
-    }
-    if (this.failedIds.size >= this.queue.length) {
-      if (this.audio) this.audio.pause();
-      this.intent = false;
-      this.onEvent({ type: 'notice', message: online
-        ? '这一页在线歌都拿不到音频，换个关键词或试试翻唱版'
-        : '歌曲都读不到，可能换了位置或没有权限，去音乐库重新扫描吧', id: online ? id : '' });
-      this.emit('change');
-      this.emit('save');
-      return;
-    }
-    this.onEvent({ type: 'notice', message: '这首歌读不到，跳到下一首' });
-    this.next();
-  }
+  handleError() { G.MusicFail.onError(this); }
 
   destroy() {
     this.playToken += 1;

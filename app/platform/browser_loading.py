@@ -9,8 +9,13 @@
 
 兜底分三段：`PROBE_MS` 到点先**轻问一句**（页面已过 `loading` 就让它把 `reportLoaded` 重发一遍，
 不重载、不动页面）；`LOAD_GUARD_MS` 还没等到就**重载这一块标签**、再给 `RELOAD_GUARD_MS`；
-三段都没等来才收加载页；收之前看一眼文档是不是还空着——空壳就换回起始页（用户
-2026-12-13 报的「打不开页面就直接灰屏」就是这类空壳文档被当成了首帧）。
+三段都没等来才收加载页；收之前看一眼文档是不是还空着——空壳就换到内置失败页
+（`web/browser-error.html`，带原地址与原因；用户 2026-12-13 报的「打不开页面就直接灰屏」
+与 2026-12-21 问的「失败后直接回起始页」都是这条路）。
+
+导航真失败（WebView2 给出 `chrome-error://chromewebdata/`）同样切到内置失败页，不再把
+Chromium 自己的错误页露出来；失败页自己加载失败（本地服务没了）时交回原生错误页，
+最多让 `fail()` 切一次，绝不来回导航。
 
 2026-12-13 的 B 站首页是这条的来由：首屏画出来了、`reportLoaded` 始终没回来，页面停在
 半初始化——下面没铺内容、懒加载没接上、滚轮滚不动。当时标签标题是**真的**
@@ -29,7 +34,7 @@ from __future__ import annotations
 import json
 import logging
 
-from app.platform.browser_url import empty_page
+from app.platform.browser_url import empty_page, error_page_url
 
 logger = logging.getLogger(__name__)
 
@@ -91,17 +96,46 @@ class Loading:
         """报来的是空壳文档吗？True = 别当首帧处理。
 
         导航还没提交时文档停在 `about:blank`，照它掀标签只会露出 webview 的底色——
-        2026-12-13 用户报的「打不开页面就直接灰屏，什么显示都没有」就是这条路；导航
-        失败时是 `chrome-error://chromewebdata/`，浏览器自己的错误页该露，但地址与
-        标签名不能被写成它，所以只放行、不动 `tab.url`（调用方据此跳过赋值）。
+        2026-12-13 用户报的「打不开页面就直接灰屏，什么显示都没有」就是这条路；
+        导航失败时是 `chrome-error://chromewebdata/`，不再露 Chromium 自己的错误页，
+        切到内置失败页（地址与标签名都不写成它，`tab.url` 留着原本要去的那个）。
         """
         if not empty_page(url):
             return False
         if not str(url).lower().startswith("chrome-error://"):
             logger.info("标签 %d 报的还是空文档（%s），继续等真正的页面", tid, url)
             return True
-        logger.info("标签 %d 打不开（%s），露出浏览器自己的错误页", tid, url)
-        if self.done(tid):
+        logger.info("标签 %d 打不开（%s），改走内置失败页", tid, url)
+        if not self.fail(tid, "failed"):
+            if self.done(tid):
+                self.tabs.reveal()            # 失败页也切不过去：至少别卡在加载态
+        return True
+
+    def fail(self, tid: int, reason: str = "failed") -> bool:
+        """打不开：把这块标签切到内置失败页（原地址与原因随查询串带过去）。
+
+        `tab.url` 保持原地址不动，地址栏留着用户原本要去的那个；失败页自身报上来
+        的地址由 `browser_url.is_error_page` 拦掉（见 `browser_tabs.loaded/page`）。
+        每个标签最多切一次：失败页自己也加载失败（本地服务没了）时由调用方放行
+        原生错误页，不来回导航（额度由 `BrowserTabs.open` / `retry` 重置）。
+        """
+        tab = self.tabs.find(tid)
+        if tab is None:
+            return False
+        target = str(tab.url or "")
+        url = error_page_url(str(getattr(self.tabs.host, "start", "") or ""),
+                             target, reason)
+        if not target or not url or tab.fails:
+            return False
+        tab.fails = 1
+        was_loading = self.done(tid)          # 收掉加载态：标签条不再转圈
+        try:
+            tab.web.navigate(url)
+        except Exception as exc:              # noqa: BLE001 - 块刚被拆，导航不下去
+            logger.debug("标签 %d 切失败页失败：%s", tid, exc)
+            return False
+        logger.info("标签 %d 打开失败（%s），已切到失败页：%s", tid, reason, target)
+        if was_loading:
             self.tabs.reveal()
         return True
 
@@ -243,21 +277,25 @@ class Loading:
         self.tabs.reveal()
 
     def _rescue(self, tid) -> None:
-        """收加载页之前补一句：文档还是空的就换回起始页，别把一块底色留在那儿。
+        """收加载页之前补一句：文档还是空的就换到内置失败页，别留一块底色。
 
         用户 2026-12-13 报的「打不开页面就直接灰屏，什么显示都没有」走的就是这条路：
         导航迟迟不提交，文档停在 `about:blank`，两轮兜底用完、加载页一收，露出来的是
-        webview 自己的底色。判断放在页面里（宿主读不到返回值）：真空白才换页，已经画出
-        东西的那些（只是没报 `DOMContentLoaded`）原样留着。
+        webview 自己的底色。原来这里换回起始页（用户 2026-12-21 问「失败后直接回欢迎
+        页」），现在换成失败页并带上原地址与 `reason=timeout`；判断放在页面里（宿主读
+        不到返回值）：真空白才换页，已经画出东西的那些（只是没报 `DOMContentLoaded`）
+        原样留着。
 
         只看 `innerText` 不够：PDF、canvas、视频这类页面没有文字，却有可见画面；
-        失了上报的 PDF 标签不能因为「没文字」就被换成起始页。所以再排除一遍
+        失了上报的 PDF 标签不能因为「没文字」就被换成失败页。所以再排除一遍
         有实际尺寸的图片 / canvas / 视频 / 嵌入对象。
         """
         tab = self.tabs.find(tid)
         web = getattr(tab, "web", None)
-        start = str(getattr(self.tabs.host, "start", "") or "")
-        if web is None or not start:
+        target = str(getattr(tab, "url", "") or "")
+        url = error_page_url(str(getattr(self.tabs.host, "start", "") or ""),
+                             target, "timeout")
+        if web is None or not target or not url or getattr(tab, "fails", 0):
             return
         try:
             web.eval(
@@ -268,7 +306,7 @@ class Loading:
                 " return r.width > 2 && r.height > 2; }); } catch (e) {}"
                 "if (!document.body || location.href === 'about:blank' ||"
                 " (!document.body.innerText.trim() && !vis))"
-                f"{{ location.replace({json.dumps(start)}); }}")
-            logger.info("标签 %d 已让空文档回起始页（有内容的不动）", tid)
+                f"{{ location.replace({json.dumps(url)}); }}")
+            logger.info("标签 %d 已让空文档去失败页（有内容的不动）", tid)
         except Exception as exc:               # noqa: BLE001 - 句柄已失效
             logger.debug("标签 %d 收尾换页失败：%s", tid, exc)

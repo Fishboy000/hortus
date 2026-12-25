@@ -34,11 +34,24 @@ async function jumpToNode(id, opts) {
   return true;
 }
 
-/* 记下离开那一刻这一篇的状态；点和当前同一篇不该产生「可返回的上一页」。 */
-function leavingEntry(toId) {
-  const from = G.editView ? G.editView.openId() : null;
-  if (from === null || from === undefined || from === toId) return null;
+/* 当前是不是真的停在笔记 tab 的欢迎页（没有打开节点、正文区挂着欢迎页态）。 */
+function isWelcomePage() {
+  const open = G.editView ? G.editView.openId() : null;
+  if (open !== null && open !== undefined) return false;
+  const active = document.querySelector('.tb-tabs .tab.active');
+  if (active && active.dataset.tab !== 'edit') return false;
+  return !!(shell.dom.body && shell.dom.body.classList.contains('welcome-body'));
+}
+
+/* 当前页作为「进入预览前来源」的条目：欢迎页记 { welcome }，普通笔记记位置 / 滚动 / 图谱按钮态。
+   供单击预览时暂存，等双击节点真正跳转到目标路径后才入返回栈。 */
+function previewOrigin() {
   const body = shell.dom.body;
+  if (isWelcomePage()) {
+    return { id: null, welcome: true, scroll: body.scrollTop, editScroll: 0, backGraph: false };
+  }
+  const from = G.editView ? G.editView.openId() : null;
+  if (from === null || from === undefined) return null;
   const ta = body ? body.querySelector('.editor') : null;   // 编辑态滚的是 textarea
   return {
     id: from,
@@ -46,6 +59,15 @@ function leavingEntry(toId) {
     editScroll: ta ? ta.scrollTop : 0,
     backGraph: !!(shell.dom.backGraph && !shell.dom.backGraph.hidden),
   };
+}
+
+/* 记下离开那一刻这一篇的状态；点和当前同一篇不该产生「可返回的上一页」。
+   欢迎页没有打开的节点，但仍记一条 { welcome: true } 的来路：从「最近打开」跳进对应笔记后，
+   顶栏亮「返回欢迎页」；一旦又进入别的节点，这条来路作废（见 nav-history.js::arrived）。 */
+function leavingEntry(toId) {
+  const from = G.editView ? G.editView.openId() : null;
+  if (from !== null && from !== undefined && from === toId) return null;
+  return previewOrigin();
 }
 
 /* 跳转/返回共用互斥：右栏反链行很窄，快速双击会同时发出两次 jumpNote，
@@ -57,16 +79,23 @@ let backBusy = false;
 /* 笔记间跳转的唯一入口：真的走到目标后再压栈（被未保存守卫拦下就不记）。
    正文双链、反链/出链、全局搜索、历史浏览、新建、图谱/漫游都走这里。
    opts.fresh（仅 jumpToNode 透传）：不记返回栈，成功落地后把旧栈清空——
-   附件页跳来的那一次没有「原文」可回（回去浏览附件由附件页自己的现场还原负责）。 */
+   附件页跳来的那一次没有「原文」可回（回去浏览附件由附件页自己的现场还原负责）。
+   opts.preview（侧栏最近访问单次单击）：只是高亮预览，不算真正跳转；先暂存进入预览前的
+   来源页并藏起返回按钮，等双击节点跳转到目标路径时再由 navigate 转成可用的返回按钮。 */
 async function jumpNote(id, opts) {
   if (jumpBusy || backBusy) return false;
   const fresh = !!(opts && opts.fresh);
+  const preview = !!(opts && opts.preview);
   jumpBusy = true;
   try {
-    const entry = fresh ? null : leavingEntry(id);
+    const entry = fresh ? null : (preview ? null : leavingEntry(id));
+    if (preview) G.navhistory.beginPreview(previewOrigin());
     G.navhistory.aim(entry ? entry.id : null, id);   // 反链表在这一跳的 openNode 里就要用
     await shell.view.jumpTo(id);
-    if (!G.editView || G.editView.openId() !== id) return false;
+    if (!G.editView || G.editView.openId() !== id) {
+      if (preview) G.navhistory.clear();
+      return false;
+    }
     if (fresh) G.navhistory.clear();                 // 不压栈也不留旧栈：不然会亮出跟这次无关的「返回原文」
     else G.navhistory.arrived(entry);
     return true;
@@ -86,6 +115,14 @@ async function backNote() {
     if (G.graphview && G.graphview.isOpen()) G.graphview.close();
     G.apptab.switchTab('edit');
     clearLevelFilter();
+    if (entry.welcome) {
+      // 来路是欢迎页：回欢迎页而不是找 id 为空的节点（那会被当成「上一篇已不存在」丢掉）
+      await shell.view.navigate(null);
+      if (!G.editView || G.editView.openId() !== null) return false;
+      G.navhistory.restored(null, null);
+      G.apptab.setBackGraphVisible(false);
+      return true;
+    }
     if (!store.nodeOf(entry.id)) await G.appdata.reloadTree();
     if (!store.nodeOf(entry.id)) {
       G.navhistory.dropTop();
@@ -164,5 +201,5 @@ function openAttachmentLibrary() {
   G.appside.setSideView('attachments');
 }
 
-G.appnav = { jumpNote, backNote, jumpToNode, revealInTree, enterNode, clearLevelFilter, openAttachments, openAttachmentLibrary };
+G.appnav = { jumpNote, backNote, jumpToNode, revealInTree, enterNode, clearLevelFilter, openAttachments, openAttachmentLibrary, isWelcomePage, previewOrigin };
 })(window.Garden);

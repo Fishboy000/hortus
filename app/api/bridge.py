@@ -106,6 +106,7 @@ class Handlers(NamedTuple):
     export: ExportApi
     balance: object = None                  # 余额查询（AiBalance），补装时为 None
     sync: object = None                     # 手机 ↔ 电脑互联同步
+    cloud: object = None                    # 云端同步（WebDAV 加密中转）
 
 
 class Services(NamedTuple):
@@ -149,6 +150,7 @@ class Services(NamedTuple):
     balance: object = None                  # AiBalance（桌宠报余额用）
     music_online: object = None             # 在线音源未装时为 None
     sync: object = None                     # 手机 ↔ 电脑互联同步
+    cloud: object = None                    # 云端同步（WebDAV 加密中转）
 
 
 class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCalls,
@@ -229,7 +231,9 @@ class Api(AiCalls, ContentCalls, ExportCalls, LibraryCalls, DataCalls, SystemCal
         # 它自己的并发由 MusicService._scan_lock 与 MusicStore 的事务锁负责。
         if name in ("export_pick_dir", "export_open_dir", "music_pick_dir",
                     "music_rescan", "music_scan_status",
-                    "sync_status", "sync_enable", "sync_new_code", "sync_pull", "sync_auto"):
+                    "sync_status", "sync_enable", "sync_new_code", "sync_pull", "sync_auto",
+                    "cloud_status", "cloud_configure", "cloud_sync", "cloud_auto", "cloud_check",
+                    "cloud_set_delay"):
             # 同步要发局域网请求/等对端响应，不能抱着整库锁：锁由 SyncService 内部
             # 的 _pull_lock / _apply_lock 与短临界区的 store.lock 自己管，否则一次同
             # 步会把手机/电脑上的正文保存全部堵到前端超时（表现为保存失败后又落盘）。
@@ -306,7 +310,7 @@ def build_api(services: Services, snippet_len: int = 80, lock=None, agent_token=
         if MusicApi and CONFIG.get("music_enabled", True) else None,
         export=ExportApi(services.export, services.folder_picker),
         balance=services.balance,
-        sync=SyncApi(services.sync) if services.sync else None,
+        sync=SyncApi(services.sync, services.cloud) if services.sync else None,
     ), lock=lock, agent_token=agent_token)
 
 

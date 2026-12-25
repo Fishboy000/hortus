@@ -62,6 +62,11 @@ const A = {
      4.04s / 97 帧。整段从 0 播到 96，单次不需要片内 seek；进 A 表只为让
      常用段在启动时转好 blob，第一次触发不用等懒加载。 */
   planDone: BASE + '收好啦等夸.webm',
+  /* 摆尾巴生气两段（12-23，从「用鲸鱼尾巴拍打地面」切出）：循环段 f60–f79（20 帧无缝周期）
+     + 收尾段 f80–f240（161 帧，循环末帧的下一帧接起）。循环要回跳 seek、收尾要整段播到边界，
+     进 A 表预转 blob 保证 seekable，也免得第一次生气才去 fetch。 */
+  tailPoutLoop: BASE + '尾巴拍地-生气循环.webm',
+  tailPoutEnd: BASE + '尾巴拍地-生气收尾.webm',
 };
 
 const SRC = {};

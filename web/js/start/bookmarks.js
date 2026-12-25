@@ -39,6 +39,7 @@
     form.close(); MV.close();
     els.scrim.hidden = false;
     els.panel.hidden = false;
+    window.DGStart.bmhover.hide(els.list);
     document.body.classList.add('bm-open');   // 让图标盘的键盘导航让位
     els.btn.setAttribute('aria-expanded', 'true');
     els.search.value = '';
@@ -110,7 +111,7 @@
 
   function render() {
     paintCrumbs();
-    els.list.innerHTML = '';
+    window.DGStart.bmhover.reset(els.list);
     if (nav) nav.clear();           // 旧光标指着的节点已经被换掉
     var rows = keyword ? searchRows() : browseRows();
     if (!rows.length) {

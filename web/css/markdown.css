@@ -2,6 +2,10 @@
    数值照抄 demo 的 .md 规则，块与块之间的间距按 demo 的 18/16/14px 梯度。 */
 
 /* Markdown */
+.md {
+  font-family: var(--doc-family, var(--font-sans));
+}
+
 .md h1 {
   font-size: 22px;
   margin: 18px 0 10px;
@@ -35,7 +39,8 @@
 }
 
 .md code {
-  background: var(--bg);
+  background: var(--inline-bg, var(--bg));
+  color: var(--inline-text, inherit);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: ui-monospace, Consolas, monospace;
@@ -43,7 +48,9 @@
 }
 
 .md pre {
-  background: var(--bg);
+  background: var(--code-bg, var(--bg));
+  border: 1px solid var(--code-border, transparent);
+  color: var(--code-text, inherit);
   padding: 12px 14px;
   border-radius: 8px;
   overflow-x: auto;
@@ -52,24 +59,35 @@
 
 .md pre code {
   background: none;
+  border: none;
+  color: inherit;
   padding: 0;
 }
 
 .md blockquote {
-  border-left: 3px solid var(--accent);
-  padding-left: 14px;
-  color: var(--muted);
+  border-left: 3px solid var(--quote-border, var(--accent));
+  background: var(--quote-bg, transparent);
+  padding: 2px 12px 2px 14px;
+  border-radius: 0 6px 6px 0;
+  color: var(--quote-text, var(--muted));
   margin: 10px 0;
+}
+
+.md mark {
+  background: var(--mark-bg, #f6e7a8);
+  color: inherit;
+  padding: 1px 3px;
+  border-radius: 3px;
 }
 
 .md hr {
   border: none;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hr, var(--line));
   margin: 16px 0;
 }
 
 .md a {
-  color: var(--accent);
+  color: var(--link, var(--accent));
 }
 
 /* ---------- 表格（对齐按 :--: 三档） ---------- */
@@ -86,19 +104,19 @@
 
 .md-table th,
 .md-table td {
-  border: 1px solid var(--line);
+  border: 1px solid var(--table-line, var(--line));
   padding: 6px 10px;
   text-align: left;
   vertical-align: top;
 }
 
 .md-table th {
-  background: var(--panel-2, var(--panel));
+  background: var(--table-head, var(--panel-2, var(--panel)));
   font-weight: 600;
 }
 
 .md-table tbody tr:nth-child(even) td {
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--table-stripe, rgba(255, 255, 255, 0.015));
 }
 
 /* ---------- 图片：自适应宽度，点击看原图 ---------- */
@@ -172,8 +190,8 @@
 } }
 
 .md a.wikilink.missing {
-  color: #d0654f;
-  border-bottom-color: #d0654f;
+  color: var(--danger);
+  border-bottom-color: var(--danger);
 }
 
 /* ---------- 附件文字链接 [描述](附件引用)：与 wikilink 区分（📎 前缀） ---------- */
@@ -196,8 +214,8 @@
 } }
 
 .md a.md-attlink.missing {
-  color: #d0654f;
-  border-bottom-color: #d0654f;
+  color: var(--danger);
+  border-bottom-color: var(--danger);
 }
 
 /* ---------- 本地文件链接 [原文](C:\...\x.html)：网页开内置浏览器，其余交系统程序 ---------- */

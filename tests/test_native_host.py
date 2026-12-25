@@ -412,22 +412,38 @@ class TestEventsComAccess(unittest.TestCase):
 
 
 class TestWakeWindow(unittest.TestCase):
-    """参数缺失时直接返回 False；Win32 查找、PID 校验与还原动作钉成替身。"""
+    """二次启动唤窗：按 PID 圈定自己的窗口，最小化走异步还原再置前。
 
-    def fake_user32(self, pid: int, iconic: bool):
+    2026-12-23 回归：Win11 的 shell 会给任务栏窗口建一个同名的 TabProxyWindow
+    （属于 explorer.exe），旧实现 FindWindowW(None, 标题) 先撞上它、PID 校验不过
+    就静默失效。所以这里钉死「只认自己 PID 枚举出来的窗口」，不再按标题全局找。
+    """
+
+    def fake_user32(self, iconic: bool):
         user32 = mock.Mock()
-        user32.FindWindowW.return_value = 101
-
-        def identify(hwnd, owner):
-            owner._obj.value = pid
-
-        user32.GetWindowThreadProcessId.side_effect = identify
-        user32.IsIconic.return_value = iconic
+        user32.GetForegroundWindow.side_effect = [999, 101]   # 设一次就回到前台
+        user32.IsIconic.side_effect = [iconic, False] if iconic else [False]
         return user32
 
     def test_missing_pid_or_title_is_false(self):
         self.assertFalse(wake_window(0, "Hortus"))
         self.assertFalse(wake_window(1234, ""))
+
+    def test_own_windows_prefers_exact_title(self):
+        from app.platform import instance_wake
+        with mock.patch.object(instance_wake, "_own_windows",
+                               return_value=[(7, "别的窗口"), (9, "Hortus · 数字花园")]):
+            self.assertEqual(instance_wake._pick_window(4242, "Hortus · 数字花园"), 9)
+
+    def test_own_windows_falls_back_to_first_when_title_changed(self):
+        from app.platform import instance_wake
+        with mock.patch.object(instance_wake, "_own_windows", return_value=[(7, "新标题")]):
+            self.assertEqual(instance_wake._pick_window(4242, "Hortus · 数字花园"), 7)
+
+    def test_no_owned_window_is_false(self):
+        from app.platform import instance_wake
+        with mock.patch.object(instance_wake, "_own_windows", return_value=[]):
+            self.assertFalse(wake_window(4242, "Hortus · 数字花园"))
 
     @unittest.skipUnless(sys.platform == "win32", "Win32 专用")
     def test_unknown_title_is_false(self):
@@ -435,21 +451,43 @@ class TestWakeWindow(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Win32 专用")
     def test_minimized_window_is_restored_and_focused(self):
-        user32 = self.fake_user32(4242, True)
-        with mock.patch.object(ctypes.windll, "user32", user32):
+        from app.platform import instance_wake
+        user32 = self.fake_user32(True)
+        with mock.patch.object(instance_wake, "_pick_window", return_value=101), \
+                mock.patch.object(ctypes.windll, "user32", user32):
             self.assertTrue(wake_window(4242, "Hortus · 数字花园"))
-        user32.FindWindowW.assert_called_once_with(None, "Hortus · 数字花园")
-        user32.IsIconic.assert_called_once_with(101)
-        user32.ShowWindow.assert_called_once_with(101, 9)
+        user32.IsIconic.assert_called_with(101)
+        user32.ShowWindowAsync.assert_called_once_with(101, 9)
+        user32.ShowWindow.assert_not_called()        # 同步 ShowWindow 会重入 WebView2
         user32.SetForegroundWindow.assert_called_once_with(101)
 
     @unittest.skipUnless(sys.platform == "win32", "Win32 专用")
     def test_normal_window_is_focused_without_restore(self):
-        user32 = self.fake_user32(4242, False)
-        with mock.patch.object(ctypes.windll, "user32", user32):
+        from app.platform import instance_wake
+        user32 = self.fake_user32(False)
+        with mock.patch.object(instance_wake, "_pick_window", return_value=101), \
+                mock.patch.object(ctypes.windll, "user32", user32):
             self.assertTrue(wake_window(4242, "Hortus · 数字花园"))
+        user32.ShowWindowAsync.assert_not_called()
         user32.ShowWindow.assert_not_called()
         user32.SetForegroundWindow.assert_called_once_with(101)
+
+    @unittest.skipUnless(sys.platform == "win32", "Win32 专用")
+    def test_foreground_lock_fallback_attaches_input(self):
+        """直接 SetForegroundWindow 被前台锁拦住时，借前台线程输入队列再试。"""
+        from app.platform import instance_wake
+        user32 = mock.Mock()
+        user32.IsIconic.return_value = False
+        user32.GetForegroundWindow.side_effect = [999, 999, 999, 101]
+        user32.GetWindowThreadProcessId.return_value = 42
+        with mock.patch.object(instance_wake, "_pick_window", return_value=101), \
+                mock.patch.object(ctypes.windll, "user32", user32):
+            self.assertTrue(wake_window(4242, "Hortus · 数字花园"))
+        user32.AttachThreadInput.assert_any_call(
+            ctypes.windll.kernel32.GetCurrentThreadId(), 42, True)
+        user32.AttachThreadInput.assert_any_call(
+            ctypes.windll.kernel32.GetCurrentThreadId(), 42, False)
+        user32.SetWindowPos.assert_not_called()
 
 
 class TestMinimizeWindow(unittest.TestCase):

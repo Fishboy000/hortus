@@ -14,7 +14,7 @@ function mount(host, options) {
   ctx = options || {};
   const wrap = el('div', 'set-group');
   wrap.appendChild(el('div', 'set-label', '功能按钮'));
-  wrap.appendChild(el('div', 'set-hint', '右键功能项：功能设置 / 使用 / 移除或添加'));
+  wrap.appendChild(el('div', 'set-hint', '右键管理'));
 
   list = el('div', 'feature-list');
   wrap.appendChild(list);

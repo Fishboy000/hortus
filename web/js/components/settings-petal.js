@@ -109,7 +109,7 @@ function renderPile() {
   refreshPool();
   clear(st.pile);
   if (!st.pool.length) {
-    st.pile.appendChild(el('div', 'petal-empty', '花瓣堆空了，把花盘上的自定义花瓣拖下来'));
+    st.pile.appendChild(el('div', 'petal-empty', '花瓣堆空了'));
     renderMeta();
     return;
   }
@@ -150,8 +150,8 @@ function log(html) {
 
 function defaultHint() {
   return st.mode === 'insert'
-    ? '拖候选到花盘插入一瓣（最多 ' + MAX_TOTAL + ' 瓣）；花盘上的自定义瓣拖回堆里即换下。'
-    : '拖候选到某片花瓣上替换它；两片自定义瓣互拖即换位，拖回堆里即换下。';
+    ? '拖到花盘插入（最多 ' + MAX_TOTAL + ' 瓣），拖回堆里换下'
+    : '拖到花瓣上替换，互拖换位，拖回堆里换下';
 }
 
 function setHint(text) { if (st.hint) st.hint.textContent = text; }
@@ -331,15 +331,14 @@ function skeleton() {
     + '<button type="button" class="petal-bud" title="拖到这里插入一瓣">' + BUD_SVG + '</button>'
     + '</div></div>'
     + '<div class="petal-side">'
-    + '<div class="petal-side-h"><b>花盘</b>固定三瓣 + 自定义瓣<span class="cnt"></span></div>'
+    + '<div class="petal-side-h"><b>花盘</b><span class="cnt"></span></div>'
     + '<div class="petal-mode"><div class="seg">'
     + '<button type="button" data-mode="replace" class="on">替换</button>'
     + '<button type="button" data-mode="insert">插入</button>'
     + '</div></div>'
     + '<p class="petal-hint"></p><div class="petal-status"></div>'
     + '</div></div>'
-    + '<div class="petal-pilewrap"><div class="petal-side-h"><b>花瓣堆 · 待选</b>'
-    + '悬停弹出 · 拖到花盘<span class="cnt"></span></div><div class="petal-pile"></div></div>'
+    + '<div class="petal-pilewrap"><div class="petal-side-h"><b>花瓣堆</b><span class="cnt"></span></div><div class="petal-pile"></div></div>'
     + '<div class="petal-foot"><button type="button" class="btn btn-mini" data-act="reset">花瓣恢复默认</button></div>';
 }
 

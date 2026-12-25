@@ -258,6 +258,7 @@ const args = [win, doc, win.setTimeout, win.clearTimeout,
 
 load(JS('components/treedrop.js'))(...args);
 load(JS('components/attachdrag.js'))(...args);
+load(JS('components/scope-picker.js'))(...args);
 load(JS('components/ctxmenu-move.js'))(...args);
 load(JS('views/attachview.js'))(...args);        // 正文附件区的卡片也挂同一套拖拽
 

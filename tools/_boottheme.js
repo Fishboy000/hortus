@@ -2,7 +2,7 @@
  *
  * 静态断言只能证明「脚本排在 <link> 前面」，证明不了它**真把颜色设对了**。
  * 这里把那段内联脚本从 Python 侧原样取出来，在 vm + 最小 DOM stub 里跑一遍：
- * dark 设 #17191f、light 设 #f6f6f4、读不到偏好按默认 light（与 app-shell 一致，
+ * dark 设 #151a20、light 设 #f7f8fa（默认主题包「峡湾」）、读不到偏好按默认 light（与 app-shell 一致，
  * **不跟随系统**）、存储被禁时不崩、DOMContentLoaded 后让位给 CSS。
  *
  * 用法：node tools/_boottheme.js；可用 PYTHON 覆盖 Python 可执行文件。
@@ -62,7 +62,7 @@ function run(store, opts) {
 }
 
 const dark = run({ 'dg-theme': 'dark' });
-ok('dark：根底色是 --bg dark', dark.root.style.backgroundColor === '#17191f',
+ok('dark：根底色是 --bg dark', dark.root.style.backgroundColor === '#151a20',
   dark.root.style.backgroundColor);
 ok('dark：data-theme 落在根节点', dark.root.attrs['data-theme'] === 'dark',
   dark.root.attrs['data-theme']);
@@ -73,12 +73,12 @@ ok('dark：DOMContentLoaded 后让位给 CSS', dark.root.style.backgroundColor =
   dark.root.style.backgroundColor);
 
 const light = run({ 'dg-theme': 'light' });
-ok('light：根底色是 --bg light', light.root.style.backgroundColor === '#f6f6f4',
+ok('light：根底色是 --bg light', light.root.style.backgroundColor === '#f7f8fa',
   light.root.style.backgroundColor);
 
 const empty = run({});
 ok('无偏好：默认 light（与 app-shell 一致，不跟系统）',
-  empty.root.style.backgroundColor === '#f6f6f4' && empty.root.attrs['data-theme'] === 'light',
+  empty.root.style.backgroundColor === '#f7f8fa' && empty.root.attrs['data-theme'] === 'light',
   JSON.stringify(empty.root.style));
 
 const weird = run({ 'dg-theme': 'auto' });
@@ -87,7 +87,7 @@ ok('未知主题值：退回 light，不把属性设成 auto',
 
 const blocked = run({}, { throwOnRead: true });
 ok('存储被禁（隐私模式）：不抛异常，按默认 light',
-  blocked.root.style.backgroundColor === '#f6f6f4',
+  blocked.root.style.backgroundColor === '#f7f8fa',
   blocked.root.style.backgroundColor);
 
 console.log(failed === 0 ? '\n全部断言通过' : `\n${failed} 条失败`);

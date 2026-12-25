@@ -39,8 +39,8 @@ eq(nameless.length, 0, '所有静态按钮都有可访问名称');
 ok(!!byId('lgEye') && /\baria-label=/.test(byId('lgEye').attrs), '密码眼睛按钮有 aria-label');
 ok(!!byId('rpToggle') && /\baria-label=/.test(byId('rpToggle').attrs), '右栏箭头按钮有 aria-label');
 ok(!!byId('railToggle') && /\btitle=/.test(byId('railToggle').attrs), '左栏折叠按钮有 title 作 name 回退');
-eq(buttons.filter((b) => /\baria-label=/.test(b.attrs)).length, 4,
-  '静态骨架里带 aria-label 的按钮恰好 4 个（lgEye / rpToggle / rpMobileBtn / moreBtn）');
+eq(buttons.filter((b) => /\baria-label=/.test(b.attrs)).length, 6,
+  '静态骨架里带 aria-label 的按钮恰好 6 个（lgEye / gsearchClear / searchClear / rpToggle / rpMobileBtn / moreBtn）');
 
 // ---- 3. 本轮补的 moreBtn：⋯ 不能当名字，且不能被可见文字覆盖 ----
 const more = byId('moreBtn');

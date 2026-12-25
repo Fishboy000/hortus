@@ -1,0 +1,131 @@
+/* 内置浏览器的失败页（web/browser-error.html）。
+   导航真失败（WebView2 报 chrome-error）或超时兜底用完时，由宿主把这块标签切过来，
+   原地址与原因（failed / timeout）在查询串里。颜色一律走 tokens.css 变量；
+   花复用 brandflower.css 的静态造型（js/components/flower.js 那份 SVG，不另画）。 */
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 32px 22px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.be-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.be-card {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.be-flower {
+  margin-bottom: 18px;
+  opacity: .94;
+}
+
+.be-flower .flower {
+  width: 52px;
+}
+
+.be-title {
+  margin: 0 0 10px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.be-desc {
+  margin: 0;
+  max-width: 38em;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.be-url {
+  max-width: 100%;
+  margin: 18px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.be-url[hidden],
+.be-btn[hidden] {
+  display: none;
+}
+
+.be-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.be-btn {
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease,
+              transform var(--dur-fast) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .be-btn:hover {
+    background: var(--hover);
+  }
+}
+
+.be-btn:active {
+  transform: scale(.97);
+}
+
+.be-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.be-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .be-btn.primary:hover {
+    background: var(--accent);
+    filter: brightness(1.05);
+  }
+}

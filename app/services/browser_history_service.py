@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 # 网页」，记进来只会把真正的历史挤掉。前端也会挡一次；这边再挡一次是因为接口是
 # 公开面，不能靠调用方守规矩。
 INTERNAL_PATHS = ("/", "/index.html", "/start.html", "/preview", "/history.html",
-                  "/bookmarks.html")
+                  "/bookmarks.html", "/browser-error.html")
 
 
 class BrowserHistoryService:

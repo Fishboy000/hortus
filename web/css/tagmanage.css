@@ -53,9 +53,13 @@
   background: var(--hover);
 } }
 
+/* 选中行与左树 .node.active 同口径（方案 A2）：--sel-tint 染色 + 1px --sel-edge
+   内描边，字保持 --text 加粗一档，不染 accent */
 .tagm-row.on {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--sel-tint);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
 }
 
 .tagm-row.picked {
@@ -146,10 +150,6 @@
   flex: none;
   font-size: 11px;
   color: var(--faint);
-}
-
-.tagm-row.on .tc {
-  color: inherit;
 }
 
 .tagm-form {

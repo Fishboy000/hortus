@@ -322,7 +322,8 @@ function armAtFrame(frame, rate) {
 /* ---------------- 位移：速度恒定，时长与倍速由距离反推 ----------------
    t净 = dist / v；倍速 = 动画「真正在走」那段 1× 时长 ÷ t净。
    curve 前段是起步静帧（螃蟹 0~21），不产生位移，所以从 firstMove 起算。
-   speed/maxRate 可覆盖：给「工作让位」用低速、低倍速上限，走得不急。 */
+   旧唤出/停靠跑位退路（现正常链路 toWander / toSummon / summonToClose 已改走
+   pet-pace-run.js 自然配比档：位移速度与播放倍率各自独立配置）。 */
 function planRun(dist, stride, endF, speed, maxRate) {
   const vSpeed = speed || CFG.moveSpeed;
   const curve = stride ? stride.curve : null;

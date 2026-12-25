@@ -1,8 +1,10 @@
 /* 桌宠 · 追到之后的互动（求摸摸 / 傲娇生气 / 原谅）
    用户 11-22 定：
      情况一 追到后要求摸摸；摸了 → 开心跃动（雀跃庆祝后半段）
-     情况二 晾一分钟不理 → 傲娇生气：先播到侧脸鼓气卡住，再循环鼓气；
-            隔二三十秒自言自语抱怨一句；**只有被摸**才播第二段（转回正面＝原谅）
+     情况二 晾一分钟不理 → 傲娇生气：两种生气**随机**（12-23 加）——
+            ① 侧脸鼓气（clickPout）：先播到侧脸鼓气卡住，再循环鼓气；被摸 → 转回正面＝原谅。
+            ② 摆尾巴（tail）：循环摆尾巴，被摸 → 原谅 → 接尾段（余下摇尾→拍地→收势）。
+            两种生气循环期都会隔二三十秒自言自语抱怨一句；**只有被摸**才收场
      情况三 当场把她丢一边（拖动 / 甩出）→ 静止后直接生气（跳过那一分钟）
 
    为什么单独成文件：pet-chase 只管「追」这一件事（rAF 位移 + 目标重算），
@@ -30,7 +32,8 @@ function T() { return G.pet.timing; }
 function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 let mode = 'none';          // none / beg / pout
-let poutStage = 'intro';    // intro（起势） / loop（鼓气循环） / back（原谅）
+let poutKind = null;        // 本次生气形态：'pout'（clickPout 侧脸鼓气） / 'tail'（摆尾巴拍地）
+let poutStage = 'intro';    // intro（起势） / loop（鼓气或摆尾循环） / back（原谅 / 收尾）
 let begTimer = 0, talkTimer = 0, landTimer = 0;
 let downOnPet = false;
 
@@ -118,12 +121,18 @@ function praise() {
   });
 }
 
-/* ---------------- 情况二/三：生气 ---------------- */
-function pout() {
+/* ---------------- 情况二/三：生气（两种形态随机） ---------------- */
+function pickKind(kind) {
+  const ks = C().poutKinds;
+  if (kind && ks.indexOf(kind) >= 0) return kind;   // 传参只给探针 / 调试直调用
+  return rnd(ks);
+}
+
+function pout(kind) {
   const p = C().pout;
   clearAll();
   mode = 'pout';
-  poutStage = 'intro';
+  poutKind = pickKind(kind);
   S().curState = 'chase';
   S().eventLock = 'chaseAct';
   /* 必须掐掉待机掷骰链：pout 只把 curState 占成 'chase'，掷骰链的 idle / acts 分支
@@ -133,10 +142,51 @@ function pout() {
   G.pet.setPhase('pout');
   installHook();                       // 气头上也认抚摸（循环起来后一摸就软）
   G.pet.say(rnd(p.say), 1500);
-  G.pet.log('✿ 生气了 → 起势 f0~' + p.introTo + '，之后循环侧脸鼓气 f' + p.loopFrom + '~' + p.loopTo);
+  if (poutKind === 'tail') {
+    const t = C().tailPout;
+    poutStage = 'loop';                // 摆尾没有起势段：直接进无缝循环
+    G.pet.log('✿ 生气了（摆尾）→ 循环 尾巴拍地-生气循环 f' + t.loopFrom + '~' + t.loopTo + '（摸了才收尾）');
+    G.pet.assets.ensureBlob(t.loopKey);
+    G.pet.assets.ensureBlob(t.endKey); // 预转 blob：被摸的那一圈要立刻起播收尾段
+    loopTail();
+    return;
+  }
+  poutStage = 'intro';
+  G.pet.log('✿ 生气了（鼓气）→ 起势 f0~' + p.introTo + '，之后循环侧脸鼓气 f' + p.loopFrom + '~' + p.loopTo);
   M().playRange(p.key, 0, p.introTo, 1, function () {
-    if (mode !== 'pout' || poutStage !== 'intro') return;
+    if (mode !== 'pout' || poutKind !== 'pout' || poutStage !== 'intro') return;
     loopPout();
+  });
+}
+
+/* 摆尾巴循环：每圈走到边界由 tailCycle 接手 —— 还在气头上就再起一圈；
+   已被摸（poutStage='back'）就接 `tailPoutEnd` 收尾段（循环末帧→收尾首帧本就是原片相邻帧，
+   不在半圈硬切，衔接是帧接帧的）。 */
+function loopTail() {
+  const t = C().tailPout;
+  M().playRange(t.loopKey, t.loopFrom, t.loopTo, 1, tailCycle);
+  scheduleTalk();
+}
+
+function tailCycle() {
+  if (mode !== 'pout' || poutKind !== 'tail') return;
+  if (poutStage === 'back') { playTailEnd(); return; }
+  if (poutStage !== 'loop') return;
+  const t = C().tailPout;
+  M().playRange(t.loopKey, t.loopFrom, t.loopTo, 1, tailCycle);
+}
+
+/* 摆尾巴收尾段：从循环末帧的下一帧一路播到起身收势，播完回待机。 */
+function playTailEnd() {
+  const t = C().tailPout;
+  G.pet.log('✿ 摆尾生气 → 原谅，接收尾段 f' + t.endFrom + '~' + t.endTo + ' → 待机');
+  G.pet.assets.ensureBlob(t.endKey).then(function () {
+    if (mode !== 'pout' || poutKind !== 'tail' || poutStage !== 'back') return;
+    M().playRange(t.endKey, t.endFrom, t.endTo, 1, function () {
+      if (mode !== 'pout' || poutKind !== 'tail' || poutStage !== 'back') return;
+      end();
+      G.pet.react.toIdle(true);
+    });
   });
 }
 
@@ -164,10 +214,18 @@ function scheduleTalk() {
   }, span[0] + Math.random() * (span[1] - span[0]));
 }
 
-/* 第二段：只有被摸才播 —— 从卡住处继续，转回正面＝原谅 */
+/* 第二段：只有被摸才播 —— 从卡住处继续，转回正面＝原谅。
+   摆尾形态：这里只把阶段切到 back + 说原谅台词，让当前这一圈摆完由 tailCycle 自然接进收尾段。 */
 function forgive() {
   const p = C().pout;
   clearTalk();
+  if (poutKind === 'tail') {
+    if (poutStage !== 'loop') return;
+    poutStage = 'back';
+    G.pet.say(rnd(p.forgiveSay), 1800);
+    G.pet.log('✿ 被摸了 → 原谅（摆尾这一圈走完接收尾段）');
+    return;
+  }
   poutStage = 'back';
   G.pet.say(rnd(p.forgiveSay), 1800);
   G.pet.log('✿ 被摸了 → 原谅（f' + p.backFrom + '~' + p.backTo + '）→ 待机');
@@ -180,6 +238,7 @@ function forgive() {
 
 function end() {
   mode = 'none';
+  poutKind = null;
   poutStage = 'intro';
   clearAll();
   downOnPet = false;
@@ -245,7 +304,7 @@ document.addEventListener('pointercancel', function () { downOnPet = false; }, t
 G.pet.chaseAct = {
   beg: beg, praise: praise, pout: pout, forgive: forgive, end: end,
   state: function () {
-    return { mode: mode, stage: poutStage, begTimer: !!begTimer,
+    return { mode: mode, kind: poutKind, stage: poutStage, begTimer: !!begTimer,
              talkTimer: !!talkTimer, landTimer: !!landTimer };
   },
 };

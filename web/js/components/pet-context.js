@@ -1,5 +1,5 @@
 /* 桌宠 · 语境加权（点子池 #1，用户 23:58 点单）
-   A 层：**不改事件结构，只改「选段概率」**。78 段动作里有一半自带强语义
+   A 层：**不改事件结构，只改「选段概率」**。动作池里有一半自带强语义
    （中秋吃月饼 / 端午吃粽子 / 晨间刷牙 / 深夜打瞌睡），原来全按同一概率随机播，
    于是她会在十一月吃月饼、下午三点刷牙。
 
@@ -51,7 +51,7 @@ const RULES = [
   { key: '涮火锅', hit: (o) => o.m === 12 || o.m <= 2, w: 3, off: 0.25 },
   { key: '吃糖葫芦', hit: (o) => o.m === 12 || o.m <= 2, w: 3, off: 0.25 },
   { key: '放风筝', hit: (o) => o.m >= 3 && o.m <= 5, w: 3, off: 0.2 },
-  { key: '荡秋千', hit: (o) => o.m >= 3 && o.m <= 5, w: 3, off: 0.2 },
+  /* 荡秋千（12-23）：从随机池移出 → pet-swing.js 靠近顶部才虚拟入池，权重在 pet-timing::SWING */
   { key: '吃大闸蟹', hit: (o) => o.m >= 9 && o.m <= 11, w: 3, off: 0.25 },
   /* —— 钟点 —— */
   { key: '晨间刷牙', hit: (o) => o.h >= 6 && o.h < 9, w: 6, off: 0.1 },
@@ -65,6 +65,20 @@ const RULES = [
 
 const BY_KEY = {};
 for (let i = 0; i < RULES.length; i++) BY_KEY[RULES[i].key] = RULES[i];
+
+/* 扩展加权（12-22，音乐扩展用）：fn(key, o) 返回倍率（1 = 不变）。
+   语境权重 × 扩展倍率 = 最终权重；没有扩展注册时行为与旧版完全一致。
+   回调由调用方自己保证只在需要时返回 >1（如「音乐真的在播」才加权）。 */
+const BOOSTS = [];
+function addBoost(fn) { if (typeof fn === 'function') BOOSTS.push(fn); }
+function boostOf(key, o) {
+  let m = 1;
+  for (let i = 0; i < BOOSTS.length; i++) {
+    const v = Number(BOOSTS[i](key, o));
+    if (isFinite(v) && v > 0) m *= v;
+  }
+  return m;
+}
 
 let lastPick = null;
 let lastStamp = null;
@@ -90,7 +104,7 @@ function pickAct(pool, last) {
   for (let i = 0; i < pool.length; i++) {
     const k = pool[i];
     if (k === last && pool.length > 1) continue;
-    const w = weightOf(k, o);
+    const w = weightOf(k, o) * boostOf(k, o);
     if (w <= 0) continue;
     keys.push(k);
     ws.push(w);
@@ -116,7 +130,7 @@ function describe() {
 }
 
 G.pet.context = {
-  RULES, weightOf, pickAct, describe,
+  RULES, weightOf, pickAct, describe, addBoost,
   /* 给探针：传一个假日期就能验权重表，不用等真到中秋 */
   _stamp: stamp,
   _pick: function (pool, at) {

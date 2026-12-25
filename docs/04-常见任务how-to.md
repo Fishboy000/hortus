@@ -26,7 +26,7 @@
 - [ ] service 方法是否 ≤30 行、是编排而非揉在一起
 - [ ] 有没有绕过 Repository 直接读写 JSON
 - [ ] 有没有在业务层持有窗口/DOM 引用（R5）
-- [ ] `python tools/map_check.py --baseline` 相对 `.github/map_check_baseline.txt` 不新增 FAIL
+- [ ] `python tools/map_check.py` 通过
 - [ ] `PROJECT_MAP.md` §三/§四/§六 已同步
 
 ---
@@ -125,7 +125,7 @@
 
 1. 在 `PROJECT_MAP.md` §十 或本文写下破例项与理由
 2. 在 checker 里显式加白名单（**不允许**悄悄绕过）
-3. 在提交信息里写清破例决策
+3. 施工日志记录决策
 
 > 悄悄绕过一次，红线就废了——这正是原来 4380 行 `main_window.py` 的起点。
 
@@ -181,23 +181,26 @@ node tools/_rz_dom.js                                    # DOM 级：热区数�
 
 选择器全部选项与判定口径见 `docs/04-模块手册/快捷记录.md` §五。
 
-## ⑫ 加一个色调（主题管理）
+## ⑫ 加一个主题配色包（主题管理）
 
-明暗和色调是两个维度：明暗走 `data-theme`，色调走 `data-accent`。组件里不写死颜色，色调只改 CSS 变量。
+明暗和主题配色是两个维度：明暗走 `data-theme`，主题配色（整套色板）走 `data-accent`。
+一个主题包 = 界面表面色 + 强调色 + 正文层语义色整套一起换；组件里不写死颜色，主题包只改 CSS 变量。
+现有三套：`fjord` 峡湾（默认，底值在 `tokens.css`）/ `paper` 墨与纸 / `broadsheet` 报刊（后两套在 `theme-packs.css`）。
 
-1. `web/js/components/theme-panel.js::TONES` 加 `[id, 中文名]`
-2. `web/js/app-shell.js::ACCENTS` 加同一个 id（非法值回落 `purple`）
-3. `web/css/tokens.css` 加浅色 / 深色两套 `--accent` / `--accent-soft`，并加预览色点变量
-4. `web/css/theme-panel.css` 给 `.thp-tone[data-accent="<id>"] .thp-dot` 指定色点
+1. `web/js/components/theme-panel.js::PACKS` 加 `[id, 名称, 一句气质]`
+2. `web/js/app-shell.js::ACCENTS` 加同一个 id（非法值与历史 tone 值回落 `fjord`）
+3. `web/css/theme-packs.css` 加浅色 / 深色两块完整变量（照抄现有块的变量清单，别漏正文层）
+4. `web/css/theme-panel.css` 给 `.thp-pack[data-pack="<id>"]` 指定色卡预览（浅 / 深各一组 `--sw-*`）
 5. 同步图谱语义色 `web/css/graph.css`；起始页 `web/css/start.css` 与登录层 `web/css/login.css` 也各有一套
 6. `app/services/settings_service.py::ACCENTS` 加 id，否则后端拒绝落库
-7. 选择器一定写成 `html[data-accent=...]`：色调按钮自身也带 `data-accent`，不锚 `html` 会把色板重定义到按钮上
+7. 选择器一律写成 `html[data-accent=...]`：主题面板按钮带 `data-pack`，色板选择器必须锚在 `html` 上
+8. 首帧底色：`web/index.html` 的内联 `<style>` 加该包浅 / 深底色（与 `--bg` 同值）；预览页 `app/platform/http_preview.py::BOOT_PACK_BG` 同步
 
 **自检**：
-- [ ] 浅 / 深 × 新色调各看一遍：弹层、顶栏、按钮、图谱
-- [ ] 刷新保持，重启后回到库里值，起始页跟随
+- [ ] 浅 / 深 × 新主题包各看一遍：弹层、顶栏、侧栏、纸面、按钮、正文、图谱
+- [ ] 刷新保持（`dg-accent`），重启后回到库里值，起始页与预览页跟随
 - [ ] 深色下选中色块不是浅底亮字
-- [ ] `python -m unittest tests.test_settings -v` 通过
+- [ ] `python -m unittest tests.test_settings tests.test_http_guard -v` 通过
 
 细节与排查见 `docs/04-模块手册/主题管理.md`。
 
@@ -207,15 +210,16 @@ node tools/_rz_dom.js                                    # DOM 级：热区数�
 
 ## ⑬ 跑前端回归（改完前端必做）
 
-无头 JS 回归统一走入口，任一条失败都会非零退出：
+无参脚本可以一把跑完，任一条失败都必须非零退出：
 
 ```bash
-python tools/probes.py list      # 先看有哪些、哪些要额外环境
-python tools/probes.py smoke     # 跑无头、无外部依赖的 JS 探针
+failed=0
+for f in tools/_*.js; do
+  [ "$f" = "tools/_rf_check.js" ] && continue
+  node "$f" || failed=1
+done
+exit "$failed"
 ```
-
-单项排查用 `python tools/probes.py run <文件名>`。完整分类、真实 Edge / 真窗口类探针的
-前提和清理方式见 `tools/probes/README.md`。
 
 `_rf_check` 需要附件夹具：先在真实库上只读生成，再跑，跑完删掉夹具；不传参数打印用法并退出 2，是用法规矩，别记成测试失败。
 
@@ -262,6 +266,6 @@ Where-Object { $_.CommandLine -like '*dg_wb_live_prof*' } | ForEach-Object { Sto
 集成两项：`tools/smoke_test.py`（静态服务 / 只读 / 写入链路）与 `tools/map_check.py`（漂移 / 锚点 / 禁区）。
 **写文档时锚点要用全路径**，例如 `web/js/components/inlineanim.js::play`；省略目录前缀只写文件名会被 `map_check` 判为锚点失效（连举例的短路径也会被扫到）。
 
-`_rf_check` 的 [5] 段曾长期报「引用条目若要删原文件，入口写明“删除原件”」：2026-11-08 判定为**功能回归**（下游删除/重命名实现仍在，只是 `web/js/views/attachments.js::menu` 组装漏了入口），已补回“重命名原件… / 删除原件…”。完整合成夹具覆盖原件与引用两类条目；这条再变红才是真回归。
+`_rf_check` 的 [5] 段曾长期报「引用条目若要删原文件，入口写明“删除原件”」：2026-11-08 判定为**功能回归**（下游删除/重命名实现仍在，只是 `web/js/views/attachments.js::menu` 组装漏了入口），已补回“重命名原件… / 删除原件…”。完整合成夹具覆盖原件与引用两类条目；这条再变红才是真回归。原始取证见 `docs/05-施工日志/2026-11-08-清掉三个既有失败测试.md`，落地见 `docs/05-施工日志/2026-11-08-补回引用条目原件入口.md`。
 
-压缩页浏览器 E2E 的作者本地脚本是 `tools/_cmp_page.js`（**不随公开仓库分发**）：它自动起接口桩与无头 Edge，跑完清理进程；接口桩与截图夹具只在本机使用，不纳入 CI。公开可跑的探针看 `tools/probes/README.md`。
+压缩页浏览器 E2E 用 `node tools/_cmp_page.js`：脚本自动起接口桩与无头 Edge，跑完清理进程；接口桩与截图夹具只在本机使用，不纳入 CI。`tools/_pet_rules_audit.js` 是覆盖报告，不是失败即红的门禁。

@@ -19,7 +19,7 @@ from app.data.json_store import atomic_write
 from app.data.repository import GardenStore
 from app.data.settings_store import SettingsStore
 from app.errors import AppError
-from app.services.settings_service import SettingsService, boot_theme
+from app.services.settings_service import SettingsService, boot_accent, boot_theme
 
 LEGACY_SETTINGS = {
     "theme": "dark",
@@ -58,11 +58,21 @@ class TestSettings(unittest.TestCase):
         self.store.raw["settings"] = {"theme": "neon"}
         self.assertEqual(boot_theme(self.store), "light")
 
+    def test_boot_accent_reads_store_safely(self):
+        # 旧库没有 accent → 默认 fjord；三套主题包 id 原样返回；历史 tone 值与非法值回落默认
+        self.assertEqual(boot_accent(self.store), "fjord")
+        for pack in ("fjord", "paper", "broadsheet"):
+            self.store.raw["settings"] = {"accent": pack}
+            self.assertEqual(boot_accent(self.store), pack)
+        for legacy in ("purple", "cyan", "gold", "neon", "", None, 1):
+            self.store.raw["settings"] = {"accent": legacy}
+            self.assertEqual(boot_accent(self.store), "fjord")
+
     def test_defaults_when_settings_missing(self):
         self.store.raw["settings"] = {}
         got = self.svc.read()["settings"]
         self.assertEqual(got["theme"], "light")
-        self.assertEqual(got["accent"], "purple")
+        self.assertEqual(got["accent"], "fjord")
         self.assertEqual(got["max_recent_nodes"], 20)
 
     def test_extra_keys_reported(self):
@@ -96,9 +106,10 @@ class TestSettings(unittest.TestCase):
             self.svc.update({"theme": "blue"})
 
     def test_writes_accent(self):
-        self.svc.update({"accent": "gold"})
-        self.assertEqual(self.on_disk()["accent"], "gold")
-        self.assertEqual(self.svc.read()["settings"]["accent"], "gold")
+        # accent 字段现在存主题包 id（2026-12-25 起：fjord / paper / broadsheet）
+        self.svc.update({"accent": "paper"})
+        self.assertEqual(self.on_disk()["accent"], "paper")
+        self.assertEqual(self.svc.read()["settings"]["accent"], "paper")
 
     def test_rejects_bad_accent(self):
         for bad in ("blue", "", None, 1):

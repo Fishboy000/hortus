@@ -213,21 +213,30 @@ function onLangChanged(code) {
   publish();
 }
 
-/* 翻译开关与应用页的翻译控制器同源：点图标/面板条目都走这里，避免两套真相。 */
-function toggleTranslate() {
-  translateTouched = true;
-  if (G.browsertab && typeof G.browsertab.toggleTranslate === 'function') {
-    G.browsertab.toggleTranslate();
-  }
-}
-
 function setPref(id, key, on) {
   if (!state[id] || (key !== 'enabled' && key !== 'shown')) return;
+  /* 翻译开关的真相在 browsertab（_translateActive），这里只表达「想开/想关」：
+     和真实状态一致就什么都不做，不一致才 toggle 一次。之前不管 on 的值一律
+     toggle，旧状态一错位（比如翻译失败没置位）就会把「关」翻成「开」，开关卡死。 */
+  if (id === 'translate' && key === 'enabled') {
+    translateTouched = true;
+    const bt = G.browsertab;
+    const want = !!on;
+    if (bt && typeof bt.translateActive === 'function'
+        && want !== !!bt.translateActive()) {
+      if (typeof bt.toggleTranslate === 'function') bt.toggleTranslate();
+      return;                            // 状态由 onTranslateChanged 统一回写
+    }
+    state.translate.enabled = want;
+    save();
+    renderShortcuts();
+    publish();
+    return;
+  }
   state[id][key] = !!on;
   if (id === 'ndm' && key === 'enabled') ndmTouched = true;
   save();
-  if (key === 'enabled' && id === 'translate') toggleTranslate();
-  else if (key === 'enabled') apply(id);
+  if (key === 'enabled') apply(id);
   renderShortcuts();
   publish();
 }

@@ -17,7 +17,8 @@ const RECENT = {
   get: () => G.shell.prefs.recentLimit,
   set: (value) => G.shell.setRecentLimit(value),
 };
-const ACCENT_LABEL = { purple: '紫色', cyan: '青色', gold: '金色' };
+/* 主题包名称（data-accent 存的是包 id；历史 tone 值回落默认包峡湾） */
+const ACCENT_LABEL = { fjord: '峡湾', paper: '墨与纸', broadsheet: '报刊' };
 
 let summary = null;
 let backgroundSummary = null;
@@ -63,7 +64,7 @@ function themeGroup() {
 }
 
 function backgroundGroup() {
-  const g = group('欢迎页背景', '阳光穿过摇曳叶隙的动态效果');
+  const g = group('欢迎页背景', '');
   backgroundSummary = el('span', 'set-look-state', G.welcomeLightPrefs.summary(G.welcomeLightPrefs.get()));
   const btn = el('button', 'btn', '设置');
   btn.type = 'button';
@@ -79,7 +80,7 @@ function current() {
 
 function currentAccent() {
   const value = document.documentElement.dataset.accent;
-  return ACCENT_LABEL[value] ? value : 'purple';
+  return ACCENT_LABEL[value] ? value : 'fjord';
 }
 
 function themeText() {

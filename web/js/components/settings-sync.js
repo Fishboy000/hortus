@@ -23,10 +23,10 @@ function renderKv(box, st) {
   kv.appendChild(kvRow('配对码', st.code || '—'));
   const last = st.last_sync ? `${st.last_sync}${st.peer_name ? ' · ' + st.peer_name : ''}` : '尚未同步';
   kv.appendChild(kvRow('上次同步', last));
-  let auto = '未配对（扫码或手输同步后开启）';
+  let auto = '未配对';
   if (st.paired && st.enabled && st.auto_sync) auto = `已配对 ${st.peer_address || ''} · 自动同步开`;
-  else if (st.paired && !st.enabled) auto = '已配对 · 互联未开启（开启后自动同步恢复）';
-  else if (st.paired) auto = '已配对 · 自动同步已暂停（重新扫码配对可恢复）';
+  else if (st.paired && !st.enabled) auto = '已配对 · 互联未开启';
+  else if (st.paired) auto = '已配对 · 自动同步已暂停';
   kv.appendChild(kvRow('自动同步', auto));
   box.appendChild(kv);
 }
@@ -70,14 +70,14 @@ function renderActions(box, st) {
 function renderDesktopQr(wrap, st) {
   const addr = (G.settingsSyncQr && G.settingsSyncQr.pickAddress(st.addresses)) || '';
   if (!st.running || !addr || !st.code) {
-    wrap.appendChild(el('div', 'sync-qr-empty', st.running ? '未检测到局域网地址（请先连 Wi-Fi）' : '点「开启互联」后这里会显示二维码'));
+    wrap.appendChild(el('div', 'sync-qr-empty', st.running ? '未检测到局域网地址（请先连 Wi-Fi）' : '点「开启互联」显示二维码'));
     return;
   }
   const qrHost = el('div', 'sync-qr');
   const payload = G.settingsSyncQr.buildPayload(addr, st.code);
   if (!G.settingsSyncQr.renderQr(qrHost, payload)) { wrap.appendChild(qrHost); return; }
   wrap.appendChild(qrHost);
-  wrap.appendChild(el('div', 'sync-qr-tip', '手机打开 Hortus → 设置 → 数据与备份 → 手机 ↔ 电脑 互联同步，点「扫码配对电脑」对准这里'));
+  wrap.appendChild(el('div', 'sync-qr-tip', '手机：设置 → 数据与备份 → 扫码配对电脑'));
 }
 function renderPairing(box, st) {
   const wrap = el('div', 'sync-pair');
@@ -86,7 +86,7 @@ function renderPairing(box, st) {
     scan.type = 'button';
     scan.addEventListener('click', scanQr);
     wrap.appendChild(scan);
-    wrap.appendChild(el('div', 'sync-qr-tip', '先在电脑端点「开启互联」显示二维码，再用这里扫它，扫完自动同步'));
+    wrap.appendChild(el('div', 'sync-qr-tip', '先在电脑端开启互联显示二维码'));
   } else {
     renderDesktopQr(wrap, st);
   }
@@ -116,7 +116,7 @@ function renderForm(box) {
   form.appendChild(go);
   details.appendChild(form);
   box.appendChild(details);
-  box.appendChild(el('div', 'sync-note', '双向合并节点树与正文；两边都改按更新时间新者胜，旧版留在 sync_backups；两边新建撞 id 会自动错开保留。' + '不同步密码 / 回收站 / 设置 / 附件。配对后回前台、编辑停顿 3 秒及定时自动检查（手机每 8 秒轻量比对，有改动立即同步）。'));
+  box.appendChild(el('div', 'sync-note', '双向合并 · 冲突取新 · 不同步附件和密码'));
 }
 function render(box, st) {
   box.textContent = '';
@@ -188,7 +188,7 @@ async function runSync(addrEl, codeEl, btn) {
   }
 }
 function group_() {
-  const wrap = group('手机 ↔ 电脑 互联同步', '同一 Wi-Fi 下直连 · 节点与正文双向合并');
+  const wrap = group('手机 ↔ 电脑 互联同步', '同一 Wi-Fi 直连');
   const box = el('div', 'sync-box');
   box.appendChild(el('div', 'sync-note', '正在读取本机同步状态…'));
   wrap.appendChild(box);

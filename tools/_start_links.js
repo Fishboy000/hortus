@@ -152,7 +152,7 @@ function load(src) {
 // bmmove，缺任何一个都会 `return`（且探针里没有 window.console，告警是静默的）——
 // 少装一个 bmmove 就是「一行都画不出来」，查半天以为是渲染坏了。
 ['js/start/core.js', 'js/start/appcard.js', 'js/start/apps.js', 'js/start/bmmenu.js',
-  'js/start/bmfolder.js', 'js/start/bmform.js', 'js/start/bmmove.js', 'js/start/bmrows.js',
+  'js/start/bmfolder.js', 'js/start/bmform.js', 'js/start/bmmove.js', 'js/start/bmrows.js', 'js/start/bmhover.js',
   'js/start/bookmarks.js'].forEach(load);
 
 /* ---------------- 断言 ---------------- */

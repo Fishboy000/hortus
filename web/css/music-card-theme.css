@@ -1,9 +1,9 @@
 /* 首页音乐卡的主题色板：卡片本体与右键菜单共用同一套 --mcard-* 变量。
    11-24 起卡片是照 reactbits demo 复刻的深色玻璃；但它是欢迎页的一块面板，
    软件切浅色背景后整卡还停在玻璃黑，跟主区脱节。这里把颜色从 music-card.css
-   抽出来：浅色主题用面板白 + 深字，深色主题保持原来的玻璃黑，明暗切换由
-   <html data-theme> 直接驱动，不需要 JS 重画。布局与组件规则仍在
-   music-card.css / music-card-menu.css。 */
+   抽出来：浅色主题用面板底 + 正文色，深色主题用「面板压一档的玻璃底」，
+   明暗与主题包切换由 <html data-theme / data-accent> 直接驱动，不需要 JS 重画。
+   布局与组件规则仍在 music-card.css / music-card-menu.css。 */
 
 .mcard {
   /* 底色 / 文字：全部取当前主题令牌 */
@@ -13,21 +13,21 @@
   --mcard-faint: var(--faint);
   /* 线：line 是卡片 / 分段器描边，strong 给浮层与需要更明显的一档 */
   --mcard-line: var(--line);
-  --mcard-line-strong: rgba(31, 31, 31, .12);
-  --mcard-dot-line: rgba(31, 31, 31, .22);
-  /* 填充 / 悬停 / 轨道：浅底上是暗色半透明，深色主题反过来 */
-  --mcard-fill: rgba(31, 31, 31, .04);
-  --mcard-fill-strong: rgba(31, 31, 31, .07);
-  --mcard-hover: rgba(31, 31, 31, .06);
-  --mcard-hover-soft: rgba(31, 31, 31, .04);
-  --mcard-track: rgba(31, 31, 31, .14);
-  /* 强调：选中来源 / 模式图标 / 进度条，浅色下直接跟界面色调 */
+  --mcard-line-strong: color-mix(in srgb, var(--text) 12%, transparent);
+  --mcard-dot-line: color-mix(in srgb, var(--text) 22%, transparent);
+  /* 填充 / 悬停 / 轨道：浅底上用墨色低比例透明，换主题包自动带上纸面的冷暖 */
+  --mcard-fill: color-mix(in srgb, var(--text) 4%, transparent);
+  --mcard-fill-strong: color-mix(in srgb, var(--text) 7%, transparent);
+  --mcard-hover: color-mix(in srgb, var(--text) 6%, transparent);
+  --mcard-hover-soft: color-mix(in srgb, var(--text) 4%, transparent);
+  --mcard-track: color-mix(in srgb, var(--text) 14%, transparent);
+  /* 强调：选中来源 / 模式图标 / 进度条，浅色下直接跟主题包 */
   --mcard-accent: var(--accent);
   --mcard-range: var(--accent);
-  /* 主播放键与上一首/下一首：浅色下用淡灰底 + 深字，避免近黑按钮压在白卡上；
+  /* 主播放键与上一首/下一首：浅色下用抬升面底 + 深字，避免近黑按钮压在纸上；
      深色主题仍走下面的浅色 raised / 透明小按钮。 */
-  --mcard-control-bg: #f1f0ed;
-  --mcard-control-hover: #e7e5e0;
+  --mcard-control-bg: var(--panel-2, #f1f0ed);
+  --mcard-control-hover: var(--hover);
   --mcard-raised-bg: var(--mcard-control-bg);
   --mcard-raised-fg: var(--text);
   --mcard-dot-fg: var(--panel);
@@ -44,55 +44,57 @@
   --mcard-thumb-shadow: 0 1px 4px rgba(0, 0, 0, .14);
   --mcard-raised-shadow: 0 2px 6px rgba(0, 0, 0, .06);
   --mcard-raised-press: 0 1px 2px rgba(0, 0, 0, .04);
-  --mcard-scroll: rgba(31, 31, 31, .18);
-  --mcard-scroll-hover: rgba(31, 31, 31, .3);
+  --mcard-scroll: color-mix(in srgb, var(--text) 18%, transparent);
+  --mcard-scroll-hover: color-mix(in srgb, var(--text) 30%, transparent);
   /* 胶囊 / 标签：播放模式点亮、歌单面板的「在线 / 搜索」小标、播放全部按钮 */
   --mcard-pill-bg: var(--accent-soft);
   --mcard-pill-fg: var(--accent);
   /* 歌单面板标签条的底：比面板深一档（仿内置浏览器标签条） */
-  --mcard-tabbar: #f1f0ed;
+  --mcard-tabbar: var(--panel-2, #f1f0ed);
   /* 换主题时整卡软切一档，别硬闪 */
   transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }
 
-/* 深色主题：数值沿用 11-24 定稿的玻璃黑，一个都没改；只把「跟主题走」的那几项
-   换成深色口径。 */
+/* 深色主题：玻璃黑改为由主题包变量现算（2026-12-25 起随主题包走）。
+   原来是 11-24 定稿的固定冷黑 + 薄荷强调；切到墨与纸 / 报刊深色时一块冷黑卡
+   浮在暖黑页面上明显跳色，所以改成「面板压一档的玻璃底 + 当前包文字 / 强调色」，
+   层次（描边、内高光、raised 反色按键）保持原样。 */
 html[data-theme="dark"] .mcard {
-  --mcard-bg: #17161b;
-  --mcard-fg: #f4f2f7;
-  --mcard-soft: #9d9aa8;
-  --mcard-faint: rgba(255, 255, 255, .32);
-  --mcard-line: rgba(255, 255, 255, .07);
-  --mcard-line-strong: rgba(255, 255, 255, .11);
-  --mcard-dot-line: rgba(255, 255, 255, .22);
-  --mcard-fill: rgba(255, 255, 255, .04);
-  --mcard-fill-strong: rgba(255, 255, 255, .09);
-  --mcard-hover: rgba(255, 255, 255, .08);
-  --mcard-hover-soft: rgba(255, 255, 255, .06);
-  --mcard-track: rgba(255, 255, 255, .16);
-  --mcard-accent: #a7e6dc;
-  --mcard-range: #e7e4ee;
+  --mcard-bg: color-mix(in srgb, var(--panel) 80%, var(--bg));
+  --mcard-fg: var(--text);
+  --mcard-soft: var(--muted);
+  --mcard-faint: color-mix(in srgb, var(--text) 38%, transparent);
+  --mcard-line: color-mix(in srgb, var(--text) 8%, transparent);
+  --mcard-line-strong: color-mix(in srgb, var(--text) 13%, transparent);
+  --mcard-dot-line: color-mix(in srgb, var(--text) 26%, transparent);
+  --mcard-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --mcard-fill-strong: color-mix(in srgb, var(--text) 10%, transparent);
+  --mcard-hover: color-mix(in srgb, var(--text) 9%, transparent);
+  --mcard-hover-soft: color-mix(in srgb, var(--text) 6%, transparent);
+  --mcard-track: color-mix(in srgb, var(--text) 18%, transparent);
+  --mcard-accent: var(--accent);
+  --mcard-range: var(--text);
   --mcard-control-bg: transparent;
   --mcard-control-hover: var(--mcard-hover);
-  /* 深色下气泡仍是浅底，但字必须是深色，否则白字叠浅底看不清 */
+  /* 深色下气泡是亮底（range = 正文色），字必须是深色底 --panel，否则浅字叠浅底看不清 */
   --mcard-bubble-bg: var(--mcard-range);
-  --mcard-bubble-fg: #17161b;
+  --mcard-bubble-fg: var(--panel);
   --elastic-slider-bubble-bg: var(--mcard-bubble-bg);
   --elastic-slider-fill-content: var(--mcard-bubble-fg);
-  --mcard-raised-bg: #e7e4ee;
-  --mcard-raised-fg: #17161b;
-  --mcard-dot-fg: #141319;
+  --mcard-raised-bg: var(--text);
+  --mcard-raised-fg: var(--panel);
+  --mcard-dot-fg: var(--panel);
   --mcard-shadow: 0 18px 48px rgba(0, 0, 0, .28);
-  --mcard-inset: inset 0 1px 0 rgba(255, 255, 255, .04);
+  --mcard-inset: inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
   --mcard-pop-shadow: 0 18px 44px rgba(0, 0, 0, .5);
   --mcard-thumb-shadow: 0 1px 4px rgba(0, 0, 0, .3);
   --mcard-raised-shadow: 0 6px 16px rgba(0, 0, 0, .32);
   --mcard-raised-press: 0 3px 9px rgba(0, 0, 0, .26);
-  --mcard-scroll: rgba(255, 255, 255, .18);
-  --mcard-scroll-hover: rgba(255, 255, 255, .3);
-  --mcard-pill-bg: #1c3a3c;
-  --mcard-pill-fg: #a7e6dc;
-  --mcard-tabbar: #0f0f13;
+  --mcard-scroll: color-mix(in srgb, var(--text) 20%, transparent);
+  --mcard-scroll-hover: color-mix(in srgb, var(--text) 34%, transparent);
+  --mcard-pill-bg: var(--accent-soft);
+  --mcard-pill-fg: var(--accent);
+  --mcard-tabbar: var(--bg);
 }
 
 /* 卡片内浮层与队列小窗是挂进 .mcard 的，变量天然继承；这里只给浮层补同款过渡，

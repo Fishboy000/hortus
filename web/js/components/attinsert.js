@@ -55,6 +55,7 @@ function open(editor, mode) {
     hint: '',
     okText: '插入',
     okDisabled: true,
+    picker: true,                          // 选择器档：底栏取消与欢迎页主按钮同款
     onOk: () => {},
   });
   dlg.okBtn.style.display = 'none';

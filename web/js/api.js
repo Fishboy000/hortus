@@ -51,6 +51,29 @@ async function callQuiet(name, params, fallback = null) {
   return res.data;
 }
 
+/* 独立 HTTP 线程的 JSON 调用（不走 WebSocket 请求队列）：云端同步这类长网络请求用。
+   失败抛 ApiError，由调用方决定是否 toast。 */
+async function _postApiJson(urlPath, body, timeoutMs) {
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs || 60000) : 0;
+  try {
+    const r = await fetch(urlPath, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}), signal: ctrl ? ctrl.signal : undefined,
+    });
+    const res = await r.json().catch(() => null);
+    if (!res || res.ok !== true) {
+      throw new ApiError((res && res.error) || { code: 'NO_RESPONSE', message: '请求失败' });
+    }
+    return res.data;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError({ code: 'NO_RESPONSE', message: '请求未完成（网络超时或后端未响应）' });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /* 拖入的文件走裸字节上传：File 拿不到真实路径，没法复用 attachments_import。
    不在这里 toast——多文件导入由调用方汇总一次，避免每拖一个文件弹一条。 */
 async function uploadAttachment(nodeId, file) {
@@ -260,6 +283,13 @@ backupFold: (name) => call('backup_fold', { name }, null),
       if (timer) clearTimeout(timer);
     }
   },
+  // 云端同步（WebDAV 加密中转）：配置、状态与同步。网络请求可能较慢，同步同样走独立 HTTP 线程。
+  cloudStatus: () => callQuiet('cloud_status', {}, null),
+  cloudConfigure: (cfg) => call('cloud_configure', cfg || {}, null),
+  cloudSetDelay: (minutes) => call('cloud_set_delay', { minutes }, null),
+  cloudSyncHttp: async () => _postApiJson('/api/cloud_sync', {}, 120000),
+  cloudAutoHttp: async (force) => _postApiJson('/api/cloud_auto', { force: !!force }, 120000),
+  cloudCheckHttp: async () => _postApiJson('/api/cloud_check', {}, 60000),
   // 右键导出：节点写 md、附件复制原件；目标目录由 export_pick_dir 选。
   // 选目录与打开目录不占整库锁（后端 bridge 对这两个方法单独放行）。
   exportNodes: (ids, dest) => call('export_nodes', { ids, dest }, null),

@@ -50,8 +50,9 @@ function onTreeDblClick(event) {
 }
 
 async function cancel() {
+  if (G.attmulti) G.attmulti.clear();      // 附件选中集是独立一套，点空白也一起收掉
   const done = await G.shell.view.clearSelection();
-  if (!done) return;                       // 正文没保存上：clearSelection 已经 toast 过
+  if (!done) return;                       // 正文没保存上 / 本来就没选节点：clearSelection 已处理
   if (G.hovercard) G.hovercard.hide();
   G.appside.refreshStar();                 // 没有选中项，☆ 要跟着收起来
 }

@@ -239,6 +239,50 @@ class TestAttachmentUndo(BaseUndo):
         self.assertEqual(back["node_id"], n1)
         self.assertTrue((self.att_root / back["relative_path"]).exists())
 
+    def test_batch_duplicate_name_marks_failed_and_moves_rest(self):
+        """批次里有一条撞名：其余照搬，撞名的记进 failed 不拖累整批，撤销仍记一条。"""
+        n1 = self.mknode("甲")
+        n2 = self.mknode("乙")
+        one = self.mkatt(n1, "一.txt")
+        clash = self.mkatt(n1, "重名.txt")
+        self.mkatt(n2, "重名.txt")                 # 目标里已有同名
+        three = self.mkatt(n1, "三.txt")
+        api = SimpleNamespace(undo=self.undo, ops=self.ops)
+        items = [{"id": rec["id"], "node_id": n2, "mode": "relocate",
+                  "from_node_id": n1} for rec in (one, clash, three)]
+
+        result = attachment_batch.move_many(api, {"items": items})
+
+        self.assertEqual(result["moved"], [one["id"], three["id"]])
+        self.assertEqual([row["id"] for row in result["failed"]], [clash["id"]])
+        self.assertIn("已有同名附件", result["failed"][0]["message"])
+        by_id = self.ops.service.index_by_id()
+        self.assertEqual(by_id[one["id"]]["node_id"], n2)
+        self.assertEqual(by_id[three["id"]]["node_id"], n2)
+        self.assertEqual(by_id[clash["id"]]["node_id"], n1)   # 撞名的留在原地
+        self.assertEqual(self.undo.state()["undo_count"], 1)
+
+        self.undo.undo()
+        self.assertEqual(self.ops.service.index_by_id()[one["id"]]["node_id"], n1)
+        self.assertEqual(self.ops.service.index_by_id()[three["id"]]["node_id"], n1)
+
+    def test_batch_all_duplicate_names_fails_without_undo(self):
+        """整批全撞名：返回 failed 列表，moved 为空、不压撤销记录。"""
+        n1 = self.mknode("甲")
+        n2 = self.mknode("乙")
+        clash = self.mkatt(n1, "重名.txt")
+        self.mkatt(n2, "重名.txt")
+        api = SimpleNamespace(undo=self.undo, ops=self.ops)
+        items = [{"id": clash["id"], "node_id": n2, "mode": "relocate",
+                  "from_node_id": n1}]
+
+        result = attachment_batch.move_many(api, {"items": items})
+
+        self.assertEqual(result["moved"], [])
+        self.assertEqual([row["id"] for row in result["failed"]], [clash["id"]])
+        self.assertEqual(self.undo.state()["undo_count"], 0)
+        self.assertEqual(self.ops.service.index_by_id()[clash["id"]]["node_id"], n1)
+
 
 if __name__ == "__main__":
     unittest.main()

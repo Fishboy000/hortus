@@ -65,7 +65,7 @@ adb -s 127.0.0.1:5555 shell am start -n com.hortus.mobile/.MainActivity
 - `app/build.gradle.kts` 固定 `buildToolsVersion = "35.0.0"`，避免默认去下未安装的版本。
 - `stagePython` / `stageWeb` 会把仓库根的 `app/` 与 `web/` 同步到 `app/build/generated/` 再打包；
   直接 `srcDir` 仓库根会把 `.venv`、`data`、`tests`、`backups` 一起卷进去。
-- 当前版本固定为 `0.3.6`（versionCode 18）；发版时同步修改
+- 当前版本固定为 `0.3.8`（versionCode 20）；发版时同步修改
   `android/app/build.gradle.kts` 的默认 `appVersionName` / `appVersionCode`，Release 工作流会校验 tag 名与 `appVersionName` 一致。
 
 ## 签名与发布
@@ -89,9 +89,9 @@ adb -s 127.0.0.1:5555 shell am start -n com.hortus.mobile/.MainActivity
 
 ```json
 {
-  "versionCode": 18,
-  "versionName": "0.3.6",
-  "url": "https://github.com/Fishboy000/hortus/releases/download/v0.3.6/Hortus-0.3.6-android-arm64.apk",
+  "versionCode": 20,
+  "versionName": "0.3.8",
+  "url": "https://github.com/Fishboy000/hortus/releases/download/v0.3.8/Hortus-0.3.8-android-arm64.apk",
   "size": 21130698,
   "notes": "本版更新说明"
 }

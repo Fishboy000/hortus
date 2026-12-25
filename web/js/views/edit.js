@@ -34,7 +34,14 @@ function createView(refs) {
 }
 
 /* ---------------- 导航 ---------------- */
-async function navigate(id) {
+async function navigate(id, opts) {
+  // 单击树节点 / 历史列表只是暂存来源页条目（高亮预览）；只有带 keepPreviewBack 的真正进入
+  // （双击节点 / Enter）才把这条来源转成可用的返回按钮，普通导航则丢弃预览来路。
+  const origin = id !== null && !!(opts && opts.keepPreviewBack) && G.navhistory
+    ? G.navhistory.takePreviewOrigin() : null;
+  if (id !== null && G.navhistory && !(opts && opts.keepPreviewBack)) {
+    G.navhistory.cancelPreview();
+  }
   if (store.get().wbLevel) store.setWhiteboardLevel(null);
   if (store.get().activeTags.length) ctx.onClearTags();
   const oldDepth = depthOf(store.get().currentId);
@@ -46,7 +53,7 @@ async function navigate(id) {
   G.sidebar.resetExpanded();
   hideHover();
   renderCrumbs();
-  ctx.onRenderTree();
+  if (!(opts && opts.skipTree)) ctx.onRenderTree();
   animateList(direction);
   if (id === null) return showWelcome();
   /* 从某块白板跳进它的引用笔记后，退回那块白板的归属节点时把画布挂回来：
@@ -58,7 +65,15 @@ async function navigate(id) {
     if (G.welcome) G.welcome.restoreChrome();
     if (await G.whiteboard.open(back)) return;
   }
-  openNode(store.nodeOf(id));
+  if (!origin) {
+    openNode(store.nodeOf(id));
+    return;
+  }
+  G.navhistory.aim(origin.welcome ? null : origin.id, id);
+  await openNode(store.nodeOf(id));
+  if (G.editView && G.editView.openId() === id && !(origin.id === id)) {
+    G.navhistory.arrived(origin);
+  }
 }
 
 function depthOf(id) {
@@ -96,6 +111,10 @@ function leaveWhiteboardLevel() {
 }
 
 async function select(node) {
+  // 单击树行 / 历史列表只是高亮预览（当前位置不动）：暂存进入预览前的来源页，期间不亮返回按钮
+  if (G.navhistory && G.appnav && G.appnav.previewOrigin && G.editView.openId() !== node.id) {
+    G.navhistory.beginPreview(G.appnav.previewOrigin());
+  }
   store.setSelected(node.id);
   refreshActive();
   hideHover();

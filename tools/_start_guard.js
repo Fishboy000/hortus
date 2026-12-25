@@ -62,6 +62,11 @@ function makeEl(tag) {
     focus() { doc.activeElement = node; },
     scrollIntoView() {},
   };
+  let text = node.textContent;
+  Object.defineProperty(node, 'textContent', {
+    get() { return text; },
+    set(v) { text = String(v); node.children.forEach((c) => { c.parentNode = null; }); node.children.length = 0; },
+  });
   let html = '';
   Object.defineProperty(node, 'innerHTML', {
     get() { return html; },
@@ -161,7 +166,7 @@ function load(src) {
 // 顺序照 web/start.html 抄。bookmarks.js 的守卫要 bmfolder / bmmenu / bmform / bmrows /
 // bmmove 全部就位，缺一个就静默 `return`（探针里没有 window.console，连告警都看不到）。
 ['js/start/core.js', 'js/start/appcard.js', 'js/start/bmmenu.js', 'js/start/bmfolder.js',
-  'js/start/bmform.js', 'js/start/bmmove.js', 'js/start/bmrows.js', 'js/start/bookmarks.js',
+  'js/start/bmform.js', 'js/start/bmmove.js', 'js/start/bmrows.js', 'js/start/bmhover.js', 'js/start/bookmarks.js',
   'js/start/apps.js'].forEach(load);
 
 let pass = 0;
@@ -192,8 +197,7 @@ const flush = () => new Promise((r) => setImmediate(r));
     ids['bm-add'].disabled === true && ids['bm-folder'].disabled === true,
     `add=${ids['bm-add'].disabled} folder=${ids['bm-folder'].disabled}`);
   check('读失败时列表画「空」提示而不是空白一片',
-    ids['bm-list'].children.length === 1
-      && ids['bm-list'].children[0].className === 'bm-empty');
+    ids['bm-list'].children.filter((c) => c.className === 'bm-empty').length === 1);
   check('收藏面板不发任何写请求',
     calls.every((c) => c[0] === 'startpage_get'),
     JSON.stringify(calls.map((c) => c[0])));

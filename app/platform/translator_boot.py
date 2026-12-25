@@ -24,10 +24,13 @@ _CONTROLLER_JS = """
   var inFlight = 0;      // 还在跑的翻译请求数（只算 translatetext / translate.json）
   var attempted = 0;     // 本轮发过几条翻译请求：为 0 说明页面本来就是目标语种
   var okCount = 0;       // 本轮成功的请求数
+  var failCount = 0;     // 本轮失败的翻译请求数（部分失败也要报错，不能当整页成功）
   var activeTo = '';     // 当前目标语种，收尾回报用
   var lastRun = 0;       // 上次 execute 时间，防止动态内容把自己刷成死循环
   var retryTimer = 0;
   var statusTimer = 0;
+  var lastFailed = false;    // 本轮失败过：等网络恢复 / 回到前台时自动重试
+  var errorReported = false; // 同一轮持续失败只报一次错，避免提示刷屏
 
   function report(status, payload) {
     try {
@@ -52,11 +55,38 @@ _CONTROLLER_JS = """
     return /translatetext|translate\\.json/i.test(url);
   }
 
+  function scheduleRun(delay) {
+    if (!window.__gardenAuto || retryTimer) { return; }
+    retryTimer = setTimeout(function () {
+      retryTimer = 0;
+      if (!window.__gardenAuto || document.hidden || inFlight > 0) { return; }
+      attempted = 0;
+      okCount = 0;
+      failCount = 0;
+      lastRun = Date.now();
+      try { window.translate.execute(); } catch (e) {}
+      if (inFlight === 0) { done(); } else { watchRun(); }
+    }, delay);
+  }
+
   // 一轮跑完才回报：之前的实现是 execute 之后立刻报 translated，长页面还在请求
   function done() {
     if (!window.__gardenAuto) { return; }
-    if (attempted === 0 || okCount > 0) { report('translated', activeTo); }
-    else { report('error', '翻译服务无响应'); }
+    if (attempted === 0 && !lastFailed) { report('translated', activeTo); return; }
+    if (failCount === 0 && okCount > 0) {
+      lastFailed = false;
+      errorReported = false;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
+      report('translated', activeTo);
+      return;
+    }
+    lastFailed = true;
+    if (!errorReported) {
+      errorReported = true;
+      report('error', okCount > 0 ? '部分内容翻译失败' : '翻译服务无响应');
+    }
+    // 网络 / 接口偶发失败：8 秒后自动再翻一轮；隐藏页不跑，等切回来再补
+    scheduleRun(8000);
   }
 
   function watchRun() {
@@ -72,12 +102,42 @@ _CONTROLLER_JS = """
     if (window.__gardenTransport) { return; }
     window.__gardenTransport = 1;
 
+    var MAX_RETRY = 2;   // 单条翻译请求失败后透明重试 2 次（共 3 次机会）
+
     function failJob(job, status, text) {
       if (job.abnormal) {
         job.abnormal({status: status, responseText: text,
                       data: job.append, requestURL: job.url});
       }
-      if (job.isTranslate) { inFlight = Math.max(0, inFlight - 1); }
+      if (job.isTranslate) {
+        inFlight = Math.max(0, inFlight - 1);
+        failCount += 1;
+      }
+    }
+
+    function sendJob(id, job) {
+      if (job.timer) { clearTimeout(job.timer); }
+      job.timer = setTimeout(function () {
+        delete pending[id];
+        retryOrFail(id, job, 0, 'timeout');
+      }, 30000);
+      try {
+        window.hostTranslateRequest(id, job.payload);
+      } catch (e) {
+        delete pending[id];
+        if (job.timer) { clearTimeout(job.timer); }
+        retryOrFail(id, job, 0, String(e));
+      }
+    }
+
+    function retryOrFail(id, job, status, text) {
+      if (job.isTranslate && job.attempt < MAX_RETRY) {
+        job.attempt += 1;
+        pending[id] = job;
+        job.timer = setTimeout(function () { sendJob(id, job); }, 800 * job.attempt);
+        return;
+      }
+      failJob(job, status, text);
     }
 
     window.__gardenResolveTranslate = function (id, payload) {
@@ -90,7 +150,7 @@ _CONTROLLER_JS = """
       try { res = JSON.parse(payload) || {}; } catch (e) { res = {}; }
       var text = res.text == null ? '' : String(res.text);
       if (res.status !== 200) {
-        failJob(job, res.status || 0, text);
+        retryOrFail(id, job, res.status || 0, text);
         return;
       }
 
@@ -123,25 +183,15 @@ _CONTROLLER_JS = """
 
       var id = 'g' + (++seq);
       var job = {func: func, abnormal: abnormal, append: append, url: url,
-                 isTranslate: isTranslate};
+                 isTranslate: isTranslate, attempt: 0, timer: 0,
+                 payload: JSON.stringify({
+                   url: url,
+                   method: String(method || 'get').toUpperCase(),
+                   body: params,
+                   headers: headers || {}
+                 })};
       pending[id] = job;
-      job.timer = setTimeout(function () {
-        delete pending[id];
-        failJob(job, 0, 'timeout');
-      }, 30000);
-
-      try {
-        window.hostTranslateRequest(id, JSON.stringify({
-          url: url,
-          method: String(method || 'get').toUpperCase(),
-          body: params,
-          headers: headers || {}
-        }));
-      } catch (e) {
-        delete pending[id];
-        if (job.timer) { clearTimeout(job.timer); }
-        failJob(job, 0, String(e));
-      }
+      sendJob(id, job);
     };
   }
 
@@ -171,16 +221,11 @@ __LOCAL_LANG__
   }
 
   /* 动态内容：单页应用（GitHub 仪表盘、信息流）常在首屏之后追加正文。
-     只盯 childList、忽略 translate.js 自己的文字替换；1200ms 内不重复跑，
-     防止自增节点把 execute 刷成死循环。 */
+     只盯 childList、忽略 translate.js 自己的文字替换；节流改成「补一次尾部执行」：
+     原来 1200ms 内的变动直接丢掉，SPA 首屏渲染正好落在这个窗口里时整块漏翻。 */
   function scheduleRetranslate() {
-    if (!window.__gardenAuto) { return; }
-    if (Date.now() - lastRun < 1200) { return; }
-    clearTimeout(retryTimer);
-    retryTimer = setTimeout(function () {
-      lastRun = Date.now();
-      try { window.translate.execute(); } catch (e) {}
-    }, 900);
+    if (!window.__gardenAuto || retryTimer) { return; }
+    scheduleRun(Math.max(400, 1400 - (Date.now() - lastRun)));
   }
 
   function watchDynamic() {
@@ -207,6 +252,10 @@ __LOCAL_LANG__
       lastRun = Date.now();
       attempted = 0;
       okCount = 0;
+      failCount = 0;
+      lastFailed = false;
+      errorReported = false;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
       var to = String(targetLang || '');
       activeTo = to || translate.to || '';
       try {
@@ -220,10 +269,28 @@ __LOCAL_LANG__
     });
   };
 
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && window.__gardenAuto && lastFailed) {
+      lastFailed = false;
+      errorReported = false;
+      scheduleRun(400);
+    }
+  });
+  window.addEventListener('online', function () {
+    if (window.__gardenAuto && lastFailed) {
+      lastFailed = false;
+      errorReported = false;
+      scheduleRun(400);
+    }
+  });
+
   window.__gardenTranslateReset = function () {
     ready(function () {
       window.__gardenAuto = false;
       activeTo = '';
+      lastFailed = false;
+      errorReported = false;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0; }
       clearInterval(statusTimer);
       try {
         window.translate.reset();

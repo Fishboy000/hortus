@@ -17,7 +17,9 @@ READ_TOOLS = ("search_notes", "get_note", "list_tree", "list_tags",
               "find_nodes", "list_descendants", "scope_overview",
               "link_health", "check_scope", "find_duplicate_attachments",
               "recall_history", "board_read")
-WRITE_TOOLS = ("propose_plan", "discard_plan")
+WRITE_TOOLS = ("propose_plan", "discard_plan", "board_propose")
+# 只在用户打开白板时才注入/可用的工具（没开板时 tool_specs 会把它们整段拿掉）。
+BOARD_TOOLS = ("board_read", "board_propose")
 
 # 能力面板按这张表生成：改工具就必须同时改标签，否则用户看到的说明会说谎。
 TOOL_LABELS = {
@@ -38,7 +40,8 @@ TOOL_LABELS = {
     "check_scope": ("查范围", "id 是否存在、是否在工作范围"),
     "find_duplicate_attachments": ("重复附件", "只读检测同名同大小候选"),
     "recall_history": ("回看对话", "按关键词翻这段对话的原文，不碰库"),
-    "board_read": ("看白板", "当前白板的卡片、连线、引用与断链"),
+    "board_read": ("看白板", "当前白板的卡片、连线、坐标与引用（打开白板时可用）"),
+    "board_propose": ("画白板", "在当前打开的白板上加卡片、连线（预览确认后生效）"),
     "propose_plan": ("提议变更", "把整理动作写成待确认计划"),
     "discard_plan": ("丢弃计划", "扔掉还没执行的计划，不执行任何改动"),
 }

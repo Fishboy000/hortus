@@ -17,6 +17,7 @@ const GROUPS = [
 ];
 
 let mask = null;
+let dim = null;
 let body = null;
 let sumEl = null;
 let applyBtn = null;
@@ -41,8 +42,10 @@ function open(opts) {
 
 function close() {
   document.removeEventListener('keydown', onKey);
+  if (dim) dim.remove();
   if (mask) mask.remove();
   attachscan.release();
+  dim = null;
   mask = null;
   body = null;
   sumEl = null;
@@ -61,6 +64,10 @@ function onKey(event) {
 
 /* ---------------- DOM ---------------- */
 function build() {
+  /* 压暗层独立于面板容器，z 在桌宠之下（见 attachaudit.css .aa-dim）；点它 = 点面板外关闭 */
+  dim = el('div', 'aa-dim');
+  dim.addEventListener('click', close);
+  document.body.appendChild(dim);
   mask = el('div', 'aa-mask');
   const box = el('div', 'aa');
   box.setAttribute('role', 'dialog');
@@ -94,9 +101,6 @@ function build() {
   box.append(head, body, foot);
   mask.appendChild(box);
   document.body.appendChild(mask);
-  mask.addEventListener('click', (event) => {
-    if (event.target === mask) close();
-  });
   document.addEventListener('keydown', onKey);
   attachscan.bind({ btn: rescanBtn, label: scanText, sum: sumEl });
 }

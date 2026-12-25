@@ -104,7 +104,10 @@ class AttachmentOps:
         """relocate = 搬文件并改归属；repoint = 只改引用归属，文件原地不动。"""
         entry = self._entry(att_id)
         self._node(node_id)
-        owners = (entry.get("node_id"), entry.get("source_node_id"))
+        # 旧归属只认一处：node_id 优先，老记录（node_id 空）才回退 source_node_id。
+        # 不能把两个都算进去——移动过的记录 source_node_id 还留着旧节点，会把旧节点上的引用误清。
+        owner = entry.get("node_id") or entry.get("source_node_id")
+        owners = (owner,) if owner is not None else ()
         moved = None
         if mode == "repoint":
             entry["node_id"] = node_id

@@ -53,7 +53,7 @@ html[data-host="mobile"] .gsearch { flex: 1; min-width: 0; }
 
 html[data-host="mobile"] .gsearch input {
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 36px 8px 12px;
   font-size: 16px;                  /* >=16px：聚焦时 WebView 不会放大页面 */
 }
 
@@ -161,12 +161,12 @@ html[data-host="mobile"] .rail-items::before,
 html[data-host="mobile"] .rail-hl { display: none; }
 html[data-host="mobile"] .rail-sep { width: 1px; height: 22px; margin: 0 3px; flex: none; }
 html[data-host="mobile"] .rbtn { width: 40px; height: 40px; flex: none; border-radius: 10px; }
-html[data-host="mobile"] .rbtn.active { background: var(--accent-soft); color: var(--accent); }
+html[data-host="mobile"] .rbtn.active { background: var(--sel-tint); color: var(--text); box-shadow: inset 0 0 0 1px var(--sel-edge); }
 
 /* 触控目标放大一点：桌面 30px 行高在手指下太窄 */
 html[data-host="mobile"] .node { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
 html[data-host="mobile"] .side-row { padding-top: 9px; padding-bottom: 9px; }
-html[data-host="mobile"] .search input { font-size: 16px; padding: 9px 12px; }
+html[data-host="mobile"] .search input { font-size: 16px; padding: 9px 36px 9px 12px; }
 
 /* M10：遮罩改 fixed 全屏、层级与底色同园丁 .gd-scrim（80 / rgba(15,17,22,.34)），顶栏底栏一并压暗 */
 html[data-host="mobile"] .mdrawer-mask {
@@ -263,7 +263,7 @@ html[data-host="mobile"] * { -webkit-tap-highlight-color: transparent; }
 
 /* 顶栏 */
 html[data-host="mobile"] .topbar { min-height: 52px; }
-html[data-host="mobile"] .gsearch input { min-height: 38px; border-radius: 10px; padding: 8px 12px; }
+html[data-host="mobile"] .gsearch input { min-height: 38px; border-radius: 10px; padding: 8px 36px 8px 12px; }
 html[data-host="mobile"] .tb-icon,
 html[data-host="mobile"] #navBack,
 html[data-host="mobile"] #backGraph {

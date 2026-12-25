@@ -255,6 +255,8 @@ html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-input { fle
 html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-actions .btn,
 html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-form .btn { height: 40px; font-size: 14px; }
 html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-form .sync-go { width: 100%; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-delay-row { align-items: stretch; }
+html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-delay-row .sync-input { flex: 1 1 110px; width: auto; }
 
 /* 互联同步扫码（M17 手机端）：扫码按钮铺满一行，二维码在手机上略放大。 */
 html[data-host="mobile"] .settings .set-pane[data-pane="data"] .sync-scan { width: 100%; height: 42px; font-size: 14px; }

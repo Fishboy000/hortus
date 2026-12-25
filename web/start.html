@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/start-apps.css">
 <link rel="stylesheet" href="css/start-menu.css">
 <link rel="stylesheet" href="css/start-bookmarks.css">
+<link rel="stylesheet" href="css/start-bm-hover.css">
 <link rel="stylesheet" href="css/start-move.css">
 <link rel="stylesheet" href="css/start-search.css">
 <link rel="stylesheet" href="css/start-config.css">
@@ -261,6 +262,7 @@
 <script src="js/start/bmform.js"></script>
 <script src="js/start/bmmove.js"></script>
 <script src="js/start/bmrows.js"></script>
+<script src="js/start/bmhover.js"></script>
 <script src="js/start/bookmarks.js"></script>
 <script src="js/start/search.js"></script>
 <script src="js/start/searchlook.js"></script>
@@ -284,7 +286,9 @@
       accent = localStorage.getItem('dg-accent');
     } catch (e) { saved = null; }
     root.dataset.theme = saved || (media && media.matches ? 'dark' : 'light');
-    root.dataset.accent = accent || 'purple';
+    /* 主题包：只认三套，历史值（purple / cyan / gold）回落默认峡湾，与 app-shell.js 同口径 */
+    var packs = ['fjord', 'paper', 'broadsheet'];
+    root.dataset.accent = packs.indexOf(accent) >= 0 ? accent : 'fjord';
   }
 
   applyTheme();

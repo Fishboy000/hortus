@@ -22,7 +22,7 @@ const sidebarActions = {
   },
   onEnter: (id) => {
     if (G.nodemulti) G.nodemulti.clear();          // 进入另一层了，旧的选择不该跟着走
-    shell.view.navigate(id);
+    shell.view.navigate(id, { keepPreviewBack: true });
   },
   onRerender: () => renderTree(),
   onHover: (node, row) => {
@@ -66,13 +66,14 @@ const SIDE_KEY = 'dg-side';
 const sideRowActions = {
   onOpen: (node) => {
     recentSeq += 1;                       // 已经点开了：在途的「重拉库顺序」不许再回来重排
-    return G.appnav.jumpNote(node.id);
+    // 单击只是高亮预览：从欢迎页来时先不亮返回按钮，等双击定位到目标路径再亮
+    return G.appnav.jumpNote(node.id, { preview: true });
   },
   // 双击 = 回到树里定位：切到树视图，并进入该节点的父文件夹
   onEnter: (node) => {
     setSideView('tree');
     const parent = store.get().parentOf.get(node.id);
-    shell.view.navigate(parent === undefined ? null : parent);
+    shell.view.navigate(parent === undefined ? null : parent, { keepPreviewBack: true });
   },
 };
 
@@ -115,7 +116,7 @@ function animateSideView(mode, prevMode) {
   host.classList.add(forward ? 'anim-forward' : 'anim-back');
 }
 
-function setSideView(mode) {
+function setSideView(mode, opts) {
   const prev = store.get().sideView;
   const same = prev === mode;
   G.apprail.expandRail();
@@ -133,8 +134,8 @@ function setSideView(mode) {
       G.sidebar.resetExpanded();
       shell.view.renderCrumbs();
       renderTree();
-    } else {
-      renderTree();
+    } else if (!(opts && opts.skipTreeRender)) {
+      renderTree();                    // 启动首屏已经画过树时跳过这一次重复整树重画
     }
   } else if (mode === 'recent') {
     if (same) renderRecentView();      // 再点一次「历史浏览」：只重画，顺序仍冻结

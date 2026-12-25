@@ -235,6 +235,7 @@ const args = [win, doc, navigatorStub, setTimeout, clearTimeout, console];
 
 load(JS('components/nodemulti.js'))(...args);
 load(JS('components/movecommit.js'))(...args);
+load(JS('components/scope-picker.js'))(...args);
 load(JS('components/ctxmenu-move.js'))(...args);
 load(JS('components/ctxmenu-node.js'))(...args);
 load(JS('components/ctxmenu-actions.js'))(...args);

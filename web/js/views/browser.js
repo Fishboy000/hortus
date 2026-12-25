@@ -247,6 +247,16 @@ function loadTranslatePref() {
   } catch (e) { return false; }
 }
 
+/* 发起翻译：激活态立刻置为「用户想开」，再下发宿主。
+   之前要等页面回报 translated 才置位，翻译失败/等待期间 _translateActive 仍是
+   false：开关按不下去，再点一次又只会重新下发「开」，用户看到的就是开关坏了。
+   失败由 onTranslateStatus 的 error/unavailable 分支回滚。 */
+function startTranslate() {
+  setTranslateActive(true);
+  setTranslateBusy(true);
+  window.hostTranslate(_targetLang);
+}
+
 /* 图标是开关：第一次点开启（当前页立刻翻，之后新页面自动翻），再点关闭并还原。
    顶栏插件图标与插件管理列表的翻译条目共用这一个入口。 */
 function onTranslateClick() {
@@ -261,7 +271,7 @@ function onTranslateClick() {
     if (typeof window.hostTranslateOff === 'function') window.hostTranslateOff();
     return;
   }
-  window.hostTranslate(_targetLang);
+  startTranslate();
 }
 
 /* 语种选择：右键菜单（顶栏插件图标 / 插件管理列表）两条路都落到这里。
@@ -292,7 +302,7 @@ function restoreTranslatePref(lang, auto) {
   if (typeof auto === 'boolean') {
     if (auto && !_translateActive && hostLive()
         && typeof window.hostTranslate === 'function') {
-      window.hostTranslate(_targetLang);
+      startTranslate();
     } else if (!auto && _translateActive
                && typeof window.hostTranslateOff === 'function') {
       window.hostTranslateOff();
@@ -313,9 +323,11 @@ function onTranslateStatus(raw) {
   else if (d.status === 'reset') { setTranslateBusy(false); setTranslateActive(false); }
   else if (d.status === 'error') {
     setTranslateBusy(false);
+    setTranslateActive(false);           // 失败回滚，别让开关停在「开着却翻不了」
     G.ui.toast('翻译失败：' + (d.payload || '未知错误'));
   } else if (d.status === 'unavailable') {
     setTranslateBusy(false);
+    setTranslateActive(false);
     G.ui.toast('翻译脚本未就绪，刷新页面后再试');
   }
 }
@@ -374,7 +386,7 @@ function init() {
   hint();
   const auto = loadTranslatePref();      // 上次开着自动翻译就继续
   if (auto && hostLive() && typeof window.hostTranslate === 'function') {
-    window.hostTranslate(_targetLang);
+    startTranslate();
   }
   refreshTranslateDecor();               // 图标可能已被 plugin-mgr 建好，补一次妆
 }

@@ -115,7 +115,8 @@
 
   function paintList() {
     var rows = M.filterItems(st.items, st.keyword);
-    clear(ui.list);
+    if (window.DGbm && window.DGbm.hover) { window.DGbm.hover.reset(ui.list, '.hrow'); }
+    else { clear(ui.list); }
     ui.list.hidden = rows.length === 0;      // 空态独占整块高度，列表别占半屏空白
     ui.empty.hidden = rows.length > 0;
     ui.empty.textContent = M.emptyText(st.limits);

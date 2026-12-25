@@ -51,6 +51,12 @@ class TestInjectScript(unittest.TestCase):
         self.assertIn("'translating'", js)
         self.assertIn("MutationObserver", js)
         self.assertIn("code", js)          # 默认忽略代码块
+        # 失败自动重试：请求级 3 次机会 + 页面级 8 秒后再翻 + 切回前台 / 网络恢复补翻
+        self.assertIn("MAX_RETRY", js)
+        self.assertIn("retryOrFail", js)
+        self.assertIn("scheduleRun(8000)", js)
+        self.assertIn("visibilitychange", js)
+        self.assertIn("addEventListener('online'", js)
 
     def test_local_lang_only_when_given(self):
         self.assertNotIn("setLocal", translators.make_inject_script())
@@ -93,6 +99,69 @@ class TestPerformRequest(unittest.TestCase):
     def test_bad_payload_is_rejected(self):
         result = json.loads(translators.perform_request("not json"))
         self.assertEqual(result["status"], 0)
+
+    def test_init_json_不触网也不计熔断(self):
+        """translate.js 的 init.json 版本检查跟翻译无关，不许触网、不许喂熔断器。"""
+        translators._FAILS = 0
+        translators._COOLDOWN_UNTIL = 0.0
+        translators._COOLDOWN_ROUND = 0
+        translators._DISABLED = False
+        url = "https://api.translate.zvo.cn/init.json?v=4.0.0"
+        with mock.patch.object(translators.urllib.request, "urlopen") as opener:
+            for _ in range(translators.FAIL_THRESHOLD + 1):
+                result = json.loads(translators.perform_request(
+                    json.dumps({"url": url, "method": "POST", "body": "{}"})))
+        opener.assert_not_called()
+        self.assertEqual(result["status"], 200)
+        self.assertEqual(json.loads(result["text"])["result"], 0)
+        self.assertEqual(translators._FAILS, 0)
+        self.assertEqual(translators._COOLDOWN_UNTIL, 0.0)
+        # 熔断器没被打满：真正的翻译请求照常放行
+        with mock.patch.object(translators, "_translate_via_caiyun", return_value=None):
+            with mock.patch.object(translators, "_fetch", return_value=(200, "[]")) as fetch:
+                ok = json.loads(translators.perform_request(json.dumps({
+                    "url": "https://edge.microsoft.com/translate/translatetext"
+                           "?from=en&to=zh-Hans", "method": "POST", "body": '["hi"]'})))
+        fetch.assert_called_once()
+        self.assertEqual(ok["status"], 200)
+
+    def test_edge请求优先走彩云并转回原响应形状(self):
+        url = ("https://edge.microsoft.com/translate/translatetext"
+               "?from=en&to=zh-Hans&isEnterpriseClient=false")
+        with mock.patch.object(translators, "_caiyun_chunk",
+                               return_value=["你好", "世界"]) as chunk:
+            with mock.patch.object(translators, "_fetch") as fetch:
+                res = json.loads(translators.perform_request(json.dumps({
+                    "url": url, "method": "POST", "body": '["Hello","World"]'})))
+        fetch.assert_not_called()
+        self.assertEqual(res["status"], 200)
+        items = json.loads(res["text"])
+        self.assertEqual([x["translations"][0]["text"] for x in items], ["你好", "世界"])
+        chunk.assert_called_once_with(["Hello", "World"], "auto2zh")
+
+    def test_彩云失败时回落到edge(self):
+        url = ("https://edge.microsoft.com/translate/translatetext"
+               "?from=en&to=de")
+        with mock.patch.object(translators, "_translate_via_caiyun", return_value=None):
+            with mock.patch.object(translators, "_fetch",
+                                   return_value=(200, "[]")) as fetch:
+                res = json.loads(translators.perform_request(json.dumps({
+                    "url": url, "method": "POST", "body": '["hi"]'})))
+        fetch.assert_called_once()
+        self.assertEqual(res, {"status": 200, "text": "[]"})
+
+    def test_彩云不支持的目标语种直接回落(self):
+        self.assertIsNone(translators._translate_via_caiyun(
+            "https://edge.microsoft.com/translate/translatetext?to=nl", '["hi"]'))
+
+    def test_彩云按字符数与条数拆小批量(self):
+        texts = ["a" * 2500, "b" * 2500, "c" * 10]
+        chunks = translators._chunk_texts(texts)
+        self.assertEqual(len(chunks), 2)
+        self.assertEqual(chunks[0], [texts[0]])
+        many = ["x"] * (translators._CAIYUN_CHUNK_ITEMS + 1)
+        self.assertEqual([len(c) for c in translators._chunk_texts(many)],
+                         [translators._CAIYUN_CHUNK_ITEMS, 1])
 
 
 class TestAutoTranslate(unittest.TestCase):
@@ -193,7 +262,7 @@ class CooldownTest(unittest.TestCase):
 
     def _ask(self):
         return json.loads(translators.perform_request(json.dumps(
-            {"url": "https://translate.zvo.cn/x", "method": "GET"})))
+            {"url": "https://translate.zvo.cn/translate.json", "method": "GET"})))
 
     def test_连续失败后冷却期不发请求(self) -> None:
         for _ in range(translators.FAIL_THRESHOLD):

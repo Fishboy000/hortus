@@ -98,6 +98,8 @@ function finishJob(ctx, info, reason) {
       ctx.bubble.appendChild(K.plan.planBlock(result.plan));
     } else if (result.plan_missing) {
       ctx.bubble.appendChild(el('div', 'gd-quiet', PLAN_MISSING));
+    } else if (result.board_proposal && K.boardProposal) {
+      K.boardProposal.mount(ctx.bubble, result.board_proposal);
     }
     K.scrollLog();
     /* 新计划/新会话可能改变开场卡里的计数与「继续上一段」入口，轻量刷新一次状态 */

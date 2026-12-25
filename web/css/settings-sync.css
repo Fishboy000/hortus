@@ -87,3 +87,31 @@
   user-select: none;
 }
 .settings .set-pane[data-pane="data"] .sync-manual[open] .sync-manual-sum { margin-bottom: 8px; }
+
+/* 设置 → 数据与备份 → 云端同步（WebDAV 加密中转）：复用 .sync-form / .sync-actions / .sync-input / .sync-note 样式。 */
+.settings .set-pane[data-pane="data"] .cloud-box { margin-top: 10px; }
+.settings .set-pane[data-pane="data"] .sync-delay-row {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings .set-pane[data-pane="data"] .sync-delay-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.settings .set-pane[data-pane="data"] .cloud-delay-input {
+  flex: 0 1 96px;
+  min-width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+.settings .set-pane[data-pane="data"] .cloud-error-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.settings .set-pane[data-pane="data"] .cloud-retry { flex: 0 0 auto; }

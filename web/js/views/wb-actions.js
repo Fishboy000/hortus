@@ -6,22 +6,11 @@ window.Garden = window.Garden || {};
 const B = G.whiteboard = G.whiteboard || {};
 const { api } = G.api;
 let ctx = null;
-let undoStack = [];
-let redoStack = [];
 let clip = null;
 
-function init(context) { ctx = context; undoStack = []; redoStack = []; clip = null; }
+function init(context) { ctx = context; clip = null; if (B.history) B.history.init(context); }
 
-function current() {
-  return JSON.stringify({ nodes: ctx.state.nodes, edges: ctx.state.edges });
-}
-
-function snapshot() {
-  if (!ctx) return;
-  undoStack.push(current());
-  if (undoStack.length > 30) undoStack.shift();
-  redoStack.length = 0;            // 新改动一进来，「重做」这条链就作废
-}
+function snapshot(tag) { if (B.history) B.history.snapshot(tag); }
 
 function commit(msg) {
   ctx.state.dirty = true;
@@ -326,33 +315,13 @@ function copy() {
   G.ui.toast('已复制');
 }
 
-/* 撤销 / 重做：两条栈互喂。快照在「操作前」压，所以 undo 先把现场推进 redo 再回退。 */
-function swap(snapText, msg) {
-  const snap = JSON.parse(snapText);
-  ctx.state.nodes = snap.nodes;
-  ctx.state.edges = snap.edges;
-  ctx.state.sel = null;
-  ctx.state.selEdge = null;
-  commit(msg);
-  syncLocalRefs();
-}
+/* 撤销 / 重做：两条栈互喂，实现在 wb-history.js（含带标记的批量撤销）。 */
+function undo() { if (B.history) B.history.undo(); }
 
-function undo() {
-  if (!undoStack.length || ctx.state.readonly) return;
-  redoStack.push(current());
-  if (redoStack.length > 30) redoStack.shift();
-  swap(undoStack.pop(), '已撤销');
-}
+function redo() { if (B.history) B.history.redo(); }
 
-function redo() {
-  if (!redoStack.length || ctx.state.readonly) return;
-  undoStack.push(current());
-  if (undoStack.length > 30) undoStack.shift();
-  swap(redoStack.pop(), '已重做');
-}
-
-function canUndo() { return undoStack.length > 0; }
-function canRedo() { return redoStack.length > 0; }
+function canUndo() { return !!B.history && B.history.canUndo(); }
+function canRedo() { return !!B.history && B.history.canRedo(); }
 
 function run(act, arg) {
   const id = ctx.state.sel;
@@ -387,5 +356,7 @@ function run(act, arg) {
   }
 }
 
-B.actions = { init, snapshot, run, newAtCenter, hydrateAll, hydrateOne, canUndo, canRedo, inline };
+B.actions = { init, snapshot, run, newAtCenter, hydrateAll, hydrateOne, canUndo, canRedo, inline,
+  syncLocalRefs, undoTag: () => (B.history ? B.history.undoTag() : ''),
+  undoTagged: (tag) => (B.history ? B.history.undoTagged(tag) : false) };
 })(window.Garden);

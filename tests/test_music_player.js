@@ -5,7 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const ENGINE_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-engine.js'), 'utf8');
+const FAIL_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-fail.js'), 'utf8');
+const ENGINE_SRC = FAIL_SRC + '\n' + fs.readFileSync(path.join(ROOT, 'web/js/views/music-engine.js'), 'utf8');
 const PLAYER_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-player.js'), 'utf8');
 const PREFS_SRC = fs.readFileSync(path.join(ROOT, 'web/js/views/music-prefs.js'), 'utf8');
 
@@ -488,4 +489,72 @@ test('restarting on an online temp source returns to the library source, not the
   assert.deepEqual(calls.filter((name) => name.indexOf('music_') === 0),
     ['music_playlist_detail'], '在线 id 不该再拿去查歌单');
   assert.ok(notices.some((m) => m && m.indexOf('在线试听') >= 0), '换回本地来源要说清楚');
+});
+
+class BrokenAudio extends FakeAudio {
+  constructor() { super(); this.plays = 0; }
+  play() {
+    this.plays += 1; this.paused = false;
+    this.dispatchEvent(new Event('play'));
+    queueMicrotask(() => this.dispatchEvent(new Event('error')));
+    return Promise.resolve();
+  }
+}
+
+function onlineQueue(n) {
+  return Array.from({ length: n }, (_, i) => ({
+    id: 'online_wy_' + i, title: '在线 ' + i, artist: 'x', duration: 100, online: true
+  }));
+}
+
+function makeEngine(audio, events, navigator) {
+  const sandbox = { window: { Garden: {} }, EventTarget, Event, Promise, Math, Number, String, Object, Array, JSON, Date, isFinite };
+  if (navigator) sandbox.navigator = navigator;
+  const Engine = vm.runInNewContext(ENGINE_SRC + ';window.Garden.MusicEngine', sandbox);
+  return new Engine(audio, (event) => events.push(event));
+}
+
+test('online playlist trips after 3 consecutive failures instead of skipping all 5', async () => {
+  const audio = new BrokenAudio();
+  const events = [];
+  const engine = makeEngine(audio, events);
+  engine.load(onlineQueue(5), 0, { id: 'online:1', name: '在线歌单' }, { play: true, intent: true });
+  await flush();
+  assert.equal(audio.plays, 3, '连跳两首后第三首失败就该熔断，不再试第四首');
+  assert.equal(engine.track().id, 'online_wy_2');
+  assert.equal(engine.wantsPlay(), false);
+  assert.equal(audio.paused, true);
+  const notes = events.filter((e) => e.type === 'notice').map((e) => e.message);
+  assert.ok(notes[notes.length - 1].indexOf('连续 3 首在线歌') >= 0, notes.join('|'));
+  audio.dispatchEvent(new Event('playing'));
+  assert.equal(engine.tripped, false, '真正出声后熔断状态清零');
+  assert.equal(engine.failStreak, 0);
+  engine.destroy();
+});
+
+test('offline navigator trips an online failure on the first error', async () => {
+  const audio = new BrokenAudio();
+  const events = [];
+  const engine = makeEngine(audio, events, { onLine: false });
+  engine.load(onlineQueue(5), 0, { id: 'online:1', name: '在线歌单' }, { play: true, intent: true });
+  await flush();
+  assert.equal(audio.plays, 1, '断网时第一首失败就停，不切下一首');
+  assert.equal(engine.track().id, 'online_wy_0');
+  assert.equal(engine.wantsPlay(), false);
+  const last = events.filter((e) => e.type === 'notice').pop();
+  assert.ok(last && last.message.indexOf('没有联网') >= 0, last && last.message);
+  engine.destroy();
+});
+
+test('a short online queue still stops once every track has failed', async () => {
+  const audio = new BrokenAudio();
+  const events = [];
+  const engine = makeEngine(audio, events);
+  engine.load(onlineQueue(2), 0, { id: 'online:1', name: '在线歌单' }, { play: true, intent: true });
+  await flush();
+  assert.equal(engine.track().id, 'online_wy_1');
+  assert.equal(engine.wantsPlay(), false);
+  const last = events.filter((e) => e.type === 'notice').pop();
+  assert.ok(last && last.message.indexOf('这一页在线歌都拿不到音频') >= 0, last && last.message);
+  engine.destroy();
 });

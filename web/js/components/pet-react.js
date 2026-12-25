@@ -119,24 +119,25 @@ function playRandomClip(key, lastKey) {
   });
 }
 
-/* 掷骰分支：概率来历与降频口径见 pet-timing::ROLL 上方注释；pActs 按间隔反算。 */
-function pickBranch(sec) {
+/* 掷骰分支：turn / move 与 actions 同按 rotate_sec 缩放（见 pet-timing::ROLL）；rollIn 仅测试用。 */
+function pickBranch(sec, rollIn) {
   const R = T.ROLL;
   const pActs = Math.min(R.P_ACTS - R.P_TURN, T.DUR / Math.max(1, sec));
-  const roll = Math.random();
-  let branch = 'idle';                                   // 动作降频腾出的份额 → 回落长驻待机
-  if (roll >= R.P_ACTS) branch = 'move';                 // 20%：移动桶（追鼠标 / 游荡）
-  else if (roll < R.P_IDLE) branch = 'idle';
-  else if (roll < R.P_TURN) branch = 'turn';
-  else if (roll < R.P_TURN + pActs) branch = 'acts';
-  return { branch, roll, pActs };
+  const pTurn = Math.min(R.P_TURN - R.P_IDLE, pActs * R.TURN_K);
+  const pMove = Math.min(1 - R.P_ACTS, pActs * R.MOVE_K);
+  const roll = rollIn === undefined ? Math.random() : rollIn;
+  let branch = 'idle';                                   // 降频腾出的份额 → 回落长驻待机
+  if (roll < R.P_IDLE) branch = 'idle';
+  else if (roll < R.P_IDLE + pTurn) branch = 'turn';
+  else if (roll < R.P_IDLE + pTurn + pActs) branch = 'acts';
+  else if (roll < R.P_IDLE + pTurn + pActs + pMove) branch = 'move';
+  return { branch, roll, pActs, pTurn, pMove };
 }
 
 function rollNext() {
-  /* 事件链占用中（追到求摸 → 生气 → 原谅）：一次掷骰都不许发。
-     这条链内部会自己把画面从「站定待机」切到「鼓气循环」再切「原谅」，
-     随机段插进来就等于把她的情绪打断重来（用户 11-22 报的「生气过程中刷其他动作」）。
-     别只依赖 curState —— toIdle 回落的瞬间 curState 就是 idle，而那时链还没收完。 */
+  /* 事件链占用中（追到求摸 → 生气 → 原谅）：一次掷骰都不许发 —— 链内部会自己切画面，
+     随机段插进来等于把她的情绪打断重来（用户 11-22 报的「生气过程中刷其他动作」）。
+     toIdle 回落瞬间 curState 已是 idle 但链还没收完，所以不能只靠 curState 判。 */
   if (S().eventLock) {
     G.pet.log('⟳ 掷骰跳过：' + S().eventLock + ' 事件链占用中');
     return;
@@ -150,20 +151,21 @@ function rollNext() {
      不是跑来蹭光标。已在途的追不硬掐，让它自然收尾（掐断会破那条链）。 */
   const working = G.pet.perch && G.pet.perch.active();
   G.pet.log('⟳ 掷骰 ' + b.roll.toFixed(2) + ' → ' + b.branch
-    + '（动作 ' + Math.round(b.pActs * 100) + '% · 游荡 20% · ' + sec + 's）');
+    + '（动作 ' + Math.round(b.pActs * 100) + '% · 移动 ' + Math.round(b.pMove * 100) + '% · ' + sec + 's）');
   if (b.branch === 'turn') { playRandomClip(pick(T.TURN_POOL), false); return; }
   if (b.branch === 'acts') {
     /* 选段走语境加权（pet-context.js）：节令/饭点/深夜该播什么，概率先乘一遍。
        没有那个文件时退回原来的均分抽样，行为不变。 */
-    const key = G.pet.context
-      ? G.pet.context.pickAct(T.ACTS_POOL, S().lastActKey)
-      : pickExclude(T.ACTS_POOL, S().lastActKey);
+    const sw = G.pet.swing, pool = sw ? sw.pool(T.ACTS_POOL) : T.ACTS_POOL;
+    const key = G.pet.context ? G.pet.context.pickAct(pool, S().lastActKey) : pickExclude(pool, S().lastActKey);
     if (G.pet.context) G.pet.log('📅 加权选段：' + G.pet.context.describe());
+    if (sw && sw.take(key)) return;
     playRandomClip(key, true);   // 与原版 _pick 同口径：不连播同一段
     return;
   }
-  /* move 桶两路：先掷「要不要追鼠标」（鼠标没动 / 就在旁边时自动退回），再随机游荡 */
+  /* move 桶三路：先追鼠标（活的），鼠标停着就凑过去看看你（pet-visit），都不接再随机游荡；工作期都不发起 */
   if (b.branch === 'move' && !working && G.pet.chase && G.pet.chase.tryChase()) return;
+  if (b.branch === 'move' && !working && G.pet.visit && G.pet.visit.tryVisit()) return;
   if (b.branch === 'move' && G.pet.summon.toWander()) return;
   playIdle();   // idle / 游荡落点太近时降级回 base
 }
@@ -392,7 +394,7 @@ if (document.readyState === 'loading') {
 G.pet.react = Object.assign({
   toIdle, toReact, toggleWindow, openPanel, closePanel, panelOpen,
   afterPanelClosedOutside, onDragStart, onDragEnd, shouldDizzy, playDizzy,
-  randomOn,
+  randomOn, pickBranch,
 }, G.pet.summon, G.pet.knock);
 
 })(window.Garden);

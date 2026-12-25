@@ -21,7 +21,7 @@ const FEATURES = [
   { id: 'fav', icon: '★', label: '收藏', kind: 'view', tip: '左栏：已加星标的节点' },
   { id: 'quicknote', icon: '⚡', label: '快捷记录', kind: 'command', settings: 'quicknote', tip: '快捷记录（Ctrl+Shift+N）' },
   { id: 'wander', icon: '🎲', label: '随机漫游', kind: 'command', settings: 'wander', tip: '随机漫游：跳到一篇有正文的笔记' },
-  { id: 'theme', icon: '🌗', label: '界面主题', kind: 'command', tip: '主题管理：明暗与色调' },
+  { id: 'theme', icon: '🌗', label: '界面主题', kind: 'command', tip: '主题管理：明暗与主题配色' },
   { id: 'ai', icon: '🤖', label: 'AI 助手', kind: 'command', tip: 'AI 助手：检索 / 移动 / 标签，改动先出计划再确认' },
   { id: 'agent-access', icon: '🔗', label: '外部接入', kind: 'command', settings: 'agent-access', tip: '外部 Agent 接入：可读写范围、口令与调用流水' },
 ];

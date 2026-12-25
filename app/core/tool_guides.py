@@ -31,9 +31,21 @@ TOOL_USAGE = {
     "check_scope": "只校验 id 与范围；不要拿它当存在性 / 全文检索的替代。",
     "recall_history": "只翻这段对话；找库里的内容用 search_notes，"
                       "它读不到任何笔记正文。",
-    "board_read": "只读用户此刻开着的那块白板；关系方向按 dir 说，"
+    "board_read": "只读用户此刻开着的那块白板（工具只在打开白板时注入）；"
+                  "outline 的 cx/cy 是卡片几何中心、世界坐标 px（左上原点、y 向下），"
+                  "附近还有 w/h、bounds 与 viewport；关系方向按 dir 说，"
                   "连线只有 label、别推断语义，分组是几何派生不是边。"
-                  "没开白板时它会报错，不要拿它替代读笔记。",
+                  "不要拿它替代读笔记。",
+    "board_propose": "只在用户要改当前打开的白板时用（新增 / 修改 / 删除卡片与连线）；只出预览、"
+                     "用户点「应用到白板」前不算落地，不要说已经改好。"
+                     "单批上限：新增 80 张卡 / 200 条连线、修改或删除 80 张卡 / 200 条连线，"
+                     "超过会整批报错，要分多轮提交。"
+                     "做框架一次可给多张卡与连线（新卡用 key、center 给几何中心或让前端自动排）；"
+                     "精修可 update_card（center 移位置 / w,h 调尺寸 / text 改文本卡或分组 / color）、"
+                     "delete_card（相连的线一并删）、update_edge（from,to 换端点 / dir / label / color）、"
+                     "delete_edge；已有卡和连线只认 board_read 里的真实 id。"
+                     "color 给 #RRGGBB 或空字符串清空。引用卡只认 node_id / att_id，"
+                     "找不到先用 find_nodes / list_attachments 查。",
     "propose_plan": "只在用户要改数据时用；整段重写用 replace_content，"
                     "patch_content 只做定点小改；"
                     "remove_link 只删 [[名字]]：保留文字改指向用 fix_link，"

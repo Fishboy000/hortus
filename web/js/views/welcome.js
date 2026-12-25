@@ -6,6 +6,7 @@ const store = G.store;
 const { el, fmt } = G.ui;
 
 let unsubStats = null;      // 欢迎页在屏时订阅统计；离开时解掉，避免越积越多
+const hoverBound = new WeakSet();   // 已经绑过悬停滑块的列表容器
 
 function dateLine() {
   const now = new Date();
@@ -49,6 +50,8 @@ function recentRow(item) {
 }
 
 function paintRecent(host) {
+  if (!hoverBound.has(host)) { hoverBound.add(host); bindRecentHover(host); }
+  host.appendChild(el('div', 'welcome-recent-hover'));
   const limit = Math.min(10, G.shell.prefs.recentLimit || 10);
   const entries = recentEntries(limit);
   if (!entries.length) {
@@ -56,6 +59,30 @@ function paintRecent(host) {
     return;
   }
   for (const item of entries) host.appendChild(recentRow(item));
+}
+
+/* 历史条目的悬停高亮改成一块绝对定位的滑块：移动时只写 transform / height，
+   过渡走合成层，不再逐行切 background 反复重绘整行；触屏不启用悬停高亮。 */
+function bindRecentHover(host) {
+  let active = null;
+  const hide = () => {
+    active = null;
+    const bar = host.querySelector('.welcome-recent-hover');
+    if (bar) bar.classList.remove('on');
+  };
+  host.addEventListener('pointerover', (event) => {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    const row = event.target.closest('.welcome-recent-row');
+    if (!row || row === active) return;
+    const bar = host.querySelector('.welcome-recent-hover');
+    if (!bar) return;
+    active = row;
+    bar.style.height = `${row.offsetHeight}px`;
+    bar.style.transform = `translate3d(0, ${row.offsetTop}px, 0)`;
+    bar.classList.add('on');
+  });
+  host.addEventListener('pointerleave', hide);
+  host.addEventListener('scroll', hide, { passive: true });
 }
 
 function paintStats(host, stats) {
@@ -119,6 +146,7 @@ function paint(ctx) {
   ctx.editor.load(null, '');
   ctx.editor.mode = 'preview';
   ctx.editor.clear();
+  if (G.navhistory) G.navhistory.noteOpened(null);   // 回到欢迎页：旧笔记返回链就此作废
   ctx.modeToggleEl.style.display = 'none';
   ctx.titleEl.textContent = '欢迎回来';
   ctx.metaEl.textContent = '';

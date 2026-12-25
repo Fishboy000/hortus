@@ -9,7 +9,9 @@
 `pet` 是桌宠（对象，子键见 `PET_DEFAULTS`，由前端 `pet-prefs.js` 合并子默认值），
 `browser_plugins` 是内置浏览器插件开关与翻译语种（对象，子键见 `PLUGIN_DEFAULTS`），
 `agent` 是外部 agent 的持久范围与覆盖/删除开关（对象，子键见 `AGENT_DEFAULTS`）。
-`accent` 是 v2 新增的强调色，旧库没有，默认紫色。
+`accent` 是主题包 id（历史字段名保留）：v2 起是紫 / 青 / 金三档色调，
+2026-12-25 起改为整套主题包 `fjord`（峡湾，默认）/ `paper`（墨与纸）/ `broadsheet`（报刊）；
+旧库里的历史值（purple / cyan / gold）前端会回落默认包，不报错也不丢数据。
 
 `button_layout` 的迁移没做，因为旧配置和 v2 的功能 id
 不是同一套体系（`quick_note` / `extensions` 在 v2 无对应轨道项，`tasks` / 
@@ -30,7 +32,8 @@ from app.errors import invalid_arg
 logger = logging.getLogger(__name__)
 
 THEMES = ("light", "dark")
-ACCENTS = ("purple", "cyan", "gold")
+# 主题包 id（前端 data-accent / localStorage dg-accent 用的是同一组）
+ACCENTS = ("fjord", "paper", "broadsheet")
 FONT_RANGE = (10, 32)
 RECENT_RANGE = (1, 100)
 HISTORY_CHARS_RANGE = (0, 500)
@@ -221,7 +224,7 @@ def check_agent(value) -> dict:
 
 DEFAULTS = {
     "theme": "light",          # 旧库里是 dark，以库为准
-    "accent": "purple",        # v2 新增，旧库没有这一项
+    "accent": "fjord",         # 主题包：fjord（默认）/ paper / broadsheet
     "font_size": 16,
     "max_recent_nodes": 20,
     "history_min_chars": CONFIG["history_min_chars"],
@@ -237,6 +240,12 @@ def boot_theme(store) -> str:
     """首屏主题：启动 URL 用，读库里 settings.theme；缺失/非法按 light 兜底。"""
     value = SettingsStore(store).read().get("theme")
     return "dark" if value == "dark" else "light"
+
+
+def boot_accent(store) -> str:
+    """首屏主题包：启动 URL 用，读库里 settings.accent；历史值（purple/cyan/gold）与非法值回落 fjord。"""
+    value = SettingsStore(store).read().get("accent")
+    return value if value in ACCENTS else "fjord"
 
 
 def check_theme(value) -> str:

@@ -25,7 +25,7 @@ function iconOf(item) {
 }
 
 function rowOf(item, view) {
-  const row = el('div', 'pick');
+  const row = el('div', 'pick' + (view.pick === item ? ' on' : ''));
   row.appendChild(el('span', 'pc'));                 // 没有子级，箭头位留空占宽
   const pi = el('span', 'pi');
   G.icons.fill(pi, iconOf(item), 14);
@@ -34,6 +34,7 @@ function rowOf(item, view) {
   row.appendChild(el('span', 'pm'));
   row.title = item.rel || item.name || '';
   row.addEventListener('click', () => {
+    if (view.pick === item) return view.submit();    // 再点已选中的行 = 确认（同「添加到白板」）
     view.list.querySelectorAll('.pick').forEach((p) => p.classList.remove('on'));
     row.classList.add('on');
     view.pick = item;
@@ -57,7 +58,8 @@ function paint(view) {
 
 function pickAttachment(onPick) {
   const ui = G.ctxmenuDialog.open({
-    title: '选择要引用的附件', hint: '', okText: '添加到白板', okDisabled: true });
+    title: '选择要引用的附件', hint: '', okText: '添加到白板', okDisabled: true,
+    picker: true });                       // 选择器档：底栏按钮与欢迎页主按钮同款
   const bar = el('div', 'pick-search');
   const input = el('input');
   input.type = 'search';
@@ -68,6 +70,11 @@ function pickAttachment(onPick) {
   input.focus();
 
   const view = { items: [], query: '', pick: null, list, okBtn: ui.okBtn };
+  view.submit = () => {
+    if (!view.pick) return;
+    ui.close();
+    onPick(view.pick);
+  };
   input.addEventListener('input', () => { view.query = input.value; paint(view); });
   // 焦点在搜索框时弹层那套 Esc 会主动放手，得自己收（并挡住冒泡，否则全局「Esc 退出白板」接手）
   input.addEventListener('keydown', (ev) => {
@@ -76,11 +83,7 @@ function pickAttachment(onPick) {
     ev.stopPropagation();
     ui.close();
   });
-  ui.okBtn.addEventListener('click', () => {
-    if (!view.pick) return;
-    ui.close();
-    onPick(view.pick);
-  });
+  ui.okBtn.addEventListener('click', () => view.submit());
   paint(view);
 
   api.attachmentsList(null, true, '', 'all').then((res) => {

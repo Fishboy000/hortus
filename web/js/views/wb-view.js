@@ -34,9 +34,11 @@ function zoomIn() { zoomAt(ctx.state.view.k * 1.2); }
 function zoomOut() { zoomAt(ctx.state.view.k / 1.2); }
 function resetZoom() { zoomAt(1); }   // 只回 100%，不重新布局
 
-/* 适应全部：空板退回原点居中（否则会算出 -Infinity） */
-function fit() {
-  const nodes = ctx.state.nodes, size = stageSize();
+/* 适应全部：空板退回原点居中（否则会算出 -Infinity）。
+   extra 可传幽灵预览卡（含 x/y/w/h），让「板面 + 待确认的预览」一起进视口。 */
+function fit(extra) {
+  const nodes = extra && extra.length ? ctx.state.nodes.concat(extra) : ctx.state.nodes;
+  const size = stageSize();
   if (!nodes.length) {
     ctx.state.view = { x: size.w / 2, y: size.h / 2, k: 1 };
     return ctx.applyView(ctx.state.view);

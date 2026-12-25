@@ -24,8 +24,8 @@ from app.platform.browser_loading import Loading
 from app.platform.browser_order import BrowserOrderMixin
 from app.platform.browser_panels import BrowserPanelsMixin
 from app.platform.browser_report import REPORT_JS
-from app.platform.browser_url import (display_url, empty_page, normalize_url,
-                                      reuse_index, tab_label)
+from app.platform.browser_url import (display_url, empty_page, is_error_page,
+                                      normalize_url, reuse_index, tab_label)
 from app.platform.webview_surface import create as create_webview, loading_hex
 from app.platform.webview_downloads import DownloadManager
 from app.platform.translator_hub import TranslatorHub
@@ -112,6 +112,7 @@ class Tab:
         self.web = web
         self.url = ""
         self.title = ""
+        self.fails = 0          # 已切过一次失败页（失败页自己失败时不再循环，见 Loading.fail）
 
 
 class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, BrowserPanelsMixin):
@@ -158,6 +159,8 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         web.bindjs("reportPopup",
                    lambda uri: host.post("popup", str(uri or "")))
         web.bindjs("reportKey", lambda combo: host.post("key", str(combo or "")))  # 网页组合键→应用页
+        web.bindjs("reportRetry", lambda url: host.post(
+            "retry", (tab.id, str(url or ""))))  # 失败页「重试」→宿主重导航
         # 收藏夹 / 收藏至 / 历史 / 插件管理的浮层动作从这四条桥回来（见 browser_panels）
         browser_panels.bind(web, host)
         for name, kind in (("reportUrl", "url"), ("reportTitle", "title"),
@@ -237,6 +240,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
                 return
         tab.url = display_url(url, self.host.start)
         tab.title = ""
+        tab.fails = 0
         self._navigate(tab, url, fresh)
         self.host.show_tab("browser")
 
@@ -274,7 +278,14 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         tab = self.find(tid)
         if tab is None or self.loading.shell(tid, url):
             return
-        tab.url = display_url(url, self.host.start)
+        internal = is_error_page(url, self.host.start)
+        if not internal:
+            tab.fails = 0                   # 正常页面来了：失败页额度重新算
+            tab.url = display_url(url, self.host.start)
+        else:
+            tab.fails = 1                   # 正停在失败页：刷新＝重试原地址，也防自身失败时循环
+            if not tab.title:
+                tab.title = "无法打开页面"
         if self.bm_on or self.fav_on or self.hist_on:
             # 新文档里没有注入的那三块 DOM：面板随导航一起没了，叫应用页把按钮态复位
             self.bm_on = self.fav_on = self.hist_on = False
@@ -284,7 +295,7 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
                                    " && window.Garden.browserfav.onHostGone();"
                                    "window.Garden && window.Garden.browserhistory"
                                    " && window.Garden.browserhistory.onHostGone();")
-        if self.loading.done(tid):
+        if self.loading.done(tid) or internal:
             self.reveal()
         # 首帧到了：新文档的壁纸默认不播，这里按当前可见性重新通知一遍
         self.media_reset()
@@ -299,17 +310,6 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
         """_blank / window.open：另起一个标签。地址已由 webview_events 过了筛。"""
         if uri:
             self.open(uri, new=True)
-
-    def nav(self, cmd: str) -> None:
-        """前进后退刷新都只作用于当前标签——各标签的历史本来就是各算各的。"""
-        tab = self.current()
-        if tab is None:
-            return
-        lib = tab.web.webview
-        action = {"back": lib.go_back, "forward": lib.go_forward,
-                  "reload": lib.reload, "stop": lib.stop}.get(cmd)
-        if action is not None:
-            action()
 
     def pick(self, tid) -> None:
         tab = self.find(tid)
@@ -351,7 +351,8 @@ class BrowserTabs(BrowserNavMixin, BrowserLayoutMixin, BrowserOrderMixin, Browse
     def page(self, value) -> None:
         tid, url = value
         tab = self.find(tid)
-        if tab is not None and not empty_page(url):
+        if tab is not None and not empty_page(url) \
+                and not is_error_page(url, self.host.start):
             tab.url = display_url(url, self.host.start)
 
     def set_title(self, value) -> None:

@@ -1,4 +1,4 @@
-/* 主题管理弹层：明暗开关 + 色调色块。外壳沿用 ctxmenu-dialogs.css 的 ctxdlg。 */
+/* 主题管理弹层：明暗开关 + 主题包卡片（峡湾 / 墨与纸 / 报刊）。外壳沿用 ctxmenu-dialogs.css 的 ctxdlg。 */
 
 .thp .ctxdlg-body {
   display: flex;
@@ -32,44 +32,173 @@
   color: var(--faint);
 }
 
-.thp-tones {
-  display: flex;
+/* 主题配色：三套主题包卡片（峡湾 / 墨与纸 / 报刊）。
+   色卡预览用按钮自己的 --sw-* 变量，不写 data-accent（色板选择器锚在 html 上），
+   避免按钮被自己的属性命中；深浅各给一档，随当前明暗显示同一套色板的真实底色。 */
+.thp-packs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 2px;
 }
 
-.thp-tone {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px 7px 9px;
+.thp-pack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px 8px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel);
   color: var(--muted);
-  font-size: 12px;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
-@media (hover: hover) and (pointer: fine) { .thp-tone:hover {
+@media (hover: hover) and (pointer: fine) { .thp-pack:hover {
   background: var(--hover);
-  color: var(--text);
 } }
 
-.thp-tone.on {
+.thp-pack.on {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
 }
 
-.thp-dot {
-  width: 14px;
-  height: 14px;
+.thp-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 30px;
   flex: none;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+  border-radius: 6px;
+  background: var(--sw-bg);
+  border: 1px solid var(--sw-line);
+  overflow: hidden;
+}
+.thp-swatch::before {
+  content: "";
+  position: absolute;
+  left: 7px; top: 7px;
+  width: 36%; height: 4px;
+  border-radius: 2px;
+  background: var(--sw-fg);
+  opacity: .8;
+}
+.thp-swatch::after {
+  content: "";
+  position: absolute;
+  left: 7px; top: 16px;
+  width: 24%; height: 6px;
+  border-radius: 3px;
+  background: var(--sw-accent);
 }
 
-.thp-tone[data-accent="purple"] .thp-dot { background: var(--accent-purple); }
-.thp-tone[data-accent="cyan"] .thp-dot { background: var(--accent-cyan); }
-.thp-tone[data-accent="gold"] .thp-dot { background: var(--accent-gold); }
+.thp-pack[data-pack="fjord"] { --sw-bg: #f7f8fa; --sw-line: #dbe2ea; --sw-fg: #1f2933; --sw-accent: #2f6f9f; }
+.thp-pack[data-pack="paper"] { --sw-bg: #fbf9f4; --sw-line: #e3ded3; --sw-fg: #1a1a1a; --sw-accent: #a53f2b; }
+.thp-pack[data-pack="broadsheet"] { --sw-bg: #f8f8f6; --sw-line: #dededc; --sw-fg: #1c1a17; --sw-accent: #ae5630; }
+html[data-theme="dark"] .thp-pack[data-pack="fjord"] { --sw-bg: #151a20; --sw-line: #2a3541; --sw-fg: #c9d3dd; --sw-accent: #7fb3dc; }
+html[data-theme="dark"] .thp-pack[data-pack="paper"] { --sw-bg: #1c1814; --sw-line: #3a3127; --sw-fg: #e6ddcf; --sw-accent: #d0785f; }
+html[data-theme="dark"] .thp-pack[data-pack="broadsheet"] { --sw-bg: #1f1f1e; --sw-line: #37352f; --sw-fg: #d5d4cb; --sw-accent: #d97757; }
+
+.thp-pack-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+.thp-pack-txt b {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.3;
+}
+.thp-pack-txt em {
+  max-width: 100%;
+  overflow: hidden;
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--faint);
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- 明暗开关 ----
+   From Uiverse.io by RiccardoRapelli - https://uiverse.io/RiccardoRapelli/jolly-chicken-91
+   MIT License, Copyright (c) RiccardoRapelli (Riccardo Rapelli)
+   类名统一加 thp- 前缀，避免与 settings-widgets.css 的 .switch 等通用类相撞。
+   色值沿用原件固定色板（蓝天 / 黄日 / 白月灰云），不随主题变量翻色，否则日月图形会失形。 */
+.thp-switch { position: relative; display: inline-block; flex: none; width: 36px; height: 20px; cursor: pointer; }
+.thp-input { position: absolute; width: 0; height: 0; opacity: 0; }
+
+/* 原件 60×34，按 0.6 缩到原开关的 36×20；内层保留原尺寸坐标系，所有子元素位置不用重算 */
+.thp-slider {
+  position: absolute; left: 0; top: 50%; width: 60px; height: 34px; z-index: 0;
+  overflow: hidden; border-radius: 34px; transform: translateY(-50%) scale(0.6);
+  transform-origin: 0 50%; background-color: #2196f3; cursor: pointer; transition: 0.4s;
+}
+
+.thp-sunmoon {
+  position: absolute; left: 4px; bottom: 4px; width: 26px; height: 26px;
+  border-radius: 50%; background-color: yellow; transition: 0.4s;
+}
+
+.thp-moon-dot, .thp-light-ray, .thp-cloud, .thp-star { position: absolute; }
+.thp-moon-dot { z-index: 4; fill: gray; opacity: 0; transition: 0.4s; }
+.thp-md1 { left: 10px; top: 3px; width: 6px; height: 6px; }
+.thp-md2 { left: 2px; top: 10px; width: 10px; height: 10px; }
+.thp-md3 { left: 16px; top: 18px; width: 3px; height: 3px; }
+.thp-light-ray { z-index: -1; fill: white; opacity: 10%; }
+.thp-lr1 { left: -8px; top: -8px; width: 43px; height: 43px; }
+.thp-lr2 { left: -50%; top: -50%; width: 55px; height: 55px; }
+.thp-lr3 { left: -18px; top: -18px; width: 60px; height: 60px; }
+
+.thp-cloud { animation: thp-cloud-move 6s infinite; }
+.thp-cloud-dark { fill: #ccc; animation-delay: 1s; }
+.thp-cloud-light { fill: #eee; }
+.thp-c1 { left: 30px; top: 15px; width: 40px; }
+.thp-c2 { left: 44px; top: 10px; width: 20px; }
+.thp-c3 { left: 18px; top: 24px; width: 30px; }
+.thp-c4 { left: 36px; top: 18px; width: 40px; }
+.thp-c5 { left: 48px; top: 14px; width: 20px; }
+.thp-c6 { left: 22px; top: 26px; width: 30px; }
+
+.thp-stars { transform: translateY(-32px); opacity: 0; transition: 0.4s; }
+.thp-star { fill: white; animation: thp-star-twinkle 2s infinite; transition: 0.4s; }
+.thp-s1 { top: 2px; left: 3px; width: 20px; animation-delay: 0.3s; }
+.thp-s2 { top: 16px; left: 3px; width: 6px; }
+.thp-s3 { top: 20px; left: 10px; width: 12px; animation-delay: 0.6s; }
+.thp-s4 { top: 0; left: 18px; width: 18px; animation-delay: 1.3s; }
+
+.thp-input:checked + .thp-slider { background-color: black; }
+.thp-input:focus + .thp-slider { box-shadow: 0 0 1px #2196f3; }
+/* 日月只做水平滚动（transform 过渡），原件引用的 rotate-center 关键帧未随片段附上、不做旋转 */
+.thp-input:checked + .thp-slider .thp-sunmoon {
+  transform: translateX(26px); background-color: white;
+}
+.thp-input:checked + .thp-slider .thp-moon-dot { opacity: 1; }
+.thp-input:checked + .thp-slider .thp-stars { transform: translateY(0); opacity: 1; }
+
+@keyframes thp-cloud-move {
+  0% { transform: translateX(0px); }
+  40% { transform: translateX(4px); }
+  80% { transform: translateX(-4px); }
+  100% { transform: translateX(0px); }
+}
+
+@keyframes thp-star-twinkle {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  80% { transform: scale(0.8); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thp-cloud, .thp-star { animation: none; }
+}

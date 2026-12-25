@@ -1,4 +1,4 @@
-﻿/* 园丁抽屉（AI 助手）— 结果卡与撤销
+/* 园丁抽屉（AI 助手）— 结果卡与撤销
    拆分自 gardener.css，只为单文件体量；数值与层次不变（遮罩 80 < 抽屉 81 < 设置 90 < 弹层 95 < toast 100）。 */
 
 /* ---------------- 按钮 ---------------- */
@@ -20,7 +20,7 @@
 .gd-btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
 }
 
 @media (hover: hover) and (pointer: fine) { .gd-btn.primary:hover {

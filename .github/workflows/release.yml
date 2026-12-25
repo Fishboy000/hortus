@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '仅构建、不发布；例如 0.3.6'
+        description: '仅构建、不发布；例如 0.3.8'
         required: true
         type: string
-        default: '0.3.6'
+        default: '0.3.8'
 
 permissions:
   contents: write
@@ -60,7 +60,7 @@ jobs:
         run: |
           $version = if ($env:VERSION_INPUT) { $env:VERSION_INPUT } else { $env:GITHUB_REF_NAME -replace '^v', '' }
           if ($version -notmatch '^\d+\.\d+\.\d+([.-][0-9A-Za-z.-]+)?$') {
-            throw "Version must look like 0.3.6 (got: $version)"
+            throw "Version must look like 0.3.8 (got: $version)"
           }
 
           $python = $env:PYTHON_EXE

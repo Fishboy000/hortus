@@ -57,7 +57,7 @@ function preloadCache() {
 }
 
 /* ---------------- 数据 ---------------- */
-async function reloadTree() {
+async function reloadTree(opts) {
   const [tree, counts] = await Promise.all([
     api.tree().catch(() => null),
     api.attachmentsCounts().catch(() => null),
@@ -72,7 +72,8 @@ async function reloadTree() {
   scheduleCacheSave();
   // 增删改 / 移动 / 重命名 / 星标 / 回收站恢复都会走到这里，图谱缓存随之失效
   if (G.graphview) G.graphview.invalidate();
-  scheduleStatsRefresh();
+  // 启动首屏自己并行调 loadStats，跳过这次延迟补刷，避免同一次启动拉两遍统计
+  if (!(opts && opts.skipStatsSchedule)) scheduleStatsRefresh();
   return true;
 }
 
