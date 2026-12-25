@@ -25,6 +25,15 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pytest
 
+      - name: 统一临时目录为长路径
+        shell: pwsh
+        run: |
+          # GitHub runner 的 TEMP 可能是 8.3 短名（RUNNER~1），Path.resolve() 展开成长名后
+          # 同一目录出现短/长两种写法，附件重命名与回收站路径比较会失效；测试前统一成长路径。
+          $longTemp = python -c "import os, tempfile; print(os.path.realpath(tempfile.gettempdir()))"
+          "TEMP=$longTemp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "TMP=$longTemp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
       - name: 单元测试（快组）
         run: python tools/run_tests.py
 
