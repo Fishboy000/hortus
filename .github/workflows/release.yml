@@ -88,15 +88,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 安装 Android SDK 组件
+      - name: 配置 Android SDK
         shell: pwsh
         run: |
-          $sdkmanager = Get-Command sdkmanager -ErrorAction SilentlyContinue
-          if (-not $sdkmanager) { throw "sdkmanager not found in PATH" }
-          & $sdkmanager.Source "platforms;android-35" "build-tools;35.0.0"
+          # GitHub windows-latest 已预装 Android SDK；直接用预装 SDK，不再额外下载 commandline-tools
+          $sdk = $env:ANDROID_HOME
+          if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+          if (-not $sdk) { $sdk = 'C:\Android\android-sdk' }
+          if (-not (Test-Path -LiteralPath $sdk)) { throw "Android SDK not found: $sdk" }
+          "ANDROID_HOME=$sdk" >> $env:GITHUB_ENV
+          "ANDROID_SDK_ROOT=$sdk" >> $env:GITHUB_ENV
+          $env:ANDROID_HOME = $sdk
+          $env:ANDROID_SDK_ROOT = $sdk
+          $bat = Get-ChildItem -LiteralPath $sdk -Recurse -Filter sdkmanager.bat -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $bat) { throw "sdkmanager.bat not found under $sdk" }
+          Write-Host "SDK=$sdk sdkmanager=$($bat.FullName)"
+          1..30 | ForEach-Object { 'y' } | & $bat.FullName "--sdk_root=$sdk" --licenses | Out-Null
+          & $bat.FullName "--sdk_root=$sdk" "platforms;android-35" "build-tools;35.0.0"
+          if ($LASTEXITCODE -ne 0) { throw "Android SDK components install failed" }
 
       - name: 准备 Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
